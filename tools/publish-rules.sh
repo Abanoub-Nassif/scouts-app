@@ -32,3 +32,12 @@ call('PATCH',base+'/releases/cloud.firestore?updateMask=rulesetName',
      {'release':{'name':names[0],'rulesetName':rs['name']},'updateMask':'rulesetName'})
 print('PATCHED ok ->',names[0])
 PY
+
+# composite indexes the app's ordered feeds need (idempotent)
+for spec in "posts s" "library s" "posts adm"; do
+  set -- $spec
+  gcloud firestore indexes composite create --project="$PROJ" --collection-group="$1" \
+    --query-scope=COLLECTION --field-config=field-path="$2",order=ascending \
+    --field-config=field-path=ts,order=descending --async 2>&1 | tail -2 || true
+done
+echo "indexes requested"
