@@ -1,0 +1,32 @@
+name: Release APK
+# Runs only when a version tag (v1.0.0 ...) is pushed. Builds the signed universal APK with the same
+# workflow as every other build, then attaches it and its SHA256 to a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/apk.yml
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: scouts-apk, path: out }
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd out
+          # the pubspec version must match the tag
+          cp scouts-universal.apk "scouts-${TAG}.apk"
+          sha256sum "scouts-${TAG}.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$TAG" "scouts-${TAG}.apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a), signed. SHA-256 in SHA256SUMS.txt."
