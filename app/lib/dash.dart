@@ -102,6 +102,7 @@ class _DashPageState extends State<DashPage> {
         'kind': 'news', 's': aud, 'adm': aud == 'admins' ? 1 : 0,
         't': t.text.trim(), 'body': b.text.trim(), 'by': widget.data.me['n'] ?? '',
         'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+        'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
       });
       toast('اتنشر ✓');
     } catch (_) {
@@ -122,7 +123,7 @@ class _DashPageState extends State<DashPage> {
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: t, decoration: const InputDecoration(labelText: 'الاسم')),
-              TextField(controller: u, decoration: const InputDecoration(labelText: 'اللينك')),
+              TextField(controller: u, decoration: const InputDecoration(labelText: 'لينك الملف (res.cloudinary.com فقط)')),
               TextField(controller: sz, decoration: const InputDecoration(labelText: 'الحجم')),
               TextField(controller: dur, decoration: const InputDecoration(labelText: 'المدة (صوت/فيديو)')),
               const SizedBox(height: 12),
@@ -157,6 +158,8 @@ class _DashPageState extends State<DashPage> {
     );
     if (ok != true) return;
     if (t.text.trim().isEmpty) { toast('اكتب اسم الملف', true); return; }
+    final uu = u.text.trim();
+    if (uu.isNotEmpty && !uu.startsWith('https://res.cloudinary.com/btzuhvgh/')) { toast('اللينك لازم يكون من Cloudinary بتاعنا', true); return; }
     try {
       await FirebaseFirestore.instance.collection('library').add({
         'kind': kind, 's': aud, 't': t.text.trim(), 'url': u.text.trim(),
@@ -170,10 +173,19 @@ class _DashPageState extends State<DashPage> {
   }
 
   Future<String> nextCode() async {
+    /* a stage admin cannot list other stages, so the global max is out of reach:
+       they get a 5-digit code that cannot clash with the SC-1001.. series */
+    if (!isSup) {
+      final used = members.map((m) => '${m['code'] ?? ''}').toSet();
+      for (var i = 0; i < 20; i++) {
+        final c = 'SC-${10000 + Random().nextInt(89999)}';
+        if (!used.contains(c)) return c;
+      }
+    }
     try {
       final sn = await FirebaseFirestore.instance.collection('members').orderBy('codeNum', descending: true).limit(1).get();
       var last = sn.docs.isEmpty ? 1000 : ((sn.docs.first.data()['codeNum'] ?? 1000) as num).toInt();
-      if (last < 1000) last = 1000; // a legacy or empty codeNum must not restart numbering at 1
+      if (last < 1000) last = 1000;
       return 'SC-${last + 1}';
     } catch (_) {
       return 'SC-${1000 + Random().nextInt(8999)}';

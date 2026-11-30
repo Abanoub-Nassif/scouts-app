@@ -393,6 +393,8 @@ D('#post-file','change', e => {
 
 /* --------------------------------------------------------------- members */
 async function nextCode() {
+  /* a stage admin cannot list other stages: 5-digit codes cannot clash with the SC-1001.. series */
+  if (CUR && !['super', 'owner'].includes(CUR.r)) return 'SC-' + Math.floor(10000 + Math.random() * 89999);
   try {
     const s = await fdb.collection('members').orderBy('codeNum', 'desc').limit(1).get();
     const last = s.empty ? 1000 : (s.docs[0].data().codeNum || 1000);
