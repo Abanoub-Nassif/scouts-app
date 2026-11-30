@@ -543,20 +543,6 @@ document.addEventListener('click', async e => {
   } catch (err) { toast('مقدرش، جرب تاني',1); }
 }, true);
 
-/* ------------------------------------------------------------- downloads */
-doDownload = async function (l) {
-  try {
-    toast('بنزّل…');
-    if (!l.url) { toast('الملف مش مرفوع',1); return; }
-    const r = await fetch(l.url);
-    const b = await r.blob();
-    await dbPut(l.id, b);
-    DL.add(l.id);
-    renderAll(); if (VIEW) renderView();
-    toast('اتحفظ على الجهاز ✓');
-  } catch (e) { toast('التحميل فشل، جرب تاني',1); }
-};
-
 /* the item page needs the real URL for pdf/video/audio */
 const _renderView = renderView;
 renderView = function () {

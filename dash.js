@@ -250,7 +250,7 @@ async function renderView(){
   ab.onclick=async()=>{if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()}}
  if(el){['play','pause','ended'].forEach(ev=>el.addEventListener(ev,sync))}
  sync();
- pb.onclick=async()=>{if(l.k==='pdf'){if(!DL.has(l.id)){const ok=await pdfOK(l);if(!ok){toast('الملف مش متاح دلوقتي، جرّب تاني',1);return}}const u=await mediaUrl(l);window.open(u,'_blank')||(location.href=u);return}if(!el)return;if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()};
+ pb.onclick=async()=>{if(l.k==='pdf'){openReader(l);return}if(!el)return;if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()};
  const d=$('#v-dl');if(d&&!dl)d.onclick=()=>doDownload(l);
  const rm=$('#v-rm');if(rm)rm.onclick=async()=>{await dbDel(l.id);DL.delete(l.id);toast('اتمسح من الموبايل');renderView();renderAll()};
 }
@@ -537,3 +537,57 @@ setTimeout(function(){window.__scoutsRoute()},2500);
 (function(){const q=document.querySelector('.dquick');if(!q||!('IntersectionObserver' in window))return;new IntersectionObserver(es=>{document.body.classList.toggle('fabhide',es.some(e=>e.isIntersecting))},{threshold:0.01}).observe(q)})();
 
 (function(){const q=document.querySelector('#mem-qr-pdf');if(!q||!q.parentNode)return;const b=document.createElement('button');b.className='dbtn ghost';b.id='mem-revoke-all';b.textContent='إبطال كل الكروت';b.style.display='none';q.parentNode.appendChild(b);const t=setInterval(()=>{if(typeof me!=='undefined'&&me.r==='owner'){b.style.display='';clearInterval(t)}},800);setTimeout(()=>clearInterval(t),20000)})();
+
+/* ===== pdf reader page: reads the file inside the site, no download, no new tab ===== */
+var rdDoc=null,rdPage=1,rdZ=1,rdTok=0,rdTask=null,rdBusy=false;
+function openReader(l){READ=l;go('read');renderReader()}
+function readerStop(){rdTok++;try{if(rdTask)rdTask.cancel()}catch(e){}rdTask=null;if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}}
+function rdMsg(html){const m=$('#rd-msg'),c=$('#rd-cv');if(c)c.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
+function rdFail(l,why){rdMsg('<b>'+(why==='lib'?'القارئ مقدرش يشتغل دلوقتي، اتأكد من النت وجرّب تاني.':'الملف مش متاح دلوقتي، جرّب تاني.')+'</b><button class="btn pri" id="rd-retry">جرّب تاني</button>');const r=$('#rd-retry');if(r)r.onclick=()=>renderReader()}
+async function renderReader(){
+ const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdPage=1;rdZ=1;
+ $('#rd-title').textContent=l.t;$('#rd-num').value='1';$('#rd-total').textContent='1';rdMsg('بيجهّز الملف…');rdCtl();
+ try{await loadPdfJs()}catch(e){if(tok===rdTok)rdFail(l,'lib');return}
+ let doc;
+ try{
+  let b=DL.has(l.id)?await dbGet(l.id):null;
+  if(b&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
+  if(!b)b=await srcBlob(l);
+  doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
+ }catch(e){if(tok===rdTok)rdFail(l);return}
+ if(tok!==rdTok){try{doc.destroy()}catch(e){}return}
+ rdDoc=doc;$('#rd-total').textContent=doc.numPages;rdShow();
+}
+async function rdShow(){
+ const doc=rdDoc;if(!doc)return;const tok=rdTok;
+ rdPage=Math.max(1,Math.min(doc.numPages,rdPage));$('#rd-num').value=rdPage;$('#rd-zr').textContent=Math.round(rdZ*100)+'%';rdCtl();
+ try{
+  const pg=await doc.getPage(rdPage);if(tok!==rdTok)return;
+  const st=$('#rd-stage'),base=pg.getViewport({scale:1}),fit=Math.max(120,st.clientWidth-18)/base.width;
+  const dpr=Math.min(window.devicePixelRatio||1,2),vp=pg.getViewport({scale:fit*rdZ}),out=pg.getViewport({scale:fit*rdZ*dpr});
+  const c=$('#rd-cv');try{if(rdTask)rdTask.cancel()}catch(e){}
+  c.width=Math.ceil(out.width);c.height=Math.ceil(out.height);c.style.width=Math.ceil(vp.width)+'px';c.style.height=Math.ceil(vp.height)+'px';
+  rdTask=pg.render({canvasContext:c.getContext('2d'),viewport:out});await rdTask.promise;
+  if(tok!==rdTok)return;c.hidden=false;$('#rd-msg').hidden=true;st.scrollTop=0;
+ }catch(e){if(e&&e.name==='RenderingCancelledException')return;if(tok===rdTok)rdFail(READ)}
+}
+function rdCtl(){const n=rdDoc?rdDoc.numPages:1;$('#rd-prev').disabled=!rdDoc||rdPage<=1;$('#rd-next').disabled=!rdDoc||rdPage>=n;$('#rd-zo').disabled=!rdDoc||rdZ<=1;$('#rd-zi').disabled=!rdDoc||rdZ>=4}
+/* RTL bar: the right-hand button goes back a page, the left-hand one forward */
+D2('#rd-prev','click',()=>{if(rdDoc&&rdPage>1){rdPage--;rdShow()}});
+D2('#rd-next','click',()=>{if(rdDoc&&rdPage<rdDoc.numPages){rdPage++;rdShow()}});
+D2('#rd-zi','click',()=>{if(rdDoc&&rdZ<4){rdZ=Math.min(4,+(rdZ+.25).toFixed(2));rdShow()}});
+D2('#rd-zo','click',()=>{if(rdDoc&&rdZ>1){rdZ=Math.max(1,+(rdZ-.25).toFixed(2));rdShow()}});
+D2('#rd-zr','click',()=>{if(rdDoc){rdZ=1;rdShow()}});
+D2('#rd-num','change',e=>{const v=parseInt(String(e.target.value).replace(/[^0-9]/g,''),10);if(rdDoc&&v){rdPage=v;rdShow()}else e.target.value=rdPage});
+D2('#rd-dl','click',()=>readerSave());
+document.addEventListener('keydown',e=>{if(!rdDoc||!document.querySelector('#pg-read.show'))return;if(e.target&&e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'&&rdPage<rdDoc.numPages){rdPage++;rdShow()}else if(e.key==='ArrowRight'&&rdPage>1){rdPage--;rdShow()}});
+/* Download is its own button: it saves a real file and only says so after it did */
+async function readerSave(){
+ const l=READ;if(!l||rdBusy)return;rdBusy=true;
+ try{
+  const b=await srcBlob(l);await dbPut(l.id,b);DL.add(l.id);
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast('اتحمّل على الموبايل ✓');renderAll();
+ }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
+ rdBusy=false;
+}
