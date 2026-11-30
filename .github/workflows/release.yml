@@ -9,8 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Tag must match the app version
+        env: { TAG: '${{ github.ref_name }}' }
+        run: |
+          V=$(grep -m1 '^version:' app/pubspec.yaml | sed 's/version:[[:space:]]*//; s/+.*//')
+          echo "tag=$TAG pubspec=$V"
+          [ "$TAG" = "v$V" ] || { echo "::error::tag $TAG does not match pubspec version $V"; exit 1; }
   build:
+    needs: check
     uses: ./.github/workflows/apk.yml
+    secrets: inherit
   release:
     needs: build
     runs-on: ubuntu-latest
@@ -29,4 +41,11 @@ jobs:
           cp scouts-universal.apk "scouts-${TAG}.apk"
           sha256sum "scouts-${TAG}.apk" > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          {
+            echo "## Release values for download/release.json"
+            echo "version=${TAG#v}"
+            echo "size=$(stat -c %s scouts-${TAG}.apk)"
+            echo "sha256=$(cut -d' ' -f1 SHA256SUMS.txt)"
+            echo "date=$(date -u +%F)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           gh release create "$TAG" "scouts-${TAG}.apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a), signed. SHA-256 in SHA256SUMS.txt."
