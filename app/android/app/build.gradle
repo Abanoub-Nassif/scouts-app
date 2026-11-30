@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId = "com.marmina.scouts"
-        minSdk = 21
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -46,7 +46,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+            signingConfig = hasReleaseKey ? signingConfigs.release : null
             minifyEnabled = false
             shrinkResources = false
         }
@@ -54,3 +54,9 @@ android {
 }
 
 flutter { source = "../.." }
+
+// a release APK must never be signed with the debug key: fail before building one
+def wantsRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+if (wantsRelease && !hasReleaseKey) {
+    throw new GradleException("Release build needs a keystore: set KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD (or android/key.properties). See app/SIGNING.md.")
+}

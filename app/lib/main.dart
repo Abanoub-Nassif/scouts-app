@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'data.dart';
+import 'screens.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF7B8194), gold = Color(0xFFC9A24A);
 const fbOptions = FirebaseOptions(
@@ -22,6 +24,15 @@ String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: fbOptions);
+  // screenshot builds only: credentials come from --dart-define and never land in the repo
+  const shotName = String.fromEnvironment('SHOT_NAME');
+  const shotPass = String.fromEnvironment('SHOT_PASS');
+  if (shotName.isNotEmpty) {
+    try {
+      final l = await FirebaseFirestore.instance.collection('logins').doc(loginKey(shotName)).get();
+      await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'] as String, password: shotPass);
+    } catch (_) {}
+  }
   runApp(const ScoutsApp());
 }
 
@@ -288,33 +299,75 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int i = 0;
+  final data = AppData();
   static const tabs = [
     ['الرئيسية', Icons.home_outlined],
     ['الأخبار', Icons.newspaper_outlined],
     ['المكتبة', Icons.menu_book_outlined],
     ['حسابي', Icons.person_outline],
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    data.addListener(_tick);
+    data.load(widget.me);
+  }
+
+  void _tick() { if (mounted) setState(() {}); }
+
+  @override
+  void dispose() { data.removeListener(_tick); data.dispose(); super.dispose(); }
+
+  void logout() {
+    data.stop();
+    FirebaseAuth.instance.signOut();
+  }
+
   @override
   Widget build(BuildContext c) {
-    final n = (widget.me['n'] ?? '') as String;
+    final n = (data.me['n'] ?? '') as String;
+    final photo = (data.me['photo'] ?? '') as String;
     return Scaffold(
       body: Container(
         decoration: bgDeco(),
         child: SafeArea(
+          bottom: false,
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('أهلاً', style: TextStyle(fontSize: 12, color: muted)),
                   Text(n, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
                 ]),
-                CircleAvatar(radius: 22, backgroundColor: navy, child: Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: navy,
+                  backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
+                  child: photo.isEmpty ? Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)) : null,
+                ),
               ]),
-              const SizedBox(height: 20),
-              Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
-              const Spacer(),
-              Center(child: TextButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('تسجيل خروج'))),
+              const SizedBox(height: 8),
+              Tag('مرحلة ${data.stageLabel(data.stageKey)}'),
+              const SizedBox(height: 6),
+              if (i == 0) ...[
+                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                const SizedBox(height: 6),
+                Expanded(child: HomeTab(data, (k) => setState(() => i = k))),
+              ] else if (i == 1) ...[
+                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                const SizedBox(height: 6),
+                Expanded(child: NewsTab(data)),
+              ] else if (i == 2) ...[
+                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                const SizedBox(height: 6),
+                Expanded(child: LibraryTab(data)),
+              ] else ...[
+                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                const SizedBox(height: 6),
+                Expanded(child: ProfileTab(data, logout)),
+              ],
             ]),
           ),
         ),

@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
+const defaultStages = [
+  {'k': 'a', 'm': 'أشبال', 'f': 'زهرات'},
+  {'k': 'k', 'm': 'كشافة', 'f': 'مرشدات'},
+  {'k': 'm', 'm': 'متقدم', 'f': 'رائدات'},
+];
+
+class Media {
+  final String k, src;
+  Media(this.k, this.src);
+}
+
+class Post {
+  final String id, title, body, by, kind, stage;
+  final int ts, pin, adm;
+  final List<Media> media;
+  Post({required this.id, this.title = '', this.body = '', this.by = '', this.kind = 'news', this.stage = 'all', this.ts = 0, this.pin = 0, this.adm = 0, this.media = const []});
+  factory Post.from(String id, Map<String, dynamic> d) => Post(
+        id: id,
+        title: (d['t'] ?? '') as String,
+        body: (d['body'] ?? '') as String,
+        by: (d['by'] ?? '') as String,
+        kind: (d['kind'] ?? 'news') as String,
+        stage: (d['s'] ?? 'all') as String,
+        ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
+        pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
+        adm: (d['adm'] == true || d['adm'] == 1) ? 1 : 0,
+        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
+      );
+}
+
+class LibItem {
+  final String id, title, kind, stage, url, poster, size, dur;
+  final int pin, ts, pages;
+  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pin = 0, this.ts = 0, this.pages = 0});
+  factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
+        id: id,
+        title: (d['t'] ?? '') as String,
+        kind: (d['kind'] ?? 'pdf') as String,
+        stage: (d['s'] ?? 'all') as String,
+        url: (d['url'] ?? '') as String,
+        poster: (d['poster'] ?? '') as String,
+        size: (d['sz'] ?? '') as String,
+        dur: (d['dur'] ?? '') as String,
+        pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
+        ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
+        pages: (d['pg'] ?? 0) is int ? (d['pg'] ?? 0) as int : 0,
+      );
+}
+
+String ago(int ts) {
+  if (ts == 0) return 'دلوقتي';
+  var s = (DateTime.now().millisecondsSinceEpoch - ts) ~/ 1000;
+  if (s < 1) s = 1;
+  if (s < 60) return 'دلوقتي';
+  if (s < 3600) return 'منذ ${s ~/ 60} دقيقة';
+  if (s < 86400) return 'منذ ${s ~/ 3600} ساعة';
+  if (s < 172800) return 'أمس';
+  if (s < 2592000) return 'منذ ${s ~/ 86400} يوم';
+  return 'منذ ${s ~/ 2592000} شهر';
+}
+
+/// Live data mirroring cloud.js: one snapshot per source, merged on read.
+class AppData extends ChangeNotifier {
+  Map<String, dynamic> me = {};
+  List<Map<String, dynamic>> stages = defaultStages;
+  final Map<String, List<Post>> _p = {};
+  final Map<String, List<LibItem>> _l = {};
+  final List<StreamSubscription> _subs = [];
+  bool loaded = false;
+
+  String get stageKey => (me['s'] ?? 'k') as String;
+  String get gender => (me['g'] ?? 'm') as String;
+  bool get isAdm => ['stage', 'captain', 'super', 'owner'].contains(me['r']);
+
+  String stageLabel(String k) {
+    if (k == 'all') return 'كل المراحل';
+    final s = stages.where((x) => x['k'] == k);
+    if (s.isEmpty) return k;
+    final g = gender == 'f' ? (s.first['f'] ?? s.first['m']) : s.first['m'];
+    return (g ?? k) as String;
+  }
+
+  bool vis(Post n) => n.adm == 1 ? isAdm : (stageKey == 'all' || n.stage == 'all' || n.stage == stageKey);
+  bool visLib(LibItem l) => stageKey == 'all' || l.stage == 'all' || l.stage == stageKey;
+
+  List<Post> get posts {
+    final m = <String, Post>{};
+    for (final rows in _p.values) {
+      for (final r in rows) { m[r.id] = r; }
+    }
+    final out = m.values.toList()..sort((a, b) => b.ts.compareTo(a.ts));
+    return out.where(vis).toList();
+  }
+
+  List<LibItem> get library {
+    final m = <String, LibItem>{};
+    for (final rows in _l.values) {
+      for (final r in rows) { m[r.id] = r; }
+    }
+    final out = m.values.toList()..sort((a, b) => b.ts.compareTo(a.ts));
+    return out.where(visLib).toList();
+  }
+
+  Future<void> load(Map<String, dynamic> member) async {
+    me = member;
+    try {
+      final c = await FirebaseFirestore.instance.collection('config').doc('app').get();
+      final st = c.data()?['stages'];
+      if (st is List && st.isNotEmpty) stages = st.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+    watch();
+    notifyListeners();
+  }
+
+  void watch() {
+    stop();
+    final st = stageKey;
+    void pq(String val, String kind) {
+      _subs.add(FirebaseFirestore.instance.collection(kind).where('s', isEqualTo: val).orderBy('ts', descending: true).limit(120).snapshots().listen((sn) {
+        if (kind == 'library') {
+          _l[val] = sn.docs.map((d) => LibItem.from(d.id, d.data())).toList();
+        } else {
+          _p[val] = sn.docs.map((d) => Post.from(d.id, d.data())).where((p) => p.kind == 'news').toList();
+        }
+        loaded = true;
+        notifyListeners();
+      }, onError: (_) {}));
+    }
+
+    pq('all', 'posts');
+    pq(st, 'posts');
+    pq('all', 'library');
+    pq(st, 'library');
+    if (isAdm) {
+      _subs.add(FirebaseFirestore.instance.collection('posts').where('s', isEqualTo: 'admins').orderBy('ts', descending: true).limit(120).snapshots().listen((sn) {
+        _p['admins'] = sn.docs.map((d) => Post.from(d.id, d.data())).toList();
+        notifyListeners();
+      }, onError: (_) {}));
+    }
+  }
+
+  void stop() {
+    for (final s in _subs) { s.cancel(); }
+    _subs.clear();
+    _p.clear();
+    _l.clear();
+  }
+
+  @override
+  void dispose() { stop(); super.dispose(); }
+}
