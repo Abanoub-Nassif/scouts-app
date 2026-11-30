@@ -118,7 +118,7 @@ function splashCap() { setTimeout(hideSplash, 4000); }
 /* ------------------------------------------------------------------ boot */
 async function boot() {
   const lg = document.getElementById('boot-logo');
-  if (lg && typeof LOGO !== 'undefined') lg.src = LOGO;
+  if (lg) lg.src = 'assets/icons/logo-1024-white.jpg';
   splashCap();
   // stage list from config (falls back to the built-in three)
   try {
