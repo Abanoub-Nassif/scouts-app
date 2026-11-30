@@ -605,7 +605,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 </div></section>
 <!-- 04 home -->
 <section class="page" id="pg-home"><div class="screen">
-<div class="top"><div><div class="meta">أهلاً</div><h3 style="font-size:19px" id="home-name">مينا جرجس</h3></div><div class="avatar" id="home-avatar">م</div></div>
+<div class="top"><div><div class="meta">أهلاً</div><h3 style="font-size:19px" id="home-name"></h3></div><div class="avatar" id="home-avatar"></div></div>
 <div style="margin:-2px 0 6px"><span class="tag" id="home-stage">مرحلة كشافة</span></div>
 <div class="sec-title">الأخبار<button class="more" data-go="news"><svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
 <div id="home-news" class="stack"></div>
@@ -636,7 +636,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <!-- 07 profile -->
 <section class="page" id="pg-profile"><div class="screen">
 <div class="top"><h1>حسابي</h1><div class="avatar" id="prof-avatar">م</div></div>
-<div class="id-card"><div class="hd"><img data-l width="24" height="24" alt=""> كارت العضوية</div><div class="qrbox" id="prof-qr"></div><h3 id="prof-name">مينا جرجس</h3><div class="meta" id="prof-stage">كشافة</div><span class="tag" id="prof-cap" style="display:none;margin-top:6px">قائد المرحلة</span></div>
+<div class="id-card"><div class="hd"><img data-l width="24" height="24" alt=""> كارت العضوية</div><div class="qrbox" id="prof-qr"></div><h3 id="prof-name"></h3><div class="meta" id="prof-stage">كشافة</div><span class="tag" id="prof-cap" style="display:none;margin-top:6px">قائد المرحلة</span></div>
 <div class="capblock" id="cap-block" style="display:none"><div class="caprow"><div class="capav">★</div><div><b id="cap-title">قائد مرحلة كشافة</b><small id="cap-sub">عندك صلاحية النشر وإدارة الأعضاء</small></div></div><button class="btn pri" id="open-dash">فتح الداشبورد</button></div>
 <button class="btn sec" id="logout-btn">خروج</button>
 </div>
@@ -655,11 +655,11 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <section class="page" id="pg-create"><div class="screen">
 <div class="top"><button class="backbtn" data-back><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h1>حساب جديد</h1><span style="width:40px"></span></div>
 <div class="card stack">
-<div class="field"><label>الاسم</label><div class="input"><input id="cr-name" value="مينا جرجس"></div></div>
+<div class="field"><label>الاسم</label><div class="input"><input id="cr-name" value=""></div></div>
 <div class="field"><label>المرحلة</label><div class="input"><input id="cr-stage-val" value="كشافة" readonly></div></div></div>
 <div class="field"><label>كلمة السر</label><div class="input"><input id="cr-pass" readonly placeholder="اتولّد تلقائي"><button class="ic" id="gen-pass" type="button" style="font-size:12.5px;font-weight:700;color:var(--navy2);opacity:1">توليد</button></div></div>
 </div>
-<div class="id-card"><div class="hd"><img data-l width="24" height="24" alt=""> كارت العضوية</div><div class="qrbox" id="cr-qr"></div><h3 id="cr-card-name">مينا جرجس</h3><div class="meta" id="cr-card-stage">كشافة</div></div>
+<div class="id-card"><div class="hd"><img data-l width="24" height="24" alt=""> كارت العضوية</div><div class="qrbox" id="cr-qr"></div><h3 id="cr-card-name"></h3><div class="meta" id="cr-card-stage">كشافة</div></div>
 <div style="display:flex;gap:10px;margin-top:auto"><button class="btn pri" id="print-btn"><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>طباعة</button><button class="btn sec" id="new-card" style="width:42%">كارت جديد</button></div>
 </div></section>
 <!-- 10 captain dashboard -->
@@ -906,7 +906,7 @@ function stopScan(keepMsg){scanOn=false;if(stream){stream.getTracks().forEach(t=
 $('#imgbtn').addEventListener('click',()=>$('#qr-img').click());
 $('#qr-img').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cx.drawImage(im,0,0,cv.width,cv.height);const t=decodeCanvas();URL.revokeObjectURL(im.src);if(!t){msg('مفيش QR في الصورة',1);return}accept(t)};im.onerror=()=>msg('الصورة مش بتفتح',1);im.src=URL.createObjectURL(f)});
 $('#toggle-pass').addEventListener('click',()=>{const i=$('#login-pass'),sh=i.type==='password';i.type=sh?'text':'password';$('#toggle-pass').innerHTML=sh?'<svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C6 19 2 12 2 12a18.5 18.5 0 0 1 4.06-5.06M9.9 4.24A9.1 9.1 0 0 1 12 4c6 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>':'<svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'});
-let me={n:'مينا جرجس',s:'كشافة',i:'AD-003',r:'captain'};
+let me={n:'',s:'',i:'',r:''}; /* nobody until Firestore says who */
 $('#login-btn').addEventListener('click',()=>cloudLogin());
 $('#login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')cloudLogin()});
 var PH={};try{PH=JSON.parse(localStorage.getItem('scouts-ph')||'{}')}catch(e){}
