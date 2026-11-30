@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
 """Create (or repair) the owner account's login card for Abanoub.
 
-Run in Google Cloud Shell:
-  curl -s "https://api.github.com/repos/Abanoub-Nassif/scouts-app/contents/tools/owner-card.py" \
-    | jq -r .content | base64 -d > /tmp/owner.py && python3 /tmp/owner.py
+Run it from a checkout of this repo, in a shell that already holds project
+credentials (Google Cloud Shell is the easy one):
 
-- reuses the existing owner member document
-- makes sure it has an 8-digit password and a logins/<sha256(name)> document
-- mints a fresh 24-char card token and stores it ONLY in qr/<token> (unguessable id),
-  never on the member document, so stage admins cannot list it
+  git clone https://github.com/Abanoub-Nassif/scouts-app && cd scouts-app
+  OWNER_PIN=12345678 python3 tools/owner-card.py
+
+What it does:
+  - reuses the existing owner member document
+  - sets the Firebase Auth password to OWNER_PIN (or a random 12-digit one)
+  - writes logins/<sha256(name)> so the login screen can find the account
+  - mints a fresh 26-char card token and stores it ONLY in qr/<token>
+  - never writes the password or the token to the member document: stage
+    admins can list members, so nothing there may be a credential, and any
+    leftover `pin` field from the old version is cleared.
 """
-import hashlib, json, os, random, subprocess, urllib.request, urllib.error
+import hashlib, json, os, secrets, subprocess, urllib.request, urllib.error
 
 PROJ = "scouts-marmina"
 TOKEN = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
 ROOT = f"https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents"
 IT = f"https://identitytoolkit.googleapis.com/v1/projects/{PROJ}"
+
+ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def call(method, url, body=None, auth=True):
@@ -52,33 +60,28 @@ doc = docs[0]
 f = doc.get("fields", {})
 name = (f.get("n") or {}).get("stringValue", "")
 email = (f.get("e") or {}).get("stringValue", "")
-pin = (f.get("pin") or {}).get("stringValue", "")
 uid = doc["name"].rsplit("/", 1)[-1]
 print("owner:", name, uid, email)
-
 if not email:
     raise SystemExit("owner document has no email field")
 
-if not pin or len(pin) < 6:
-    pin = os.environ.get("OWNER_PIN") or "".join(str(random.randrange(10)) for _ in range(8))
-    try:
-        call("POST", IT + "/accounts:update", {"localId": uid, "password": pin})
-    except urllib.error.HTTPError:
-        print("warning: auth password not set (identitytoolkit refused); using the pin already stored")
-    call("PATCH", f"https://firestore.googleapis.com/v1/{doc['name']}?updateMask.fieldPaths=pin",
-         {"fields": {"pin": sv(pin)}})
-    print("password reset")
+# the password lives in Firebase Auth only
+pin = (os.environ.get("OWNER_PIN") or "").strip()
+if not pin:
+    pin = "".join(secrets.choice("0123456789") for _ in range(12))
+call("POST", IT + "/accounts:update", {"localId": uid, "password": pin})
+print("auth password set")
 
 key = hashlib.sha256(name_key(name).encode("utf-8")).hexdigest()
 call("PATCH", ROOT + "/logins/" + key, {"fields": {"n": sv(name), "e": sv(email)}})
 
-alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-tok = "".join(random.choice(alphabet) for _ in range(24))
+tok = "".join(secrets.choice(ALPHABET) for _ in range(26))
 call("PATCH", ROOT + "/qr/" + tok, {"fields": {"e": sv(email), "uid": sv(uid), "p": sv(pin)}})
 
-# make sure no token is left on the member document
-call("PATCH", f"https://firestore.googleapis.com/v1/{doc['name']}?updateMask.fieldPaths=tok",
-     {"fields": {"tok": {"nullValue": None}}})
+# nothing secret may sit on a document stage admins can list
+for field in ("tok", "pin"):
+    call("PATCH", f"https://firestore.googleapis.com/v1/{doc['name']}?updateMask.fieldPaths={field}",
+         {"fields": {field: {"nullValue": None}}})
 
 print(json.dumps({"name": name, "password": pin, "token": tok, "uid": uid,
                   "email": email, "login_doc": key}, ensure_ascii=False))
