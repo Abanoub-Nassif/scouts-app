@@ -547,10 +547,20 @@ qrSVG = function (m) {
   return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`;
 };
 
-/* open a scanned link: #q=<token> logs the member straight in */
-(async function () {
+/* open a scanned link: #q=<token> logs the member straight in.
+   Wait for the first auth state first: signing in during the first paint
+   raced the auth listener and left the visitor on the login page. */
+function qrLinkLogin() {
   const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
   if (!m) return;
-  const ok = await cloudLoginToken(m[1]);
-  if (ok) { history.replaceState({ d: 0 }, '', site()); toast('تم الدخول'); }
-})();
+  const start = () => cloudLoginToken(m[1]).then(ok => {
+    if (!ok) return;
+    try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
+    toast('تم الدخول');
+  });
+  let started = false;
+  const once = () => { if (started) return; started = true; setTimeout(start, 80); };
+  try { fauth.onAuthStateChanged(() => once()); } catch (e) {}
+  setTimeout(once, 2500);
+}
+qrLinkLogin();
