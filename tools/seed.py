@@ -64,7 +64,12 @@ def make_user(name, role, stage, gender, num):
     call("PATCH", FS + "/members/" + uid, {"fields": member})
     key = hashlib.sha256(name.strip().encode("utf-8")).hexdigest()
     call("PATCH", FS + "/logins/" + key, {"fields": {"e": sv(email), "uid": sv(uid)}})
-    call("PATCH", FS + "/qr/" + card, {"fields": {"e": sv(email), "uid": sv(uid), "p": sv(password)}})
+    if role == "member":
+        # only members get a card; an owner or super admin signs in by name, so
+        # no stage admin can ever read their password through the card doc
+        call("PATCH", FS + "/qr/" + card, {"fields": {"e": sv(email), "uid": sv(uid), "p": sv(password)}})
+    else:
+        call("PATCH", FS + "/members/" + uid, {"fields": {k: v for k, v in member.items() if k != "tok"}})
     return {"name": name, "role": role, "stage": stage, "email": email,
             "password": password, "card": card, "code": code}
 
