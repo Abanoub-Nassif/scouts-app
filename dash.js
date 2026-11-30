@@ -370,6 +370,12 @@ D2('#adm-save','click',()=>{
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
  else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
  closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
+/* the card circle shows what the app shows: the user's own saved crop on this phone first (PH), otherwise the same face-centred thumbnail the avatars use, just larger */
+function cardPhotoURL(a){
+ let u='';try{u=(typeof PH!=='undefined'&&PH&&(PH[a.id]||PH[a.i]))||a.photo||''}catch(e){u=a.photo||''}
+ u=safePhoto(u)||'';if(!u)return '';
+ return u.replace(/\/(image|video)\/upload\/(v\d+\/)/,'/$1/upload/c_thumb,g_face,w_480,h_480,q_auto/$2');
+}
 let acardA=null,acardReady=null;
 function prepareCard(a){const save=$d('#acard-save'),share=$d('#acard-share');save.disabled=share.disabled=true;acardReady=null;cardPNG(a).then(b=>{if(acardA!==a)return;acardReady=new File([b],'كارت-'+a.n+'.png',{type:'image/png'});save.disabled=share.disabled=false}).catch(()=>{if(acardA===a)toast('مقدرتش أجهز صورة الكارت، جرّب تفتحه تاني',1)})}
 function openCard(a){acardA=a;const m=adminMe(a);
@@ -386,7 +392,7 @@ function cardPNG(a){return new Promise((res,rej)=>{
   x.fillStyle='#4b5470';x.font='600 26px "Noto Kufi Arabic",sans-serif';x.fillText('ميلاده: '+dDate(a.bd),W/2,oy+Q+60);x.direction='ltr';x.fillText(a.phone||'',W/2,oy+Q+104);
   try{c.toBlob(b=>b?res(b):rej(new Error('empty image')),'image/png')}catch(e){rej(e)}};
  x.save();x.beginPath();x.arc(W/2,250,80,0,7);x.closePath();x.fillStyle='#fff';x.fill();x.clip();
- if(a.photo){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(160/iw,160/ih),dw=iw*s,dh=ih*s;x.drawImage(im,W/2-dw/2,250-dh/2,dw,dh)}x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=a.photo}
+ const cph=cardPhotoURL(a);if(cph){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(160/iw,160/ih),dw=iw*s,dh=ih*s;x.drawImage(im,W/2-dw/2,250-dh/2,dw,dh)}x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=cph}
  else{x.fillStyle='#4a3d99';x.fillRect(W/2-80,170,160,160);x.fillStyle='#fff';x.font='800 70px "Noto Kufi Arabic",sans-serif';x.fillText(a.n.trim()[0]||'',W/2,275);x.restore();done()}})}
 async function cardFile(){const b=await cardPNG(acardA);return new File([b],'كارت-'+acardA.n+'.png',{type:'image/png'})}
 /* ===== QR cards PDF export ===== */
