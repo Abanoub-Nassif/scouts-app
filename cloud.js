@@ -446,11 +446,12 @@ saveMember = async function () {
       /* the form only offers the three stages: keep a stage it cannot show
          (كل المراحل) instead of silently demoting the owner to كشافة */
       if (row.s === 'all' || !stageKey(document.querySelector('#mf-stage').value)) data.s = row.s || data.s;
+      const oldName=row.n;
       await fdb.collection('members').doc(row.uid).update(data);
       Object.assign(row, data);renderDash();closeM('modal-form');
-      if (row.n && data.n && row.n !== data.n) {
+      if (oldName && data.n && oldName !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
-        await fdb.collection('logins').doc(await loginKey(unesc(row.n))).delete().catch(() => {});
+        await fdb.collection('logins').doc(await loginKey(unesc(oldName))).delete().catch(() => {});
       }
       toast('اتحفظ ✓');
     } else {
