@@ -507,6 +507,8 @@ if($d('#pg-dash')){renderDash();setPanel('ov');syncCaptain()}
 /* do not decide the route on first paint: Firebase has not restored the
    session yet, and routing to #login here is what made a reload log you out.
    cloud.js calls __scoutsRoute() once the first auth state is known. */
-window.__scoutsRoute=function(){if(window.__scoutsRouted)return;window.__scoutsRouted=true;applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')};
+window.__scoutsRoute=function(){if(window.__scoutsRouted)return;window.__scoutsRouted=true;applyHash();
+ /* the dashboard is its own page: never write #login into its URL */
+ if(!history.state)history.replaceState({d:0},'',location.pathname.indexOf('/dash/')>-1?(location.hash||''):(location.hash||'#login'))};
 setTimeout(function(){window.__scoutsRoute()},2500);
 
