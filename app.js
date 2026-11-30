@@ -50,7 +50,7 @@ function applyHash(){if(location.pathname.indexOf('/dash/')>-1)return;let h=(loc
  if(h==='dash'&&!(me&&(['stage','captain','super','owner'].includes(me.r))))h='profile';
  if(authed&&PUB.includes(h))h='home';
  go(h,false);if(h==='view')renderView()}
-window.addEventListener('popstate',()=>{const om=document.querySelector('.modal.show');if(om){const st=history.state;if(!st||st.m!==om.id){closeM(om.id,true);return}}applyHash()});
+window.addEventListener('popstate',()=>{const om=document.querySelector('.modal.show');if(om){const st=history.state;if(!st||st.m!==om.id){/* a modal opened right after another closed wins: its own history entry is not there yet */if(window.__modalOpenedAt&&Date.now()-window.__modalOpenedAt<700)return;closeM(om.id,true);return}}applyHash()});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}const b=e.target.closest('[data-back]');if(b)back()});
 const TABS=[['home','الرئيسية','<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],['news','الأخبار','<path d="M4 5h14v14H6a2 2 0 01-2-2zM8 9h6M8 13h6"/>'],['library','المكتبة','<path d="M4 5h5v15H4zM11 5h5v15h-5zM18 6l3 1-4 13-3-1"/>'],['profile','حسابي','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
 let lastTabIdx;
@@ -268,7 +268,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-41',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-42',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
