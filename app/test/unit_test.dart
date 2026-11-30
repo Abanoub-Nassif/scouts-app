@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouts_app/data.dart';
 import 'package:scouts_app/qr.dart';
+import 'package:scouts_app/dash.dart' show siteLink, randToken, randDigits;
 
 void main() {
   test('card token from a card URL and from a bare token', () {
@@ -10,6 +11,18 @@ void main() {
     expect(cardToken('hello world'), isNull);
     expect(cardToken(''), isNull);
     expect(cardToken(null), isNull);
+  });
+
+  test('the card link round-trips back to its token', () {
+    final tok = randToken();
+    expect(tok.length, 24);
+    expect(cardToken(siteLink(tok)), tok);
+  });
+
+  test('a generated password is eight digits', () {
+    final p = randDigits(8);
+    expect(p.length, 8);
+    expect(RegExp(r'^[0-9]{8}$').hasMatch(p), isTrue);
   });
 
   test('time ago never throws and reads in Arabic', () {
