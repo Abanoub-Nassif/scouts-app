@@ -511,11 +511,11 @@ function openCrop(file,cb){CR.cb=cb;const im=new Image();im.onload=()=>{CR.im=im
  $d('#crop-ok').addEventListener('click',()=>{if(!CR.im)return;const o=document.createElement('canvas');o.width=o.height=256;const x=o.getContext('2d'),k=256/280,ox=150-140;x.drawImage(CR.im,(CR.x-ox)*k,(CR.y-ox)*k,CR.im.width*CR.sc*k,CR.im.height*CR.sc*k);const u=o.toDataURL('image/jpeg',.85);closeM('modal-crop');if(CR.cb)CR.cb(u)})})();
 function myPhoto(u){if(!me)return;PH[me.i]=u;const a=admOf(me);if(a)a.photo=u;try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}setName(me.n);if(typeof renderAdmins==='function')renderAdmins();toast('اتغيرت الصورة ✓')}
 (function(){const pick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])openCrop(f.files[0],myPhoto)};f.click()};
- const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent='تغيير الصورة الشخصية';b.onclick=pick;$('#prof-stage').after(b);$('#prof-avatar').style.cursor='pointer';$('#prof-avatar').onclick=pick})();
+ const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent='تغيير الصورة الشخصية';b.onclick=pick;const ps=$('#prof-stage');if(ps){ps.after(b);const pa=$('#prof-avatar');if(pa){pa.style.cursor='pointer';pa.onclick=pick}}})();
 ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
-renderDash();setPanel('ov');syncCaptain();
+if($d('#pg-dash')){renderDash();setPanel('ov');syncCaptain()}
 /* do not decide the route on first paint: Firebase has not restored the
    session yet, and routing to #login here is what made a reload log you out.
    cloud.js calls __scoutsRoute() once the first auth state is known. */

@@ -1,3 +1,4 @@
+function D(sel,ev,fn){const e=document.querySelector(sel);if(e)e.addEventListener(ev,fn)}
 /* =========================================================================
    cloud.js — the real backend for كشافة مارمينا وأبي سيفين
    Firebase Auth + Firestore, Cloudinary for media (via the storage router).
@@ -188,8 +189,8 @@ async function loadMyToken() {
 function watchAll() {
   const st = (CUR && CUR.s) || 'k';
   const merge = (a, b) => { const m = new Map(); a.forEach(r => m.set(r.id, r)); b.forEach(r => m.set(r.id, r)); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
-  const addP = rows => { fillArray(NEWS, merge(NEWS.filter(x => x._kind === 'news'), rows.filter(r => r._kind === 'news'))); renderAll(); renderDash(); };
-  const addL = rows => { fillArray(LIB, merge(LIB, rows)); renderAll(); renderDash(); if (VIEW) renderView(); };
+  const addP = rows => { fillArray(NEWS, merge(NEWS.filter(x => x._kind === 'news'), rows.filter(r => r._kind === 'news'))); renderAll(); if(window.renderDash)renderDash(); };
+  const addL = rows => { fillArray(LIB, merge(LIB, rows)); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
   const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(rows); else addP(rows);
@@ -204,7 +205,7 @@ function watchAll() {
       const rows = sn.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
       fillArray(MEMBERS, rows);
       fillArray(ADMINS, rows.filter(r => r.r === 'stage' || r.r === 'super' || r.r === 'owner'));
-      renderDash(); renderAdmins(); renderAll();
+      if(window.renderDash)if(window.renderDash)renderDash(); if(window.renderAdmins)if(window.renderAdmins)renderAdmins(); renderAll();
     }, () => {}));
   }
 }
@@ -320,16 +321,16 @@ document.addEventListener('click', e => {
 
 /* ------------------------------------------------------------- publishing */
 sendPost = async function () {
-  const t = $d('#post-title').value.trim();
-  if (!t) { toast('اكتب العنوان الأول'); $d('#post-title').focus(); return; }
+  const t = document.querySelector('#post-title').value.trim();
+  if (!t) { toast('اكتب العنوان الأول'); document.querySelector('#post-title').focus(); return; }
   if (postType === 'audio' && !postObj) { toast('سجّل صوت أو ارفع ملف الأول'); return; }
-  const btn = $d('#post-send'); const old = btn.textContent;
+  const btn = document.querySelector('#post-send'); const old = btn.textContent;
   btn.disabled = true; btn.textContent = 'بيرفع…';
   try {
-    const stage = $d('#post-stage').value || (me && stageKey(me.s)) || 'k';
+    const stage = document.querySelector('#post-stage').value || (me && stageKey(me.s)) || 'k';
     const scope = postType === 'news' ? (postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all')) : stage;
     const base = {
-      s: scope, adm: postAud === 'admins' ? 1 : 0, pin: $d('#post-pin').checked ? 1 : 0,
+      s: scope, adm: postAud === 'admins' ? 1 : 0, pin: document.querySelector('#post-pin').checked ? 1 : 0,
       by: (me && me.n) || '', byCode: (me && me.i) || '', ts: Date.now(),
       uid: fauth.currentUser ? fauth.currentUser.uid : ''
     };
@@ -341,10 +342,10 @@ sendPost = async function () {
         media.push({ k: m.k, url: up.url, pid: up.pid, provider: up.provider });
       }
       await fdb.collection('posts').add(Object.assign({}, base, {
-        kind: 'news', t, body: $d('#post-desc').value.trim(), ic: 'star', media
+        kind: 'news', t, body: document.querySelector('#post-desc').value.trim(), ic: 'star', media
       }));
       postMedia = []; renderPostMedia();
-      closeM('modal-post'); setPanel('posts'); toast('اتنشر ✓');
+      closeM('modal-post'); if(window.setPanel)setPanel('posts'); toast('اتنشر ✓');
     } else {
       const kind = postType === 'audio' ? 'audio' : (postType === 'video' ? 'video' : 'pdf');
       let media = { url: '', pid: '', provider: '', bytes: 0 };
@@ -355,7 +356,7 @@ sendPost = async function () {
         pg: 0, col: Math.floor(Math.random() * 4)
       }));
       postObj = null; postFile = null;
-      closeM('modal-post'); setPanel('library'); toast('اتنشر ✓');
+      closeM('modal-post'); if(window.setPanel)setPanel('library'); toast('اتنشر ✓');
     }
   } catch (e) {
     toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني'));
@@ -365,7 +366,7 @@ sendPost = async function () {
 };
 
 /* keep the picked files, the prototype only kept names */
-$d('#post-media').addEventListener('change', e => {
+D('#post-media','change', e => {
   [...e.target.files].forEach(f => {
     const k = f.type.indexOf('video/') === 0 ? 'video' : (f.type.indexOf('image/') === 0 ? 'image' : null);
     if (!k) return;
@@ -373,11 +374,11 @@ $d('#post-media').addEventListener('change', e => {
   });
   e.target.value = ''; renderPostMedia();
 });
-$d('#post-file').addEventListener('change', e => {
+D('#post-file','change', e => {
   const f = e.target.files[0]; if (!f) return;
   postObj = f; postFile = f;
-  $d('#post-file-name').textContent = f.name + ' · ' + fsz(f.size);
-  if (!$d('#post-title').value.trim()) $d('#post-title').value = f.name.replace(/\.[^.]+$/, '');
+  document.querySelector('#post-file-name').textContent = f.name + ' · ' + fsz(f.size);
+  if (!document.querySelector('#post-title').value.trim()) document.querySelector('#post-title').value = f.name.replace(/\.[^.]+$/, '');
 });
 
 /* --------------------------------------------------------------- members */
@@ -390,26 +391,26 @@ async function nextCode() {
 }
 
 saveMember = async function () {
-  const n = $d('#mf-name').value.trim();
-  if (!n) { toast('اكتب اسم العضو'); $d('#mf-name').focus(); return; }
-  const dph = $d('#mf-dadph').value.trim(), mph = $d('#mf-momph').value.trim();
-  if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); $d('#mf-dadph').focus(); return; }
-  const st = stageKey($d('#mf-stage').value) || 'k';
+  const n = document.querySelector('#mf-name').value.trim();
+  if (!n) { toast('اكتب اسم العضو'); document.querySelector('#mf-name').focus(); return; }
+  const dph = document.querySelector('#mf-dadph').value.trim(), mph = document.querySelector('#mf-momph').value.trim();
+  if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); document.querySelector('#mf-dadph').focus(); return; }
+  const st = stageKey(document.querySelector('#mf-stage').value) || 'k';
   if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس'); return; }
   const data = {
     n, key: nameKey(n), s: st, g: segGet('mf-g') || 'm',
-    bd: $d('#mf-bd').value, phone: $d('#mf-phone').value.trim(), join: $d('#mf-join').value,
-    dad: $d('#mf-dad').value.trim(), dadPh: dph, mom: $d('#mf-mom').value.trim(), momPh: mph,
-    addr: $d('#mf-addr').value.trim(), notes: $d('#mf-notes').value.trim()
+    bd: document.querySelector('#mf-bd').value, phone: document.querySelector('#mf-phone').value.trim(), join: document.querySelector('#mf-join').value,
+    dad: document.querySelector('#mf-dad').value.trim(), dadPh: dph, mom: document.querySelector('#mf-mom').value.trim(), momPh: mph,
+    addr: document.querySelector('#mf-addr').value.trim(), notes: document.querySelector('#mf-notes').value.trim()
   };
-  const btn = $d('#mf-save'); btn.disabled = true;
+  const btn = document.querySelector('#mf-save'); btn.disabled = true;
   try {
     if (editId) {
       const row = MEMBERS.find(x => x.id === editId || x.uid === editId);
       if (!row) throw new Error('العضو مش موجود');
       /* the form only offers the three stages: keep a stage it cannot show
          (كل المراحل) instead of silently demoting the owner to كشافة */
-      if (row.s === 'all' || !stageKey($d('#mf-stage').value)) data.s = row.s || data.s;
+      if (row.s === 'all' || !stageKey(document.querySelector('#mf-stage').value)) data.s = row.s || data.s;
       await fdb.collection('members').doc(row.uid).update(data);
       if (row.n && data.n && row.n !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
@@ -419,7 +420,7 @@ saveMember = async function () {
     } else {
       const dup = await fdb.collection('logins').doc(await loginKey(n)).get();
       if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب'); return; }
-      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randDigits(8);
+      const pass = (document.querySelector('#mf-pass') && document.querySelector('#mf-pass').value.trim()) || randDigits(8);
       const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
       const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
@@ -436,7 +437,7 @@ saveMember = async function () {
       await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
-    closeM('modal-form'); setPanel('members');
+    closeM('modal-form'); if(window.setPanel)setPanel('members');
   } catch (e) {
     const m = e && e.code === 'auth/email-already-in-use' ? 'الإيميل مستخدم' : (e && e.message ? e.message : 'حصلت مشكلة');
     toast(m);
