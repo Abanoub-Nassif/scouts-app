@@ -51,7 +51,7 @@
       var vp = page.getViewport({ scale: s }), c = document.createElement('canvas');
       c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
       return page.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp }).promise.then(function () {
-        if (t !== tok) return; var d = pg.children[i - 1]; if (!d) return; d.innerHTML = ''; d.appendChild(c); drawn[i] = 1;
+        if (t !== tok) return; if (Math.abs(i - cur) > KEEP) return; var d = pg.children[i - 1]; if (!d) return; d.innerHTML = ''; d.appendChild(c); drawn[i] = 1;
       });
     }).catch(function () {}).then(function () { delete busy[i]; });
   }
@@ -71,7 +71,7 @@
   sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
   function setZoom(z) {
     z = Math.max(1, Math.min(4, z)); if (Math.abs(z - zoom) < 0.02) return;
-    var frac = sc.scrollHeight ? sc.scrollTop / sc.scrollHeight : 0; zoom = z; tok++; layout(); sc.scrollTop = frac * sc.scrollHeight;
+    var frac = sc.scrollHeight ? sc.scrollTop / sc.scrollHeight : 0; zoom = z; tok++; layout(); sc.scrollTop = frac * sc.scrollHeight; update();
   }
   document.getElementById('in').onclick = function () { setZoom(zoom * 1.4); };
   document.getElementById('out').onclick = function () { setZoom(zoom / 1.4); };

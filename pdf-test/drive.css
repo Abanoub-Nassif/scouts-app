@@ -1,0 +1,26 @@
+/* Drive-like skin for the stock pdf.js viewer. Style only: rendering and memory behaviour are untouched. */
+#sidebarToggle,#sidebarContainer,#viewFind,#editorModeButtons,#secondaryToolbarToggle,#presentationMode,
+#openFile,#viewBookmark,#download,#print,#documentProperties,#scaleSelectContainer,#scaleSelect,
+#toolbarSidebar,.verticalToolbarSeparator,.toolbarButtonSpacer{display:none!important}
+#outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}
+html,body{background:#eceff1!important}
+#viewerContainer{background:#eceff1!important;top:56px!important}
+#viewer .page{border:0!important;border-image:none!important;margin:10px auto!important;box-shadow:0 1px 3px rgba(60,64,67,.35)!important}
+#toolbarContainer{height:56px!important;min-height:0!important;background:#fff!important;border:0!important;box-shadow:0 1px 3px rgba(60,64,67,.3)!important;padding:0 6px!important}
+#toolbarViewer{height:56px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:space-between!important;border:0!important;gap:4px!important}
+#toolbarViewerLeft,#toolbarViewerRight,#toolbarViewerMiddle{display:flex!important;align-items:center!important;gap:4px!important}
+#toolbarViewerMiddle{position:static!important;transform:none!important;margin:0!important}
+.toolbarButton{width:44px!important;height:44px!important;min-width:44px!important;margin:0!important;border-radius:50%!important;background-color:transparent!important}
+.toolbarButton:active{background-color:#eceff1!important}
+.splitToolbarButton{display:flex!important;gap:4px!important;margin:0!important;box-shadow:none!important;border:0!important}
+.splitToolbarButtonSeparator{display:none!important}
+#pageNumber{box-sizing:border-box!important;width:52px!important;height:40px!important;min-height:0!important;line-height:normal!important;margin:0!important;padding:0 4px!important;font-size:16px!important;border-radius:8px!important;border:1px solid #cfd4d9!important;background:#fff!important;color:#202124!important;text-align:center!important;box-shadow:none!important}
+#numPages,.toolbarLabel{font-size:15px!important;color:#5f6368!important}
+#pageNumber{max-height:40px!important}
+#toolbarViewer{justify-content:space-around!important;padding:0 8px!important}
+#toolbarViewerRight{display:none!important}
+#toolbarViewerMiddle{gap:10px!important}
+#zoomIn,#zoomOut{width:48px!important;height:48px!important;background-color:#f1f3f4!important}
+.toolbarButton::before{inset-inline-start:calc(50% - 8px)!important;top:calc(50% - 8px)!important;left:auto!important;right:auto!important;margin:0!important;position:absolute!important}
+.toolbarButton{position:relative!important}
+
