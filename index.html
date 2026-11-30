@@ -541,29 +541,35 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
  .seg button svg{width:12px;height:12px}
 }
 
-#boot{position:fixed;inset:0;z-index:9999;display:block;overflow:hidden;--lw:min(62vw,250px);background:radial-gradient(120% 90% at 50% 38%,#3b3183 0%,#2d2563 45%,#14103a 100%);transition:opacity .45s ease}
+#boot{position:fixed;inset:0;z-index:9999;transition:opacity .45s ease}
 #boot.out{opacity:0;pointer-events:none}
-#boot .bb{position:absolute;border-radius:50%;filter:blur(52px);will-change:transform}
-#boot .b1{width:70vmin;height:70vmin;background:#4a3d99;opacity:.55;top:-18vmin;left:-14vmin;animation:dr1 10s ease-in-out infinite alternate}
-#boot .b2{width:56vmin;height:56vmin;background:#c9a24a;opacity:.22;bottom:-20vmin;right:-16vmin;animation:dr2 12s ease-in-out infinite alternate}
-#boot .bc{position:absolute;inset:0}
-#boot .glow{position:absolute;left:50%;top:50%;width:calc(var(--lw)*1.5);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(201,162,74,.22) 0%,rgba(74,61,153,.20) 46%,rgba(74,61,153,0) 72%);filter:blur(14px);animation:glowb 4.2s ease-in-out infinite alternate}
-#boot .ring{position:absolute;left:50%;top:50%;width:calc(var(--lw)*1.32);aspect-ratio:1;border-radius:50%;border:2px solid rgba(201,162,74,.4);transform:translate(-50%,-50%) scale(.72);opacity:0;animation:ring 2.8s ease-out infinite}
-#boot .wrap{position:absolute;left:50%;top:50%;width:var(--lw);height:calc(var(--lw)*1.271);transform:translate(-50%,-50%)}
-#boot .wrap img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
-#boot .txt{position:absolute;left:0;right:0;top:calc(50% + var(--lw)*0.6355 + 18px);text-align:center;padding:0 20px}
-#boot b{display:block;margin:0 0 6px;color:#fffaf0;font-weight:900;font-size:17px}
-#boot small{color:#bdb6e4;font-size:12.5px}
-#boot .bar{position:relative;width:min(46vw,190px);height:3px;border-radius:3px;margin-top:22px;background:rgba(255,250,240,.16);overflow:hidden}
-#boot .bar i{position:absolute;inset:0;width:40%;border-radius:3px;background:linear-gradient(90deg,rgba(201,162,74,0),#c9a24a 45%,#f3dfae 55%,rgba(201,162,74,0));animation:slide 1.5s ease-in-out infinite}
+/* ---- Bob ElHaker (Abanoub Academy) splash, copied verbatim; only palette + logo swapped ---- */
+.academy-route-transition{z-index:7900;color:#fffaf0;text-align:center;isolation:isolate;background:radial-gradient(120% 90% at 50% 38%,#3b3183 0%,#2d2563 45%,#14103a 100%);place-items:center;display:grid;position:fixed;inset:0;overflow:hidden}
+.academy-route-wash{z-index:-1;background:radial-gradient(ellipse at var(--origin-x,50%) var(--origin-y,50%),rgba(201,162,74,.13),transparent 65%);animation:.35s ease-out both academy-route-arrive;position:absolute;inset:0}
+.academy-route-core{box-sizing:border-box;max-width:100%;padding:28px}
+.academy-route-symbol{place-items:center;width:220px;height:220px;margin:0 auto 20px;display:grid;position:relative}
+.academy-route-symbol>i{border:1px solid rgba(201,162,74,.33);border-radius:50%;animation:.65s cubic-bezier(.2,.7,.2,1) both academy-route-ring;position:absolute;inset:28px}
+.academy-route-symbol>i:nth-child(2){border-color:rgba(201,162,74,.13);animation-delay:60ms;inset:6px}
+.academy-route-symbol>i:nth-child(3){border-color:rgba(201,162,74,.06);animation-delay:.12s;inset:-16px}
+.academy-route-symbol>span{filter:blur(30px);background:rgba(201,162,74,.09);border-radius:50%;position:absolute;inset:42px}
+.academy-route-symbol>img{filter:drop-shadow(0 0 18px rgba(201,162,74,.33));animation:.38s ease-out both academy-route-mark;position:relative;width:76px;height:auto}
+.academy-route-name{font-size:28px;font-weight:750;line-height:1.7}
+.academy-route-core>p{color:#bdb6e4;margin:8px 0 24px;font-size:14px}
+.academy-route-track{background:rgba(255,250,240,.16);border-radius:10px;width:170px;height:2px;margin:auto;overflow:hidden}
+.academy-route-track i{background:#c9a24a;width:60%;height:100%;animation:1.3s ease-in-out infinite academy-route-progress;display:block}
+@keyframes academy-route-arrive{0%{opacity:0}to{opacity:1}}
+@keyframes academy-route-ring{0%{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes academy-route-mark{0%{opacity:0;transform:translateY(12px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes academy-route-progress{0%{transform:translate(-180%)}to{transform:translate(200%)}}
+@media (prefers-reduced-motion:reduce){.academy-route-transition *{animation:none!important}.academy-route-track i{width:100%}}
+@media (max-width:520px){.academy-route-symbol{width:180px;height:180px}.academy-route-name{font-size:25px}}
 @keyframes dr1{from{transform:translate3d(0,0,0)}to{transform:translate3d(6vmin,5vmin,0) scale(1.08)}}
 @keyframes dr2{from{transform:translate3d(0,0,0)}to{transform:translate3d(-6vmin,-4vmin,0) scale(1.1)}}
 @keyframes glowb{from{opacity:.7;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
 @keyframes ring{0%{opacity:.55;transform:translate(-50%,-50%) scale(.72)}80%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0}}
 @keyframes sweep{0%{transform:translate3d(-120%,0,0)}55%,100%{transform:translate3d(120%,0,0)}}
 @keyframes slide{0%{transform:translate3d(-110%,0,0)}100%{transform:translate3d(260%,0,0)}}
-@media (prefers-reduced-motion:reduce){#boot .bb,#boot .glow,#boot .bar i,#boot .ring{animation:none!important}}
-</style></head><body><div id="boot"><div class="bb b1"></div><div class="bb b2"></div><div class="bc"><div class="glow"></div><div class="ring"></div><div class="wrap"><img id="boot-logo" src="assets/icons/logo-emblem-768.webp" srcset="assets/icons/logo-emblem-768.webp 768w,assets/icons/logo-emblem-1500.webp 1500w" sizes="(max-width:520px) 62vw, 250px" alt="" onerror="this.onerror=null;this.src='assets/icons/logo-1024.png'"></div><div class="txt"><b>كشافة مارمينا وأبي سيفين</b><small>شبرا الخيمة</small><div class="bar"><i></i></div></div></div></div>
+</style></head><body><div id="boot" class="academy-route-transition" role="status" aria-live="polite" aria-label="جاري التحميل"><div class="academy-route-wash" aria-hidden="true"></div><div class="academy-route-core"><div class="academy-route-symbol" aria-hidden="true"><i></i><i></i><i></i><span></span><img id="boot-logo" src="assets/icons/logo-emblem-768.webp" alt="" onerror="this.onerror=null;this.src='assets/icons/logo-1024.png'"></div><div class="academy-route-name">كشافة مارمينا وأبي سيفين</div><p>شبرا الخيمة</p><div class="academy-route-track" aria-hidden="true"><i></i></div></div></div>
 <div class="toast" id="toast"></div>
 <!-- 01 login -->
 <section class="page" id="pg-login"><div class="screen">
