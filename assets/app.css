@@ -301,7 +301,7 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .dpin.on,.lpin.on{background:var(--gold);color:#fff}
 .seg button.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
 #post-type button.on{background:transparent;color:#fff}
-.avatar.ph{background-size:cover;background-position:center;color:transparent}
+.avatar.ph{background-size:cover;background-position:center;color:transparent!important;font-size:0!important}
 #home-player{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 #home-player:empty{margin-top:0}
 
@@ -423,3 +423,10 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .booterr b{font-size:14px;color:var(--navy)}
 .booterr button{font-family:inherit;font-size:14px;font-weight:700;color:#fff;border:0;border-radius:12px;
  padding:10px 20px;background:linear-gradient(140deg,var(--navy2),var(--navy));cursor:pointer}
+
+/* continuous pdf reader: one column of page boxes, zoomable by touch */
+.rd-pages{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto;will-change:transform}
+.rd-pages[hidden]{display:none}
+.rdp{position:relative;background:#fff;border-radius:6px;box-shadow:0 6px 22px rgba(45,37,99,.16);overflow:hidden;flex:0 0 auto}
+.rdp canvas{display:block;direction:ltr;unicode-bidi:isolate;letter-spacing:0;background:#fff}
+.rd-stage{text-align:center;touch-action:pan-x pan-y}

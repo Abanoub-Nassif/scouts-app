@@ -106,7 +106,15 @@ function toRow(d) {
 
 /* -------------------------------------------------------------- splash
    Stays up until auth resolves and the first data arrives, then fades. */
-let _splashDone = false, _firstData = false;
+let _splashDone = false, _expQ = 0, _gotQ = 0, _settled = false;
+/* every readable scope answers (or fails) before the splash lifts, so the first
+   thing on screen is the finished page instead of skeletons that get replaced */
+function settleOne() {
+  _gotQ++;
+  if (_settled || !_expQ || _gotQ < _expQ) return;
+  _settled = true;
+  hideSplash();
+}
 function hideSplash() {
   if (_splashDone) return;
   _splashDone = true;
@@ -115,7 +123,7 @@ function hideSplash() {
   b.classList.add('out');
   setTimeout(() => { try { b.remove(); } catch (e) {} }, 600);
 }
-function splashCap() { setTimeout(hideSplash, 4000); }
+function splashCap() { setTimeout(hideSplash, 6500); }   /* fallback only: slow or dead network */
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
@@ -131,7 +139,6 @@ async function boot() {
       setMe({ n: esc(c.m.n), s: esc(c.m.s || ''), i: esc(c.m.i || ''), r: esc(c.m.r || 'member'), g: c.m.g === 'f' ? 'f' : 'm', photo: safePhoto(c.m.photo || '') });
       window.__scoutsRouted = true;
       if (typeof applyHash === 'function') applyHash();
-      hideSplash();
     }
   } catch (e) {}
   // stage list from config (falls back to the built-in three)
@@ -168,7 +175,6 @@ async function boot() {
         if (want !== 'login' && location.hash.replace('#', '') !== want) { try { location.hash = '#' + want; } catch (e) {} }
       }
       if (typeof applyHash === 'function') applyHash();
-      setTimeout(hideSplash, 900);
     } catch (e) {
       toast('مشكلة في النت، جرب تاني',1);
       bootStalled();
@@ -209,7 +215,7 @@ function bootArrived(kind) {
   if (typeof BOOT === 'undefined') return;
   if (BOOT[kind]) return;
   BOOT[kind] = true;
-  if (BOOT.posts && BOOT.library && !BOOT.done) { BOOT.done = true; BOOT.fail = false; if (typeof renderAll === 'function') renderAll(); hideSplash(); }
+  if (BOOT.posts && BOOT.library && !BOOT.done) { BOOT.done = true; BOOT.fail = false; if (typeof renderAll === 'function') renderAll(); }
 }
 function bootFailed(kind) {
   if (typeof BOOT === 'undefined') return;
@@ -257,17 +263,19 @@ function watchAll() {
   };
   const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); bootArrived('posts'); paint(); };
   const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); bootArrived('library'); paint(); };
-  const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
+  const pq = (val, kind) => { let answered = false; const done = () => { if (!answered) { answered = true; settleOne(); } };
+    return fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(val, rows); else addP(val, rows);
-    if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
-  }, () => { bootFailed(kind); });
+    done();
+  }, () => { done(); bootFailed(kind); }); };
   /* which scopes this account may read: the rules let the owner and the super
      admins read every stage, a stage admin their own stage plus admins-only,
      a member only 'all' and their own stage */
   let scopes = sup ? ['all'].concat(STAGES.map(x => x.k), ['admins'])
                    : ['all', st].concat(isAdm() ? ['admins'] : []);
   scopes = scopes.filter((v, i, a) => v && a.indexOf(v) === i);
+  _expQ = scopes.length * 2; _gotQ = 0; _settled = false;   /* posts + library for every scope */
   scopes.forEach(v => { unsub.push(pq(v, 'posts')); unsub.push(pq(v, 'library')); });
   if (isAdm()) {
     /* a stage admin may only list their own stage (the rules require the filter) */
@@ -284,12 +292,19 @@ function watchAll() {
   }
 }
 
+/* Cloudinary serves any size from the same URL: cards take a 640px copy instead of
+   the original upload (two of them were 1.6 MB each) */
+function thumbUrl(u, w) {
+  if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/upload/') < 0) return u;
+  if (/\/upload\/[a-z_]+[a-z0-9_,]*\//.test(u)) return u;
+  return u.replace('/upload/', '/upload/f_auto,q_auto,w_' + w + '/');
+}
 function postRow(id, d) {
   return {
     id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,
     t: esc(d.t || ''), body: esc(d.body || ''), by: esc(d.by || ''), ic: /^[a-z]{2,12}$/.test(d.ic || '') ? d.ic : 'star',
     pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0, uid: String(d.uid || ''),
-    media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url) })).filter(m => m.src)
+    media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url), thumb: thumbUrl(safeUrl(m.url), 640) })).filter(m => m.src)
   };
 }
 function libRow(id, d) {

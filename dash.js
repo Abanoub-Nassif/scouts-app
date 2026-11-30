@@ -47,15 +47,15 @@ function renderDash(){
  $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
  $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
- $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
+ $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms">${avMarkup(m.n,m.photo,'dmav','width:34px;height:34px;font-size:12px')}<div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
- $d('#dash-avatar').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
- $d('#dash-avatar-m').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
+ setAvatar($d('#dash-avatar'),me&&me.n,me&&me.photo);
+ setAvatar($d('#dash-avatar-m'),me&&me.n,me&&me.photo);
 }
 function renderMembers(){
  const q=($d('#mem-search').value||'').trim();
  const list=dMy().slice().sort((a,b)=>String(b.join||'').localeCompare(String(a.join||''))).filter(m=>!q||m.n.includes(q)||String(m.id||'').toLowerCase().includes(q.toLowerCase())||String(m.phone||'').includes(q)||String(m.dadPh||'').includes(q)||String(m.momPh||'').includes(q));
- $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||'<div class="dempty">مفيش عضو بالاسم ده</div>';
+ $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||'<div class="dempty">مفيش عضو بالاسم ده</div>';
 }
 const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
@@ -103,7 +103,7 @@ function df(l,v){return `<div class="df"><span>${l}</span><b>${v||'—'}</b></di
 function openMember(id){
  const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;const delb=$d('#md-del');if(delb)delb.style.display=isSup()?'':'none';
  $d('#md-body').innerHTML=`
- <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
+ <div class="midcard">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
  <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:stageTxt(m),i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${stageTxt(m)}<br>${m.phone||''}</div></div>
  <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>${isSup()&&m.tok?'<button class="dbtn ghost" id="md-reissue" style="margin-top:14px;width:100%">إعادة إصدار الكارت</button>':''}`;
  openM('modal-member');try{wireCopy($d('#md-body'))}catch(e){}
@@ -199,6 +199,15 @@ async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
+/* the cover and the reader both need the same file: keep the last few in memory
+   instead of downloading the same PDF twice (capped, oldest goes first) */
+const PDC=new Map();let PDCB=0;
+async function pdfBlob(l){
+ if(PDC.has(l.id))return PDC.get(l.id);
+ const b=await srcBlob(l);
+ try{if(b&&b.size<8e6){while((PDC.size>=4||PDCB+b.size>14e6)&&PDC.size){const k=PDC.keys().next().value;PDCB-=PDC.get(k).size||0;PDC.delete(k)}PDC.set(l.id,b);PDCB+=b.size}}catch(e){}
+ return b;
+}
 /* a refused PDF can stay in the browser's own cache as an error page: always ask for a fresh copy */
 function freshURL(l){const u=l.url;if(!u||l.k!=='pdf')return u;return u+(u.indexOf('?')>-1?'&':'?')+'_='+Date.now()}
 async function srcBlob(l){if(l.blob)return l.blob;if(l.url){let r;try{r=await fetch(freshURL(l),{cache:'no-store'})}catch(e){window.__netfail=true;throw e}/* any HTTP answer means the connection is back: clear the offline flag before judging the status */window.__netfail=false;if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
@@ -299,7 +308,7 @@ const ADMINS=[]; /* filled from Firestore by cloud.js */
 function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?(DST[a.s]||a.s||''):'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
 function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك'):(g==='f'?'أدمن كبيرة':'أدمن كبير')}
 function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]||a.s||''):bigRole(a.role,gOf(a))}
-function pho(a,cls){const st=a.photo?`style="background-image:url(${a.photo})"`:'';return `<div class="pho ${cls||''}" ${st}>${a.photo?'':(a.n.trim()[0]||'')}</div>`}
+function pho(a,cls){return avMarkup(a.n,a.photo,'pho '+(cls||''))}
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
 function applyRole(){if(!$d('#d-stage-lbl'))return;
  const sup=isSup(),r=me&&me.r;
@@ -484,7 +493,7 @@ function audioCardHTML(l){const bars=Array.from({length:30},(_,i)=>`<i style="he
 function renderHomePlayer(){
  const box=$('#home-player');if(!box)return;
  const ls=filt(LIB,skey(me&&me.s)).filter(x=>x.k==='audio'&&x.pin);
- box.innerHTML=ls.map(audioCardHTML).join('');
+ if(typeof setHTML==='function')setHTML('#home-player',ls.map(audioCardHTML).join(''));else box.innerHTML=ls.map(audioCardHTML).join('');
 }
 /* ===== PDF first-page covers (pdf.js) ===== */
 var pdfjsP=null;
@@ -493,7 +502,7 @@ async function pdfCoverURL(l){
  if(l.coverURL!==undefined)return l.coverURL;
  try{
   await loadPdfJs();
-  const b=await srcBlob(l);const buf=await b.arrayBuffer();
+  const b=await pdfBlob(l);const buf=await b.arrayBuffer();
   const doc=await window.pdfjsLib.getDocument({data:buf}).promise;
   const pg=await doc.getPage(1);
   const base=pg.getViewport({scale:1}),sc=430/base.width,vp=pg.getViewport({scale:sc});
@@ -509,7 +518,18 @@ function patchCover(l){
  const vb=$('#v-body .vmedia.pdfv');
  if(vb&&VIEW&&VIEW.id===l.id){vb.innerHTML=`<img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px">`;vb.style.background='#fff';vb.style.padding='10px'}
 }
-function pdfCovers(){LIB.filter(l=>l.k==='pdf'&&l.coverURL===undefined&&(l.coverTries||0)<3).forEach(l=>pdfCoverURL(l).then(()=>patchCover(l)))}
+/* covers cost a full PDF download each, so only while a cover is actually on
+   screen, two at a time, and never twice for the same document */
+function pdfCovers(){
+ /* only on the library page: a cover costs one full PDF download, and the home
+   strip is not worth that on a phone */
+ if(typeof cur==='function'&&cur()!=='library')return;
+ if(!document.querySelector('[data-lid] .cv:not(.img)'))return;
+ LIB.filter(l=>l.k==='pdf'&&l.coverURL===undefined&&!l._cb&&(l.coverTries||0)<3).slice(0,2).forEach(l=>{
+  l._cb=1;
+  pdfCoverURL(l).then(()=>{l._cb=0;patchCover(l)}).catch(()=>{l._cb=0});
+ });
+}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();if(typeof fdb!=='undefined')return;const [k,id]=b.dataset.pin.split(':');const o=(k==='news'?NEWS:LIB).find(x=>x.id===id);if(!o)return;o.pin=!o.pin;renderAll();renderDash();toast(o.pin?'اتثبّت في الرئيسية ✓':'اتشال من الرئيسية')},true);
 
@@ -539,49 +559,146 @@ setTimeout(function(){window.__scoutsRoute()},2500);
 
 (function(){const q=document.querySelector('#mem-qr-pdf');if(!q||!q.parentNode)return;const b=document.createElement('button');b.className='dbtn ghost';b.id='mem-revoke-all';b.textContent='إبطال كل الكروت';b.style.display='none';q.parentNode.appendChild(b);const t=setInterval(()=>{if(typeof me!=='undefined'&&me.r==='owner'){b.style.display='';clearInterval(t)}},800);setTimeout(()=>clearInterval(t),20000)})();
 
-/* ===== pdf reader page: reads the file inside the site, no download, no new tab ===== */
-var rdDoc=null,rdPage=1,rdZ=1,rdTok=0,rdTask=null,rdBusy=false;
+/* ===== pdf reader: one continuous scroll, pinch and double-tap zoom =====
+   Every page is a box in one column; a page is drawn only while it is near the
+   viewport and its canvas is thrown away when it scrolls away, so a 60-page file
+   never holds 60 bitmaps. Zoom re-draws at the new scale with a pixel cap for
+   low-end phones. Download stays its own button. */
 function openReader(l){READ=l;go('read');renderReader()}
-function readerStop(){rdTok++;try{if(rdTask)rdTask.cancel()}catch(e){}rdTask=null;if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}}
-function rdMsg(html){const m=$('#rd-msg'),c=$('#rd-cv');if(c)c.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
+var rdDoc=null,rdZ=1,rdTok=0,rdObs=null,rdBase=1,rdRatio=1.414,rdCurP=1,rdBusy=false;
+const RD_MAXPIX=4.2e6,RD_CAPDPR=2,RD_MARGIN=900;
+function rdBoxes(){return $$('#rd-pages .rdp')}
+function rdBox(p){return document.querySelector('#rd-pages .rdp[data-p="'+p+'"]')}
+function rdScale(){return rdBase*rdZ}
+function rdWidth(){const st=$('#rd-stage');return Math.max(200,(st?st.clientWidth:360)-18)}
+function readerStop(){rdTok++;if(rdObs){rdObs.disconnect();rdObs=null}if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}const pg=$('#rd-pages');if(pg)pg.innerHTML=''}
+function rdMsg(html){const m=$('#rd-msg'),pg=$('#rd-pages');if(pg)pg.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
 function rdFail(l,why){rdMsg('<b>'+(why==='lib'?'القارئ مقدرش يشتغل دلوقتي، اتأكد من النت وجرّب تاني.':'الملف مش متاح دلوقتي، جرّب تاني.')+'</b><button class="btn pri" id="rd-retry">جرّب تاني</button>');const r=$('#rd-retry');if(r)r.onclick=()=>renderReader()}
+function rdFit(){const z=$('#rd-zr');if(z)z.textContent=rdZ>1.02?Math.round(rdZ*100)+'%':'ملائم'}
+function rdLayout(){
+ const n=rdDoc?rdDoc.numPages:0;const pg=$('#rd-pages');if(!n||!pg)return;
+ const w=Math.round(rdWidth()*rdZ);
+ if(rdBoxes().length!==n){let h='';for(let i=1;i<=n;i++)h+='<div class="rdp" data-p="'+i+'"></div>';pg.innerHTML=h}
+ pg.style.width=w+'px';pg.hidden=false;
+ rdBoxes().forEach(bx=>{bx.style.width=w+'px';bx.style.height=Math.round(w*rdRatio)+'px';bx.dataset.done='0';bx.dataset.z='';bx.classList.remove('on');const c=bx.querySelector('canvas');if(c)c.remove()});
+ rdWatch();rdFit();
+}
+function rdWatch(){
+ const st=$('#rd-stage');if(!st)return;
+ if(rdObs)rdObs.disconnect();
+ rdObs=new IntersectionObserver(es=>{es.forEach(e=>{const p=+e.target.dataset.p;if(e.isIntersecting)rdRenderPage(p);else rdFree(p)})},{root:st,rootMargin:RD_MARGIN+'px 0px'});
+ rdBoxes().forEach(b=>rdObs.observe(b));
+}
+function rdRerender(){
+ const st=$('#rd-stage');if(!st)return;
+ const top=st.scrollTop-RD_MARGIN,bot=st.scrollTop+st.clientHeight+RD_MARGIN;
+ rdBoxes().forEach(b=>{const y=b.offsetTop;if(y+b.offsetHeight>top&&y<bot)rdRenderPage(+b.dataset.p)});
+}
+async function rdRenderPage(p){
+ const doc=rdDoc;if(!doc)return;const box=rdBox(p);if(!box)return;
+ if(box.dataset.done==='1'&&box.dataset.z===String(rdZ))return;
+ if(box.dataset.busy==='1')return;
+ box.dataset.busy='1';const tok=rdTok;
+ try{
+  const pg=await doc.getPage(p);if(tok!==rdTok||!box.isConnected)return;
+  const v1=pg.getViewport({scale:1});
+  const sc=rdScale();
+  const cssW=Math.max(80,Math.round(v1.width*sc)),cssH=Math.max(80,Math.round(v1.height*sc));
+  box.style.width=cssW+'px';box.style.height=cssH+'px';
+  let dpr=Math.min(window.devicePixelRatio||1,RD_CAPDPR);
+  const probe=pg.getViewport({scale:sc*dpr}),px=probe.width*probe.height;
+  if(px>RD_MAXPIX)dpr=Math.max(.6,dpr*Math.sqrt(RD_MAXPIX/px));
+  const out=pg.getViewport({scale:sc*dpr});
+  let c=box.querySelector('canvas');
+  if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');box.appendChild(c)}
+  c.width=Math.ceil(out.width);c.height=Math.ceil(out.height);
+  c.style.width=cssW+'px';c.style.height=cssH+'px';
+  await pg.render({canvasContext:c.getContext('2d'),viewport:out}).promise;
+  if(tok!==rdTok||!box.isConnected)return;
+  box.dataset.done='1';box.dataset.z=String(rdZ);box.classList.add('on');
+ }catch(e){/* a cancelled or failed page just keeps its placeholder */}
+ finally{box.dataset.busy='0'}
+}
+function rdFree(p){
+ const box=rdBox(p);if(!box||box.dataset.busy==='1')return;
+ box.dataset.done='0';box.dataset.z='';box.classList.remove('on');
+ const c=box.querySelector('canvas');if(c){try{c.width=0;c.height=0}catch(e){}c.remove()}
+}
+function rdApplyZoom(z){
+ const st=$('#rd-stage');if(!st||!rdDoc)return;
+ const old=rdScale();
+ rdZ=Math.max(1,Math.min(5,z));
+ const f=old?rdScale()/old:1;
+ const top=st.scrollTop,left=st.scrollLeft;
+ rdLayout();
+ st.scrollTop=top*f;st.scrollLeft=left*f;
+ rdRerender();
+}
 async function renderReader(){
- const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdPage=1;rdZ=1;
- $('#rd-title').textContent=l.t;$('#rd-num').value='1';$('#rd-total').textContent='1';rdMsg('بيجهّز الملف…');rdCtl();
+ const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdZ=1;rdCurP=1;
+ $('#rd-title').textContent=l.t;
+ const cc=$('#rd-cur');if(cc)cc.textContent='1';
+ const tt=$('#rd-total');if(tt)tt.textContent='…';
+ rdMsg('بيجهّز الملف…');
  try{await loadPdfJs()}catch(e){if(tok===rdTok)rdFail(l,'lib');return}
  let doc;
  try{
   let b=DL.has(l.id)?await dbGet(l.id):null;
   if(b&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
-  if(!b)b=await srcBlob(l);
+  if(!b)b=await pdfBlob(l);
   doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
  }catch(e){if(tok===rdTok)rdFail(l);return}
  if(tok!==rdTok){try{doc.destroy()}catch(e){}return}
- rdDoc=doc;$('#rd-total').textContent=doc.numPages;rdShow();
+ rdDoc=doc;
+ try{const p1=await doc.getPage(1);const v=p1.getViewport({scale:1});rdRatio=v.height/v.width;rdBase=rdWidth()/v.width}catch(e){rdRatio=1.414;rdBase=1}
+ if(tok!==rdTok)return;
+ if(tt)tt.textContent=doc.numPages;
+ const m=$('#rd-msg');if(m)m.hidden=true;
+ rdLayout();
+ const st=$('#rd-stage');if(st)st.scrollTop=0;
+ rdRerender();
 }
-async function rdShow(){
- const doc=rdDoc;if(!doc)return;const tok=rdTok;
- rdPage=Math.max(1,Math.min(doc.numPages,rdPage));$('#rd-num').value=rdPage;$('#rd-zr').textContent=Math.round(rdZ*100)+'%';rdCtl();
- try{
-  const pg=await doc.getPage(rdPage);if(tok!==rdTok)return;
-  const st=$('#rd-stage'),base=pg.getViewport({scale:1}),fit=Math.max(120,st.clientWidth-18)/base.width;
-  const dpr=Math.min(window.devicePixelRatio||1,2),vp=pg.getViewport({scale:fit*rdZ}),out=pg.getViewport({scale:fit*rdZ*dpr});
-  const c=$('#rd-cv');try{if(rdTask)rdTask.cancel()}catch(e){}
-  c.width=Math.ceil(out.width);c.height=Math.ceil(out.height);c.style.width=Math.ceil(vp.width)+'px';c.style.height=Math.ceil(vp.height)+'px';
-  rdTask=pg.render({canvasContext:c.getContext('2d'),viewport:out});await rdTask.promise;
-  if(tok!==rdTok)return;c.hidden=false;$('#rd-msg').hidden=true;st.scrollTop=0;
- }catch(e){if(e&&e.name==='RenderingCancelledException')return;if(tok===rdTok)rdFail(READ)}
-}
-function rdCtl(){const n=rdDoc?rdDoc.numPages:1;$('#rd-prev').disabled=!rdDoc||rdPage<=1;$('#rd-next').disabled=!rdDoc||rdPage>=n;$('#rd-zo').disabled=!rdDoc||rdZ<=1;$('#rd-zi').disabled=!rdDoc||rdZ>=4}
-/* RTL bar: the right-hand button goes back a page, the left-hand one forward */
-D2('#rd-prev','click',()=>{if(rdDoc&&rdPage>1){rdPage--;rdShow()}});
-D2('#rd-next','click',()=>{if(rdDoc&&rdPage<rdDoc.numPages){rdPage++;rdShow()}});
-D2('#rd-zi','click',()=>{if(rdDoc&&rdZ<4){rdZ=Math.min(4,+(rdZ+.25).toFixed(2));rdShow()}});
-D2('#rd-zo','click',()=>{if(rdDoc&&rdZ>1){rdZ=Math.max(1,+(rdZ-.25).toFixed(2));rdShow()}});
-D2('#rd-zr','click',()=>{if(rdDoc){rdZ=1;rdShow()}});
-D2('#rd-num','change',e=>{const v=parseInt(String(e.target.value).replace(/[^0-9]/g,''),10);if(rdDoc&&v){rdPage=v;rdShow()}else e.target.value=rdPage});
+/* pinch: two fingers scale the column live, then the pages redraw at the new size */
+(function(){
+ const st=$('#rd-stage');if(!st)return;let d0=0,z0=1,k=1;
+ const dist=t=>Math.sqrt(Math.pow(t[0].clientX-t[1].clientX,2)+Math.pow(t[0].clientY-t[1].clientY,2));
+ st.addEventListener('touchstart',e=>{if(e.touches.length===2&&rdDoc){d0=dist(e.touches);z0=rdZ;k=1}},{passive:true});
+ st.addEventListener('touchmove',e=>{
+  if(!d0||!rdDoc||e.touches.length!==2)return;
+  e.preventDefault();
+  k=(Math.max(1,Math.min(5,z0*dist(e.touches)/d0)))/z0;
+  const pg=$('#rd-pages');if(!pg)return;
+  const r=st.getBoundingClientRect();
+  pg.style.transformOrigin=((e.touches[0].clientX+e.touches[1].clientX)/2-r.left+st.scrollLeft)+'px '+((e.touches[0].clientY+e.touches[1].clientY)/2-r.top+st.scrollTop)+'px';
+  pg.style.transform='scale('+k+')';
+ },{passive:false});
+ const end=e=>{
+  if(!d0)return;
+  if(e.touches&&e.touches.length>1)return;
+  const z=z0*k;d0=0;const pg=$('#rd-pages');
+  if(pg){pg.style.transform='';pg.style.transformOrigin=''}
+  rdApplyZoom(z);
+ };
+ st.addEventListener('touchend',end);st.addEventListener('touchcancel',end);
+})();
+/* double tap: fit <-> 2.5x. The touch handler decides, and the click event the
+   browser synthesizes for the same gesture is ignored, otherwise the two cancel
+   each other out and a double tap does nothing. */
+(function(){
+ const st=$('#rd-stage');if(!st)return;let lt=0,lx=0,ly=0,last=0;
+ const toggle=()=>{last=Date.now();rdApplyZoom(rdZ>1.05?1:2.5)};
+ const tap=(x,y)=>{const now=Date.now();if(now-lt<320&&Math.sqrt(Math.pow(x-lx,2)+Math.pow(y-ly,2))<36){lt=0;toggle();return}lt=now;lx=x;ly=y};
+ st.addEventListener('touchend',e=>{if(!rdDoc||e.touches.length)return;const t=e.changedTouches[0];if(t)tap(t.clientX,t.clientY)},{passive:true});
+ st.addEventListener('dblclick',()=>{if(!rdDoc)return;if(Date.now()-last<700)return;toggle()});
+})();
+/* the page counter follows the scroll, it never drives it */
+(function(){
+ const st=$('#rd-stage');if(!st)return;let raf=0;
+ const upd=()=>{raf=0;if(!rdDoc)return;const y=st.scrollTop+st.clientHeight*.35;let p=1;rdBoxes().forEach(b=>{if(b.offsetTop<=y)p=+b.dataset.p});if(p!==rdCurP){rdCurP=p;const c=$('#rd-cur');if(c)c.textContent=p}};
+ st.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd)},{passive:true});
+})();
+D2('#rd-zr','click',()=>rdApplyZoom(1));
 D2('#rd-dl','click',()=>readerSave());
-document.addEventListener('keydown',e=>{if(!rdDoc||!document.querySelector('#pg-read.show'))return;if(e.target&&e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'&&rdPage<rdDoc.numPages){rdPage++;rdShow()}else if(e.key==='ArrowRight'&&rdPage>1){rdPage--;rdShow()}});
 /* Download is its own button: it saves a real file and only says so after it did */
 async function readerSave(){
  const l=READ;if(!l||rdBusy)return;rdBusy=true;
