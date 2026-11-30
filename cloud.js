@@ -24,7 +24,7 @@ const fauth = firebase.auth();
 let STAGES = [
   { k: 'a', m: 'أشبال', f: 'زهرات' },
   { k: 'k', m: 'كشافة', f: 'مرشدات' },
-  { k: 'm', m: 'متقدم', f: 'متقدم' }
+  { k: 'm', m: 'متقدم', f: 'رائدات' }
 ];
 function stageLabel(k, g) {
   const s = STAGES.find(x => x.k === k);

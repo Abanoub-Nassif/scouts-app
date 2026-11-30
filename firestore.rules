@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function mem() { return get(/databases/$(db)/documents/members/$(request.auth.uid)).data; }
+    function role() { return signedIn() ? mem().r : ''; }
+    function isAdm() { return signedIn() && role() in ['stage','super','owner']; }
+    function isSup() { return signedIn() && role() in ['super','owner']; }
+    function myStage() { return signedIn() ? mem().s : ''; }
+
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isSup();
+    }
+    match /logins/{k} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdm();
+    }
+    match /qr/{t} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdm();
+    }
+    match /members/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdm());
+      allow list: if isAdm();
+      allow create: if isAdm() && (isSup() || request.resource.data.s == myStage());
+      allow update: if isAdm() && (isSup() || resource.data.s == myStage());
+      allow delete: if isSup();
+    }
+    match /posts/{id} {
+      allow read: if signedIn() && (resource.data.s == 'all' || resource.data.s == myStage() || (resource.data.adm == 1 && isAdm()));
+      allow create: if isAdm() && (isSup() || request.resource.data.s == myStage());
+      allow update, delete: if isAdm() && (isSup() || resource.data.s == myStage());
+    }
+    match /library/{id} {
+      allow read: if signedIn() && (resource.data.s == 'all' || resource.data.s == myStage());
+      allow create: if isAdm() && (isSup() || request.resource.data.s == myStage());
+      allow update, delete: if isAdm() && (isSup() || resource.data.s == myStage());
+    }
+    match /deletions/{id} {
+      allow read: if isAdm();
+      allow create: if isAdm();
+      allow update, delete: if isSup();
+    }
+  }
+}
