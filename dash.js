@@ -133,6 +133,15 @@ $$d('[data-close]').forEach(b=>b.addEventListener('click',()=>closeM(b.dataset.c
 $d('#dash-back').addEventListener('click',()=>go('profile'));
 const od=$('#open-dash');if(od)od.addEventListener('click',()=>go('dash'));
 $d('#dash-new-member').addEventListener('click',()=>openForm(null));
+$d('#md-del').addEventListener('click',()=>{
+ const m=mdCur;if(!m)return;
+ if(!isSup()){toast('المالك بس اللي يقدر يمسح عضو');return}
+ if(!m.uid){toast('العضو ده مش متسجل على السيرفر',1);return}
+ closeM('modal-member');
+ delT={kind:'mem',id:m.id};
+ const nm=$d('#del-name');if(nm)nm.textContent=m.n||'';
+ openM('modal-del');
+});
 $d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
  setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=v};
   f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
