@@ -47,7 +47,7 @@ function renderDash(){
  $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
  $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
- $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${m.phone||'—'}</small></div></div>`).join('');
+ $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
  $d('#dash-avatar').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
  $d('#dash-avatar-m').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');

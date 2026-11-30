@@ -265,3 +265,6 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 .dload-in span{font-size:14px;font-weight:700;color:#5b6274}
 @keyframes dspin{to{transform:rotate(360deg)}}
 .dstat{cursor:pointer}
+
+@media(max-width:820px){.dmain{padding-bottom:96px}}
+input[type=date]{direction:ltr;text-align:right}
