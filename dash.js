@@ -22,6 +22,13 @@ const DIC={
  file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
  audio:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
  chev:'<path d="M14 6l-6 6 6 6"/>'};
+function stageTxt(m){
+ if(!m)return '—';
+ if(m.r==='owner')return 'المالك';
+ const s=m.s||'';
+ if(!s||s==='all')return 'كل المراحل';
+ return DST[s]||SNAME[s]||s;
+}
 function dic(n){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DIC[n]||DIC.news}</svg>`}
 function renderDash(){
  if(!$d('#dstats'))return;
@@ -43,7 +50,7 @@ function renderDash(){
 function renderMembers(){
  const q=($d('#mem-search').value||'').trim();
  const list=dMy().slice().sort((a,b)=>String(b.join||'').localeCompare(String(a.join||''))).filter(m=>!q||m.n.includes(q)||String(m.id||'').toLowerCase().includes(q.toLowerCase())||String(m.phone||'').includes(q)||String(m.dadPh||'').includes(q)||String(m.momPh||'').includes(q));
- $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${DST[m.s]} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${DST[m.s]}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||'<div class="dempty">مفيش عضو بالاسم ده</div>';
+ $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||'<div class="dempty">مفيش عضو بالاسم ده</div>';
 }
 const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
@@ -94,9 +101,9 @@ function df(l,v){return `<div class="df"><span>${l}</span><b>${v||'—'}</b></di
 function openMember(id){
  const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;
  $d('#md-body').innerHTML=`
- <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${DST[m.s]}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
- <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:DST[m.s],i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${DST[m.s]}<br>${m.phone||''}</div></div>
- <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',DST[m.s])}</div>`;
+ <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
+ <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:stageTxt(m),i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${stageTxt(m)}<br>${m.phone||''}</div></div>
+ <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>`;
  openM('modal-member');try{wireCopy($d('#md-body'))}catch(e){}
 }
 function openForm(m){
@@ -275,9 +282,9 @@ D2('#rec-clear','click',recReset);
 
 /* ===== roles & admins ===== */
 const ADMINS=[]; /* filled from Firestore by cloud.js */
-function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?DST[a.s]:'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
+function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?(DST[a.s]||a.s||''):'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
 function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك'):(g==='f'?'أدمن كبيرة':'أدمن كبير')}
-function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]):bigRole(a.role,gOf(a))}
+function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]||a.s||''):bigRole(a.role,gOf(a))}
 function pho(a,cls){const st=a.photo?`style="background-image:url(${a.photo})"`:'';return `<div class="pho ${cls||''}" ${st}>${a.photo?'':(a.n.trim()[0]||'')}</div>`}
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
 function applyRole(){if(!$d('#d-stage-lbl'))return;
@@ -376,14 +383,14 @@ async function memberCardURL(m,bw){
  x.textAlign='center';x.direction='rtl';
  x.fillStyle=bw?'#000':'#fff';x.font='700 30px "Noto Kufi Arabic",sans-serif';x.fillText('كشافة مارمينا وأبي سيفين',W/2,88);
  const lg=await loadLogo(bw);if(lg)x.drawImage(lg,W/2-72,118,144,144);
- const q=qrcode(0,'M');q.addData(enc({n:m.n,s:DST[m.s],i:m.id}));q.make();const n=q.getModuleCount(),Z=Math.floor(430/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=310;
+ const q=qrcode(0,'M');q.addData(enc({n:m.n,s:stageTxt(m),i:m.id}));q.make();const n=q.getModuleCount(),Z=Math.floor(430/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=310;
  x.fillStyle='#fff';x.fillRect(ox-14,oy-14,Q+28,Q+28);
  x.lineWidth=3;x.strokeStyle=bw?'#000':'#d8cba8';x.strokeRect(ox-14,oy-14,Q+28,Q+28);
  x.fillStyle=bw?'#000':'#14274a';
  for(let yy=0;yy<n;yy++)for(let xx=0;xx<n;xx++)if(q.isDark(yy,xx))x.fillRect(ox+(xx+2)*Z,oy+(yy+2)*Z,Z,Z);
  const y=oy+Q+92;
  x.fillStyle=navy;x.font='800 42px "Noto Kufi Arabic",sans-serif';x.fillText(m.n,W/2,y);
- x.fillStyle=gold;x.font='700 28px "Noto Kufi Arabic",sans-serif';x.fillText('الفريق: '+DST[m.s],W/2,y+52);
+ x.fillStyle=gold;x.font='700 28px "Noto Kufi Arabic",sans-serif';x.fillText('الفريق: '+stageTxt(m),W/2,y+52);
  x.fillStyle=mut;x.font='600 24px "Noto Kufi Arabic",sans-serif';x.fillText('السن: '+dAge(m.bd)+' سنة',W/2,y+94);
  x.direction='ltr';x.fillText(m.id+(m.phone?' · '+m.phone:''),W/2,y+134);
  return c.toDataURL('image/jpeg',.95);

@@ -1,5 +1,7 @@
 /* shared app logic (moved out of index.html) */
-const LOGO='assets/icons/logo-tile-256.webp';document.querySelectorAll('img[data-l]').forEach(i=>i.src=LOGO);/* the membership card shows the plain emblem, no tile */document.querySelectorAll('.id-card .hd img[data-l]').forEach(i=>i.src='assets/icons/logo-emblem-768.webp');
+/* asset root: works from / and from /dash/ alike */
+const ASSET=(function(){try{const s=document.currentScript&&document.currentScript.src;if(s)return s.replace(/app\.js(\?.*)?$/,'');}catch(e){}return location.pathname.indexOf('/dash/')>-1?'../':'./'})();
+const LOGO=ASSET+'assets/icons/logo-tile-256.webp';document.querySelectorAll('img[data-l]').forEach(i=>i.src=LOGO);/* the membership card shows the plain emblem, no tile */document.querySelectorAll('.id-card .hd img[data-l]').forEach(i=>i.src=ASSET+'assets/icons/logo-emblem-768.webp');
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function B(sel,ev,fn){const e=$(sel);if(e)e.addEventListener(ev,fn)}
 const S=sel=>$(sel)||document.createElement('span'); /* detached stand-in so a missing node never throws */
