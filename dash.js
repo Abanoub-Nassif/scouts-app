@@ -507,7 +507,7 @@ async function pdfCoverURL(l){
  try{
   await loadPdfJs();
   const b=await pdfBlob(l);const buf=await b.arrayBuffer();
-  const doc=await window.pdfjsLib.getDocument({data:buf}).promise;
+  const doc=await window.pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;
   const pg=await doc.getPage(1);
   const base=pg.getViewport({scale:1}),sc=430/base.width,vp=pg.getViewport({scale:sc});
   const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
@@ -752,7 +752,7 @@ async function renderReaderFallback(l,b,tok){
  try{await loadPdfJs()}catch(e){if(tok===rdTok){rdNote(false);rdFail(l,'lib')}return}
  let doc;
  try{
-  doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
+  doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer(),isEvalSupported:false}).promise;
  }catch(e){if(tok===rdTok){rdNote(false);rdFail(l)}return}
  if(tok!==rdTok){try{doc.destroy()}catch(e){}return}
  rdDoc=doc;

@@ -77,7 +77,7 @@
   document.getElementById('out').onclick = function () { setZoom(zoom / 1.4); };
   getBuf().then(function (buf) {
     var copy = buf.slice(0);   /* getDocument detaches the buffer it is given */
-    return pdfjsLib.getDocument({ data: copy, disableFontFace: false }).promise;
+    return pdfjsLib.getDocument({ data: copy, disableFontFace: false, isEvalSupported: false }).promise;
   }).then(function (d) {
     doc = d; n = d.numPages; return d.getPage(1);
   }).then(function (p1) {
