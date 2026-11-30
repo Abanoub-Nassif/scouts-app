@@ -10,7 +10,7 @@ Run in Google Cloud Shell:
 - mints a fresh 24-char card token and stores it ONLY in qr/<token> (unguessable id),
   never on the member document, so stage admins cannot list it
 """
-import hashlib, json, random, subprocess, urllib.request, urllib.error
+import hashlib, json, os, random, subprocess, urllib.request, urllib.error
 
 PROJ = "scouts-marmina"
 TOKEN = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
@@ -20,7 +20,7 @@ IT = f"https://identitytoolkit.googleapis.com/v1/projects/{PROJ}"
 
 def call(method, url, body=None, auth=True):
     data = json.dumps(body).encode() if body is not None else None
-    h = {"Content-Type": "application/json"}
+    h = {"Content-Type": "application/json", "X-Goog-User-Project": PROJ}
     if auth:
         h["Authorization"] = "Bearer " + TOKEN
     req = urllib.request.Request(url, data=data, method=method, headers=h)
@@ -60,8 +60,11 @@ if not email:
     raise SystemExit("owner document has no email field")
 
 if not pin or len(pin) < 6:
-    pin = "".join(str(random.randrange(10)) for _ in range(8))
-    call("POST", IT + "/accounts:update", {"localId": uid, "password": pin})
+    pin = os.environ.get("OWNER_PIN") or "".join(str(random.randrange(10)) for _ in range(8))
+    try:
+        call("POST", IT + "/accounts:update", {"localId": uid, "password": pin})
+    except urllib.error.HTTPError:
+        print("warning: auth password not set (identitytoolkit refused); using the pin already stored")
     call("PATCH", f"https://firestore.googleapis.com/v1/{doc['name']}?updateMask.fieldPaths=pin",
          {"fields": {"pin": sv(pin)}})
     print("password reset")

@@ -142,6 +142,9 @@ async function boot() {
       CUR = Object.assign({ uid: user.uid }, snap.data());
       afterLogin();
       watchAll();
+      /* the first applyHash() ran while we were still signed out, so it parked
+         us on the login page: route again now that we know who this is */
+      if (typeof applyHash === 'function') applyHash();
       setTimeout(hideSplash, 900);
     } catch (e) {
       toast('مشكلة في النت، جرب تاني');
