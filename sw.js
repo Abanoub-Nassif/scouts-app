@@ -1,4 +1,4 @@
-const C='scouts-v13';
+const C='scouts-v14';
 const A=['./','index.html','manifest.webmanifest','cloud.js','dash.css','dash.js','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/maskable-192.png','assets/icons/maskable-512.png','assets/icons/apple-touch-180.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(A).catch(()=>{})).then(()=>self.skipWaiting()));

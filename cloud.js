@@ -412,7 +412,7 @@ saveMember = async function () {
       if (row.s === 'all' || !stageKey($d('#mf-stage').value)) data.s = row.s || data.s;
       await fdb.collection('members').doc(row.uid).update(data);
       if (row.n && data.n && row.n !== data.n) {
-        await fdb.collection('logins').doc(await loginKey(data.n)).create({ e: row.e || '', uid: row.uid });
+        await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
         await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
       }
       toast('اتحفظ ✓');
@@ -432,8 +432,8 @@ saveMember = async function () {
         e: email, code, codeNum: parseInt(code.replace(/\D/g, ''), 10) || 0,
         r: 'member', photo: '', ts: Date.now(), createdBy: fauth.currentUser.uid, tok
       }));
-      await fdb.collection('logins').doc(await loginKey(n)).create({ e: email, uid });
-      await fdb.collection('qr').doc(tok).create({ e: email, uid, p: pass });
+      await fdb.collection('logins').doc(await loginKey(n)).set({ e: email, uid });
+      await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
     closeM('modal-form'); setPanel('members');
