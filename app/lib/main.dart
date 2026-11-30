@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data.dart';
 import 'qr.dart';
+import 'netnote.dart';
 import 'screens.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF7B8194), gold = Color(0xFFC9A24A);
@@ -47,6 +48,7 @@ class ScoutsApp extends StatelessWidget {
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
         theme: ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: navy), useMaterial3: true),
+        builder: (context, child) => NetNotice(child: child ?? const SizedBox.shrink()),
         home: const Gate(),
       );
 }
