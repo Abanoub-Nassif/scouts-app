@@ -1,0 +1,27 @@
+/* shared bottom-sheet components: used by the dashboard AND by the profile
+   photo crop on the main app, so both pages must load this file */
+.dbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:45px;padding:0 18px;border-radius:14px;border:0;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;background:linear-gradient(140deg,var(--navy2),var(--navy));color:#fff;box-shadow:0 12px 22px rgba(45,37,99,.2);transition:transform .18s var(--e),box-shadow .25s}
+.dbtn:active{transform:scale(.96)}
+.dbtn{white-space:nowrap}
+.dbtn svg{width:17px;height:17px}
+.dbtn.ghost{background:rgba(255,255,255,.85);color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-bg{position:absolute;inset:0;background:rgba(22,16,48,.52);backdrop-filter:blur(7px);animation:fadein .25s var(--e)}
+.msheet{position:relative;width:100%;max-width:600px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;background:#fffdf8;border-radius:26px;padding:20px;box-shadow:0 30px 60px rgba(18,12,40,.38);animation:msheet .34s var(--e)}
+@keyframes msheet{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+.msheet h2{font-size:17px;font-weight:800;color:var(--navy)}
+.msheet .msub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px;flex:none}
+.mx{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .2s var(--e)}
+.mx:active{transform:scale(.9)}
+.mx svg{width:16px;height:16px}
+.mfoot{display:flex;gap:9px;margin-top:14px;flex:none;padding-top:2px;background:#fffdf8}
+.mfoot .dbtn{flex:1;height:48px;font-size:14px}
+.mfoot .dbtn.ghost{flex:0 0 34%}
+.dbtn.danger{background:linear-gradient(140deg,#d4503f,#b13323);box-shadow:0 10px 20px rgba(180,50,35,.25)}
+.cropbox{position:relative;width:300px;height:300px;margin:6px auto 14px;border-radius:22px;overflow:hidden;background:#111;touch-action:none;cursor:grab;max-width:100%}
+.cropbox canvas{width:100%;height:100%;display:block}
+.cropring{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 138px,rgba(0,0,0,.55) 139px)}
+.crop-zoom{width:100%;accent-color:var(--navy2)}
+.modal .msheet{max-width:520px}

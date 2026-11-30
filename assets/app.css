@@ -203,3 +203,19 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .cpbtn.mini svg{width:14px;height:14px}
 .dinput,.input{display:flex;align-items:center}
 .dinput input,.input input{flex:1;min-width:0}
+
+/* profile cap block + library grid + photo button (used by the main app) */
+.lchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.capblock{display:flex;flex-direction:column;gap:12px;background:linear-gradient(145deg,var(--navy2),var(--navy));border-radius:22px;padding:16px;box-shadow:0 14px 30px rgba(45,37,99,.22);color:#fff}
+.caprow{display:flex;align-items:center;gap:11px}
+.capav{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:17px;flex:none}
+.caprow b{display:block;font-size:14px;font-weight:800}
+.caprow small{font-size:11px;color:#cfc9ee}
+.capblock .btn{background:#fff;color:var(--navy);box-shadow:none}
+.capblock .btn:after{display:none}
+.lchips button{padding:8px 15px;border-radius:999px;font-family:inherit;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.72);color:var(--navy);border:1px solid var(--line);white-space:nowrap;cursor:pointer;transition:background .3s var(--e),color .3s,transform .2s var(--e)}
+.lchips button:active{transform:scale(.94)}
+.lchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.astack{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.pbtn{margin-top:10px;border:0;background:rgba(45,37,99,.08);color:var(--navy);font-family:inherit;font-weight:800;font-size:12px;padding:8px 14px;border-radius:12px;cursor:pointer}
