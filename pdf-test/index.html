@@ -1,0 +1,34 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تجربة عرض PDF</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f1f3f4;color:#222}
+h1{font-size:16px;margin:0;padding:10px 12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff}
+.tabs button{flex:1 1 45%;min-height:44px;border:1px solid #cfd4d9;background:#fff;border-radius:8px;font:inherit;font-size:14px}
+.tabs button.on{background:#2d2563;color:#fff;border-color:#2d2563}
+#note{padding:8px 12px;font-size:13px;line-height:1.7;background:#fff6df}
+#box{height:calc(100vh - 190px);min-height:380px;background:#f1f3f4}
+iframe,object,embed{width:100%;height:100%;border:0;display:block}
+#st{padding:6px 12px;font-size:12px;color:#555}
+a.dl{display:block;margin:8px;padding:12px;text-align:center;background:#2d2563;color:#fff;border-radius:8px;text-decoration:none}
+</style></head><body>
+<h1>تجربة عرض ملف PDF على الموبايل</h1>
+<div style="padding:8px 12px;font-size:13.5px;line-height:1.8;background:#e8f5e9">جرّب بالترتيب على موبايلك: <b>أ</b> أول حاجة (iframe عادي)، لو نزّل الملف أو طلع زرار فتح يبقى مش شغال، بعدها <b>ب</b>، وبعدها <b>د</b>. قولّي أنهي واحدة اتعرض فيها الملف كويس من غير ما يعيد تحميل نفسه.</div><div class="tabs" id="tabs"></div><div id="note"></div><div id="box"></div><div id="st"></div>
+<a class="dl" id="dl" href="sample.pdf" download>تحميل الملف (للمقارنة)</a>
+<script>
+var REMOTE='https://res.cloudinary.com/btzuhvgh/raw/upload/v1796046390/scouts/lzwecg0gzn4db4sdkluf.pdf';
+var LOCAL=new URL('sample.pdf',location.href).href;
+var V=[
+['A','أ) iframe عادي بلينك الملف','iframe',REMOTE,'المتصفح هو اللي يقرر. على كروم أندرويد غالباً بيحمّل الملف أو بيطلع زرار فتح بدل العرض.'],
+['A2','أ٢) object/embed','object',REMOTE,'نفس فكرة (أ) بس بوسم تاني. على أندرويد كروم غالباً مش بيعرض.'],
+['B','ب) عارض جوجل (gview)','iframe','https://docs.google.com/gview?embedded=1&url='+encodeURIComponent(REMOTE),'جوجل بتجيب الملف وتعرضه. محتاج نت وجوجل، ومرات بيطلع فاضي أول مرة (جرّب تحديث).'],
+['D','د) عارض pdf.js اللي معانا','iframe','../vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(LOCAL)+'&locale=ar#zoom=page-width&pagemode=none','شغال جوه الموقع، من غير جوجل. أول فتح بيحمّل حوالي ٢ ميجا.']
+];
+var tabs=document.getElementById('tabs'),box=document.getElementById('box'),note=document.getElementById('note'),st=document.getElementById('st');
+function show(i){var v=V[i],t0=Date.now();[].forEach.call(tabs.children,function(b,j){b.className=j===i?'on':''});note.textContent=v[4];st.textContent='بيحمّل…';box.innerHTML='';
+ var el=document.createElement(v[2]);
+ if(v[2]==='object'){el.data=v[3];el.type='application/pdf';el.innerHTML='<p style="padding:16px">المتصفح مش بيعرض PDF هنا. <a href="'+v[3]+'">افتح الملف</a></p>'}else{el.src=v[3];el.title=v[1];}
+ el.onload=function(){st.textContent='اتحمّل بعد '+((Date.now()-t0)/1000).toFixed(1)+' ث (ده معناه إن الصفحة خلصت تحميل، مش إنها اتعرضت صح، شوف بعينك)'};
+ box.appendChild(el)}
+V.forEach(function(v,i){var b=document.createElement('button');b.textContent=v[1];b.onclick=function(){show(i)};tabs.appendChild(b)});
+show(0);
+</script></body></html>

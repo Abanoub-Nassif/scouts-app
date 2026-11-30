@@ -658,7 +658,7 @@ function rdShowEmbed(on){
 }
 /* the standard pdf.js viewer (the one book sites use) inside an iframe: its own
    toolbar, real pinch and double-tap zoom, Arabic text as it is in the file.
-   If it does not come up in 5 s we go back to our own page below, with a retry. */
+   If it does not come up in 45 s (a slow phone needs the time to load and parse the viewer; switching early made it look like a reload loop) we go back to our own page below, with a retry. */
 function rdTryEmbed(blob,tok){
  return new Promise(res=>{
   const fr=$('#rd-frame');if(!fr)return res(false);
@@ -676,7 +676,7 @@ function rdTryEmbed(blob,tok){
     if(a&&a.pagesCount>0&&!a.documentLoadFailed){rdEmbedURL=url;rdStyleViewer(fr);rdShowEmbed(true);rdNote(false);finish(true)}
    }catch(e){}
   },350);
-  const tm=setTimeout(()=>finish(false),5000);
+  const tm=setTimeout(()=>finish(false),45000);
   fr.onerror=()=>finish(false);
   fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
  });
@@ -696,7 +696,9 @@ const RD_VIEWER_CSS='#sidebarToggle,#sidebarContainer,#download,#print,'+
  '#numPages{font-size:13px!important}'+
  '.toolbarButton{width:30px!important;height:30px!important}'+
  '#zoomIn,#zoomOut{width:30px!important;height:30px!important}'+
- '#scaleSelect{display:none!important}';
+ '#scaleSelect{display:none!important}'+
+ '#viewerContainer{background:#f1f3f4!important}#viewer .page{border:0!important;border-image:none!important;margin:8px auto!important;box-shadow:0 1px 3px rgba(60,64,67,.35)!important}'+
+ '#toolbarContainer{box-shadow:0 1px 2px rgba(60,64,67,.2)!important;border-bottom:0!important}';
 function rdStyleViewer(fr){
  let n=0;
  const put=()=>{
