@@ -355,12 +355,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int i = 0;
   late final AppData data = widget.preset ?? AppData();
-  static const tabs = [
-    ['الرئيسية', Icons.home_outlined],
-    ['الأخبار', Icons.newspaper_outlined],
-    ['المكتبة', Icons.menu_book_outlined],
-    ['حسابي', Icons.person_outline],
-  ];
+  static const tabs = [['الرئيسية'], ['الأخبار'], ['المكتبة'], ['حسابي']];
 
   @override
   void initState() {
@@ -407,19 +402,19 @@ class _ShellState extends State<Shell> {
               Tag('مرحلة ${data.stageLabel(data.stageKey)}'),
               const SizedBox(height: 6),
               if (i == 0) ...[
-                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
                 const SizedBox(height: 6),
                 Expanded(child: HomeTab(data, (k) => setState(() => i = k))),
               ] else if (i == 1) ...[
-                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
                 const SizedBox(height: 6),
                 Expanded(child: NewsTab(data)),
               ] else if (i == 2) ...[
-                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
                 const SizedBox(height: 6),
                 Expanded(child: LibraryTab(data)),
               ] else ...[
-                Text(tabs[i][0] as String, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
+                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
                 const SizedBox(height: 6),
                 Expanded(child: ProfileTab(data, logout)),
               ],
@@ -427,21 +422,131 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14), height: 66,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x262D2563), blurRadius: 24, offset: Offset(0, 8))]),
-        child: Row(children: [
-          for (var k = 0; k < tabs.length; k++)
-            Expanded(child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => i = k),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(tabs[k][1] as IconData, color: k == i ? navy : muted, size: 24),
-                Text(tabs[k][0] as String, maxLines: 1, textScaler: MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15), style: TextStyle(fontSize: 13, fontWeight: k == i ? FontWeight.w800 : FontWeight.w500, color: k == i ? navy : muted)),
-              ]),
-            )),
-        ]),
+      bottomNavigationBar: NavBar(index: i, onTap: (k) => setState(() => i = k)),
+    );
+  }
+}
+
+
+/// Bottom navigation, same look as the site: white rounded bar, a tinted rounded pill behind the active tab that slides.
+class NavBar extends StatelessWidget {
+  final int index;
+  final void Function(int) onTap;
+  const NavBar({super.key, required this.index, required this.onTap});
+  static const labels = ['الرئيسية', 'الأخبار', 'المكتبة', 'حسابي'];
+  @override
+  Widget build(BuildContext c) {
+    final ts = MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15);
+    return Container(
+      margin: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.paddingOf(c).bottom * .5),
+      height: 66,
+      child: CustomPaint(
+        painter: SoftBox(24, color: const Color(0xE6FFFFFF), shadows: const [Shadow(color: Color(0x2E2D2563), blurRadius: 34, offset: Offset(0, 14)), Shadow(color: Color(0x142D2563), blurRadius: 8, offset: Offset(0, 2))]),
+        child: _inner(ts),
       ),
     );
   }
+
+  Widget _inner(TextScaler ts) {
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: Stack(children: [
+        AnimatedAlign(
+          duration: const Duration(milliseconds: 340),
+          curve: Curves.easeOutCubic,
+          alignment: AlignmentDirectional(-1 + 2 * index / 3, 0),
+          child: FractionallySizedBox(
+            widthFactor: .25,
+            heightFactor: 1,
+            child: CustomPaint(
+              painter: SoftBox(18,
+                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0x2E4A3D99), Color(0x174A3D99)]),
+                  border: const Color(0x1A4A3D99),
+                  shadows: const [Shadow(color: Color(0x334A3D99), blurRadius: 16, offset: Offset(0, 5))]),
+            ),
+          ),
+        ),
+        Row(children: [
+          for (var k = 0; k < 4; k++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: k == index,
+                label: labels[k],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(k),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    SizedBox(width: 22, height: 22, child: CustomPaint(painter: NavIcon(k, k == index ? navy2 : muted))),
+                    const SizedBox(height: 3),
+                    Text(labels[k], maxLines: 1, textScaler: ts, style: TextStyle(fontSize: 12, fontWeight: k == index ? FontWeight.w800 : FontWeight.w500, color: k == index ? navy2 : muted)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The site's four tab icons (24x24 stroked paths), drawn natively.
+class NavIcon extends CustomPainter {
+  final int k;
+  final Color color;
+  NavIcon(this.k, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sc = size.width / 24;
+    canvas.scale(sc);
+    final p = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    final path = Path();
+    switch (k) {
+      case 0:
+        path..moveTo(3, 11)..lineTo(12, 3)..lineTo(21, 11)..moveTo(5, 10)..lineTo(5, 20)..lineTo(19, 20)..lineTo(19, 10);
+      case 1:
+        path..moveTo(4, 5)..lineTo(18, 5)..lineTo(18, 19)..lineTo(6, 19)..arcToPoint(const Offset(4, 17), radius: const Radius.circular(2), clockwise: true)..close()
+          ..moveTo(8, 9)..lineTo(14, 9)..moveTo(8, 13)..lineTo(14, 13);
+      case 2:
+        path..moveTo(4, 5)..lineTo(9, 5)..lineTo(9, 20)..lineTo(4, 20)..close()
+          ..moveTo(11, 5)..lineTo(16, 5)..lineTo(16, 20)..lineTo(11, 20)..close()
+          ..moveTo(18, 6)..lineTo(21, 7)..lineTo(17, 20)..lineTo(14, 19);
+      default:
+        path..addOval(Rect.fromCircle(center: const Offset(12, 8), radius: 4))
+          ..moveTo(4, 21)..cubicTo(4, 17, 8, 15, 12, 15)..cubicTo(16, 15, 20, 17, 20, 21);
+    }
+    canvas.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(NavIcon o) => o.k != k || o.color != color;
+}
+
+
+/// A rounded box whose shadow is drawn only outside the shape, like CSS box-shadow, so a translucent fill stays light.
+class SoftBox extends CustomPainter {
+  final double radius;
+  final Color? color;
+  final Gradient? gradient;
+  final Color? border;
+  final List<Shadow> shadows;
+  SoftBox(this.radius, {this.color, this.gradient, this.border, this.shadows = const []});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
+    final outside = Path.combine(PathOperation.difference, Path()..addRect(Rect.fromLTWH(-200, -200, size.width + 400, size.height + 400)), Path()..addRRect(rr));
+    canvas.save();
+    canvas.clipPath(outside);
+    for (final sh in shadows) {
+      canvas.drawRRect(rr.shift(sh.offset), Paint()..color = sh.color..maskFilter = MaskFilter.blur(BlurStyle.normal, sh.blurRadius / 2));
+    }
+    canvas.restore();
+    final fill = Paint();
+    if (gradient != null) { fill.shader = gradient!.createShader(Offset.zero & size); } else { fill.color = color ?? Colors.transparent; }
+    canvas.drawRRect(rr, fill);
+    if (border != null) canvas.drawRRect(rr.deflate(.5), Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = border!);
+  }
+
+  @override
+  bool shouldRepaint(SoftBox o) => false;
 }

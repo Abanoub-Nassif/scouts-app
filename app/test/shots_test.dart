@@ -47,6 +47,17 @@ AppData demo(String role) {
 }
 
 void main() {
+  testWidgets('nav pill', (t) async {
+    t.view.physicalSize = const Size(360, 200) * 3;
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    for (final k in [2]) {
+      await t.pumpWidget(app(Scaffold(backgroundColor: const Color(0xFFF2E3C0), bottomNavigationBar: NavBar(index: k, onTap: (_) {}))));
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/nav-$k.png'));
+    }
+  });
+
   testWidgets('big text 1.5x', (t) async {
     textScale = 1.5;
     t.view.physicalSize = const Size(360, 740) * 2;
