@@ -16,11 +16,12 @@ IT = f"https://identitytoolkit.googleapis.com/v1/projects/{PROJ}"
 KEY = "AIzaSyDNSEom4RpU_pvW_Xw4E9qktCdtPG4PDIo"  # public web API key, already in cloud.js
 
 
-def call(method, url, body=None):
+def call(method, url, body=None, auth=True):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method,
-                                 headers={"Authorization": "Bearer " + TOKEN,
-                                          "Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if auth:
+        headers["Authorization"] = "Bearer " + TOKEN
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req) as r:
             raw = r.read().decode()
@@ -51,7 +52,7 @@ def make_user(name, role, stage, gender, num):
     password = pw()
     email = "u%d@scouts.local" % random.randrange(10**9, 10**10)
     acc = call("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + KEY,
-               {"email": email, "password": password, "returnSecureToken": True})
+               {"email": email, "password": password, "returnSecureToken": True}, auth=False)
     uid = acc["localId"]
     code = "SC-" + uid[-6:].upper()
     card = tok()
