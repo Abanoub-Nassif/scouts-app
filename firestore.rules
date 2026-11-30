@@ -12,6 +12,8 @@ service cloud.firestore {
        whose role or stage it would change - never by themselves */
     function notSelf(uid) { return request.auth.uid != uid; }
     function roleLocked() { return request.resource.data.r == resource.data.r; }
+    /* a stage admin may only touch the logins of plain members of their own stage */
+    function plainMemberOfMyStage(u) { return get(/databases/$(db)/documents/members/$(u)).data.s == myStage() && get(/databases/$(db)/documents/members/$(u)).data.r == 'member'; }
     function sameStageUid(u) { return get(/databases/$(db)/documents/members/$(u)).data.s == myStage(); }
     /* field checks */
     function okStr(v, n) { return v is string && v.size() <= n; }
@@ -46,9 +48,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       /* a stage admin may only create the login of a member in their own stage */
-      allow create: if isSup() || (isAdm() && sameStageUid(request.resource.data.uid));
+      allow create: if isSup() || (isAdm() && plainMemberOfMyStage(request.resource.data.uid));
       allow update: if isSup();
-      allow delete: if isSup() || (isAdm() && sameStageUid(resource.data.uid));
+      allow delete: if isSup() || (isAdm() && plainMemberOfMyStage(resource.data.uid));
     }
 
     /* A card token -> that member's password. The token is the credential:

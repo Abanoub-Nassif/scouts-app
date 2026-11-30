@@ -429,9 +429,17 @@ class _DashPageState extends State<DashPage> {
       await cred.user!.updatePassword(np);
       await a.signOut();
     } catch (e) {
-      try { await db.collection('members').doc(uid).update({'tok': tok}); } catch (_) {}
-      try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
-      rethrow;
+      // the server may have applied the change although the answer was lost: if the new password works, keep the new card
+      var applied = false;
+      try {
+        await FirebaseAuth.instanceFor(app: second).signInWithEmailAndPassword(email: '${d['e']}', password: np);
+        applied = true;
+      } catch (_) {}
+      if (!applied) {
+        try { await db.collection('members').doc(uid).update({'tok': tok}); } catch (_) {}
+        try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
+        rethrow;
+      }
     } finally { try { await second.delete(); } catch (_) {} }
     try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
     m['tok'] = nt;

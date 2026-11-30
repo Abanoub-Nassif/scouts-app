@@ -657,9 +657,14 @@ async function reissueOne(row) {
     const c = await app.auth().signInWithEmailAndPassword(d.e, d.p);
     await c.user.updatePassword(np);
   } catch (e) {
-    await fdb.collection('members').doc(row.uid).update({ tok: row.tok }).catch(() => {});
-    await fdb.collection('qr').doc(nt).delete().catch(() => {});
-    throw e;
+    /* the server may have applied the change even though the answer was lost: if the new password works, keep the new card */
+    let applied = false;
+    try { await app.auth().signInWithEmailAndPassword(d.e, np); applied = true; } catch (e2) {}
+    if (!applied) {
+      await fdb.collection('members').doc(row.uid).update({ tok: row.tok }).catch(() => {});
+      await fdb.collection('qr').doc(nt).delete().catch(() => {});
+      throw e;
+    }
   } finally { try { await app.auth().signOut(); } catch (e) {} try { await app.delete(); } catch (e) {} }
   await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
   row.tok = nt;
