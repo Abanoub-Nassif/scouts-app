@@ -39,7 +39,8 @@ service cloud.firestore {
        printed card. Nothing readable is stored on the member document. */
     match /qr/{t} {
       allow get: if true;
-      allow list: if false;
+      /* a signed-in member may look up the one card document that is theirs */
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if isAdm();
       allow update, delete: if isSup();
     }

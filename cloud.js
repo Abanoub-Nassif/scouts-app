@@ -166,6 +166,22 @@ function afterLogin() {
   setMe({ n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g || 'm', photo: m.photo || '' });
 }
 
+/* My own card token lives only in qr/<token>, which anyone holding the token
+   can read. A signed-in member may also list the card document whose uid is
+   their own (one rules line), so their profile can draw the real card. */
+async function loadMyToken() {
+  if (!CUR || CUR.tok) return;
+  try {
+    const snap = await fdb.collection('qr').where('uid', '==', CUR.uid).limit(1).get();
+    if (snap.empty) return;
+    CUR.tok = snap.docs[0].id;
+    const row = MEMBERS.find(x => x.uid === CUR.uid || x.id === (CUR.code || codeOf(CUR.uid)));
+    if (row) row.tok = CUR.tok;
+    if (typeof drawQRs === 'function') drawQRs();
+  } catch (e) { /* no card, or the rules line is not published yet */ }
+}
+loadMyToken();
+
 /* live data. Rules are per-document, so every query must be provably
    restricted: one equality filter per query, no orderBy (that would need a
    composite index), sorted here instead. */
