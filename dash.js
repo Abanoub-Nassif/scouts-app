@@ -32,7 +32,7 @@ function stageTxt(m){
 function dic(n){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DIC[n]||DIC.news}</svg>`}
 let _dashShown=false;
 function dashLoaded(){if(_dashShown)return;_dashShown=true;const e=$d('#dload');if(e)setTimeout(()=>e.classList.add('gone'),250)}
-setTimeout(()=>{const e=$d('#dload');if(e)e.classList.add('gone')},6000);   /* never trap him behind the loader */
+setTimeout(()=>{try{if(['stage','captain','super','owner'].indexOf(me&&me.r)>-1)dashLoaded()}catch(e){}},6000);   /* signed-in admins are never trapped behind the loader; anyone else stays behind it until the page sends them away */
 document.addEventListener('click',e=>{const s=e.target.closest('.dstat');if(!s)return;setPanel(s.dataset.stat)});
 function renderDash(){
  if(!$d('#dstats'))return;
@@ -42,7 +42,6 @@ function renderDash(){
   ['news',ps.length,'منشور خبر'],
   ['file',ls.filter(x=>x.k!=='audio').length,'ملف وفيديو'],
   ['audio',ls.filter(x=>x.k==='audio').length,'تسجيل صوتي']].map(([ic,n,l],i)=>`<div class="dstat" data-stat="${['members','posts','library','library'][i]}" style="animation:rise .45s var(--e) ${i*60}ms both"><div class="st-top"><div class="ic">${dic(ic)}</div><b>${n}</b></div><span>${l}</span></div>`).join('');
- dashLoaded();
  $d('#ov-posts-count').textContent=ps.length+' منشور';
  $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
