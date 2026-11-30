@@ -381,6 +381,11 @@ class _DashPageState extends State<DashPage> {
     if (uid.isEmpty) return;
     try {
       final db = FirebaseFirestore.instance;
+      if (bd.text.trim().isNotEmpty) {
+        final t = DateTime.tryParse(bd.text.trim());
+        final age = t == null ? -1 : DateTime.now().difference(t).inDays / 365.25;
+        if (age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
+      }
       final data = {'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
       final old = v('n');
       if (name != old) {
@@ -409,18 +414,25 @@ class _DashPageState extends State<DashPage> {
     final d = q.data();
     if (d == null) return false;
     final np = randDigits(12), nt = randToken();
+    // new card first, password last, roll back if the password change fails
+    await db.collection('qr').doc(nt).set({'e': d['e'], 'uid': d['uid'], 'p': np});
+    try {
+      await db.collection('members').doc(uid).update({'tok': nt});
+    } catch (e) {
+      try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
+      rethrow;
+    }
     final second = await Firebase.initializeApp(name: 'rot${DateTime.now().microsecondsSinceEpoch}', options: fbOptions);
     try {
       final a = FirebaseAuth.instanceFor(app: second);
       final cred = await a.signInWithEmailAndPassword(email: '${d['e']}', password: '${d['p']}');
       await cred.user!.updatePassword(np);
       await a.signOut();
+    } catch (e) {
+      try { await db.collection('members').doc(uid).update({'tok': tok}); } catch (_) {}
+      try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
+      rethrow;
     } finally { try { await second.delete(); } catch (_) {} }
-    Future<void> write() async {
-      await db.collection('qr').doc(nt).set({'e': d['e'], 'uid': d['uid'], 'p': np});
-      await db.collection('members').doc(uid).update({'tok': nt});
-    }
-    try { await write(); } catch (_) { await write(); }
     try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
     m['tok'] = nt;
     return true;

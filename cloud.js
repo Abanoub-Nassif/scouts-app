@@ -648,14 +648,19 @@ async function reissueOne(row) {
   const q = await fdb.collection('qr').doc(row.tok).get();
   if (!q.exists) throw new Error('الكارت القديم مش موجود');
   const d = q.data(), np = randDigits(12), nt = randToken();
+  /* order matters: the new card is written first, the password changes last, and a failed change rolls the card back */
+  await fdb.collection('qr').doc(nt).set({ e: d.e, uid: d.uid, p: np });
+  try { await fdb.collection('members').doc(row.uid).update({ tok: nt }); }
+  catch (e) { await fdb.collection('qr').doc(nt).delete().catch(() => {}); throw e; }
   const app = firebase.initializeApp(FB, 'rot' + Date.now() + Math.floor(Math.random() * 1e6));
   try {
     const c = await app.auth().signInWithEmailAndPassword(d.e, d.p);
     await c.user.updatePassword(np);
+  } catch (e) {
+    await fdb.collection('members').doc(row.uid).update({ tok: row.tok }).catch(() => {});
+    await fdb.collection('qr').doc(nt).delete().catch(() => {});
+    throw e;
   } finally { try { await app.auth().signOut(); } catch (e) {} try { await app.delete(); } catch (e) {} }
-  /* the password has changed: the new card must be written, so retry once */
-  const write = async () => { await fdb.collection('qr').doc(nt).set({ e: d.e, uid: d.uid, p: np }); await fdb.collection('members').doc(row.uid).update({ tok: nt }); };
-  try { await write(); } catch (e) { await write(); }
   await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
   row.tok = nt;
   return nt;
@@ -678,8 +683,14 @@ document.addEventListener('click', async e => {
     if (!confirm('متأكد؟ العملية دي مينفعش ترجع فيها.')) return;
     b.disabled = true; let ok = 0, bad = 0;
     const rows = MEMBERS.filter(r => r.tok && r.uid && r.uid !== CUR.uid);
-    for (const r of rows) { try { await reissueOne(r); ok++; } catch (er) { bad++; } b.textContent = 'بنبدّل... ' + (ok + bad) + '/' + rows.length; }
+    let streak = 0, stopped = false;
+    for (const r of rows) {
+      try { await reissueOne(r); ok++; streak = 0; } catch (er) { bad++; streak++; }
+      b.textContent = 'بنبدّل... ' + (ok + bad) + '/' + rows.length;
+      if (streak >= 5) { stopped = true; break; }
+      await new Promise(f => setTimeout(f, (ok + bad) % 15 === 0 ? 4000 : 500));
+    }
     b.disabled = false; b.textContent = 'إبطال كل الكروت';
-    toast('اتبدّل ' + ok + ' كارت' + (bad ? ' · فشل ' + bad : ''), bad ? 1 : 0);
+    toast(stopped ? 'وقفت بعد ' + ok + ' كارت، السيرفر بطّأ العملية. استنى دقيقتين وشغّلها تاني، الإعادة آمنة' : 'اتبدّل ' + ok + ' كارت' + (bad ? ' · فشل ' + bad + '، شغّلها تاني للباقي (آمنة)' : ''), stopped || bad ? 1 : 0);
   }
 }, true);

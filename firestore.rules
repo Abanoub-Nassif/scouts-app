@@ -47,7 +47,8 @@ service cloud.firestore {
       allow list: if false;
       /* a stage admin may only create the login of a member in their own stage */
       allow create: if isSup() || (isAdm() && sameStageUid(request.resource.data.uid));
-      allow update, delete: if isSup();
+      allow update: if isSup();
+      allow delete: if isSup() || (isAdm() && sameStageUid(resource.data.uid));
     }
 
     /* A card token -> that member's password. The token is the credential:
