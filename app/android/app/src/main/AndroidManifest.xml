@@ -7,6 +7,7 @@
     <application
         android:label="كشافة مارمينا وأبي سيفين"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:fullBackupContent="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

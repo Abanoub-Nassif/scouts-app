@@ -26,15 +26,6 @@ String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: fbOptions);
-  // screenshot builds only: credentials come from --dart-define and never land in the repo
-  const shotName = String.fromEnvironment('SHOT_NAME');
-  const shotPass = String.fromEnvironment('SHOT_PASS');
-  if (shotName.isNotEmpty) {
-    try {
-      final l = await FirebaseFirestore.instance.collection('logins').doc(loginKey(shotName)).get();
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'] as String, password: shotPass);
-    } catch (_) {}
-  }
   runApp(const ScoutsApp());
 }
 
