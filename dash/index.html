@@ -4,13 +4,13 @@
 <meta name="theme-color" content="#2d2563">
 <meta name="robots" content="noindex">
 <title>لوحة التحكم - كشافة مارمينا وأبي سيفين</title>
-<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png?v=2026-11-30-18">
-<link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-180.png?v=2026-11-30-18">
-<link rel="stylesheet" href="../assets/app.css?v=2026-11-30-18"><link rel="stylesheet" href="../assets/sheets.css?v=2026-11-30-18">
-<link rel="stylesheet" href="../dash.css?v=2026-11-30-18">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png?v=2026-11-30-19">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-180.png?v=2026-11-30-19">
+<link rel="stylesheet" href="../assets/app.css?v=2026-11-30-19"><link rel="stylesheet" href="../assets/sheets.css?v=2026-11-30-18">
+<link rel="stylesheet" href="../dash.css?v=2026-11-30-19">
 <style>body{background:#f7f5fb}.page{display:block}#dash-gate{position:fixed;inset:0;background:#fbf1de;display:flex;align-items:center;justify-content:center;z-index:9999;font-weight:700;color:#2d2563}</style>
 </head><body>
-<div id="dload" class="dload"><div class="dload-in"><img src="../assets/icons/logo-emblem-512.webp?v=2026-11-30-18" alt=""><div class="dspin"></div><span>بنجهّز اللوحة…</span></div></div>
+<div id="dload" class="dload"><div class="dload-in"><img src="../assets/icons/logo-emblem-512.webp?v=2026-11-30-19" alt=""><div class="dspin"></div><span>بنجهّز اللوحة…</span></div></div>
 <div id="dash-gate">بيفتح لوحة التحكم…</div>
 <div class="netnote" id="netnote"></div>
 <div class="toast" id="toast"></div>
@@ -59,16 +59,16 @@
 </div>
 
 <div class="dpanel" data-panel="posts">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:12.5px;color:var(--navy)" id="d-posts-t">منشورات مرحلة كشافة</b><div class="meta" style="font-size:11px" id="d-posts-s">أي حاجة تنشرها هنا بتوصل لأعضاء كشافة بس</div></div><button class="dbtn" data-pub="news">نشر جديد</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)" id="d-posts-t">منشورات مرحلة كشافة</b><div class="meta" style="font-size:13px" id="d-posts-s">أي حاجة تنشرها هنا بتوصل لأعضاء كشافة بس</div></div><button class="dbtn" data-pub="news">نشر جديد</button></div>
 <div class="dtable dlist" style="padding:6px 16px 12px"><div id="posts-list"></div></div>
 </div>
 
 <div class="dpanel" data-panel="library">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:12.5px;color:var(--navy)">ملفات وصوتيات المرحلة</b><div class="meta" style="font-size:11px">اللي بيظهر لأعضاء كشافة في المكتبة</div></div><button class="dbtn" data-pub="file">رفع ملف</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">ملفات وصوتيات المرحلة</b><div class="meta" style="font-size:13px">اللي بيظهر لأعضاء كشافة في المكتبة</div></div><button class="dbtn" data-pub="file">رفع ملف</button></div>
 <div class="dtable dlist" style="padding:6px 16px 12px"><div id="lib-dash-list"></div></div>
 </div>
 <div class="dpanel" data-panel="admins">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:12.5px;color:var(--navy)">الأدمنز</b><div class="meta" style="font-size:11px">كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل</div></div><button class="dbtn ghost" id="adm-qr-pdf">تحميل QR الأدمنز PDF</button><button class="dbtn" id="adm-new">أدمن جديد</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">الأدمنز</b><div class="meta" style="font-size:13px">كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل</div></div><button class="dbtn ghost" id="adm-qr-pdf">تحميل QR الأدمنز PDF</button><button class="dbtn" id="adm-new">أدمن جديد</button></div>
 <div id="adm-list"></div>
 </div>
 </main>
@@ -107,7 +107,7 @@
 <div class="dfield"><label>النوع</label><div class="seg" id="mf-g"><button type="button" data-g="m">ولد</button><button type="button" data-g="f">بنت</button></div></div>
 <div class="dfield"><label>الاسم الكامل</label><div class="dinput"><input id="mf-name" placeholder="مثال: بيشوي عادل فؤاد" autocomplete="off"></div></div>
 <div class="mrow"><div class="dfield"><label>سنة الميلاد <em id="mf-age" style="font-style:normal;color:var(--gold)"></em></label><div class="dinput"><select id="mf-by" class="dsel"></select></div></div><div class="dfield"><label>تاريخ الميلاد</label><div class="dinput"><input id="mf-bd" type="date"></div></div><div class="dfield"><label>المرحلة</label><div class="dinput"><select id="mf-stage" class="dsel"></select></div></div></div>
-<div class="mrow"><div class="dfield"><label>رقم الموبايل <em id="mf-phone-note" style="font-style:normal;color:var(--muted);font-size:11px"></em></label><div class="dinput"><input id="mf-phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div><div class="dfield"><label>تاريخ الانضمام</label><div class="dinput"><input id="mf-join" type="date"></div></div></div>
+<div class="mrow"><div class="dfield"><label>رقم الموبايل <em id="mf-phone-note" style="font-style:normal;color:var(--muted);font-size:13px"></em></label><div class="dinput"><input id="mf-phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div><div class="dfield"><label>تاريخ الانضمام</label><div class="dinput"><input id="mf-join" type="date"></div></div></div>
 <div class="mrow"><div class="dfield"><label>اسم الأب</label><div class="dinput"><input id="mf-dad" autocomplete="off"></div></div><div class="dfield"><label>رقم الأب</label><div class="dinput"><input id="mf-dadph" inputmode="tel"></div></div></div>
 <div class="mrow"><div class="dfield"><label>اسم الأم</label><div class="dinput"><input id="mf-mom" autocomplete="off"></div></div><div class="dfield"><label>رقم الأم</label><div class="dinput"><input id="mf-momph" inputmode="tel"></div></div></div>
 <div class="dfield"><label>العنوان</label><div class="dinput"><input id="mf-addr" placeholder="الشارع والمنطقة" autocomplete="off"></div></div>
@@ -123,7 +123,7 @@
 <div class="dfield"><label>الاسم الكامل</label><div class="dinput"><input id="adm-name" autocomplete="off" placeholder="مثال: جورج ميلاد"></div></div>
 <div class="mrow"><div class="dfield"><label>سنة الميلاد</label><div class="dinput"><select id="adm-by" class="dsel"></select></div></div><div class="dfield"><label>تاريخ الميلاد</label><div class="dinput"><input id="adm-bd" type="date"></div></div><div class="dfield"><label>رقم الموبايل</label><div class="dinput"><input id="adm-phone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div></div>
 <div class="mrow"><div class="dfield"><label>الصلاحية</label><div class="dinput"><select id="adm-role" class="dsel"><option value="stage">أدمن مرحلة</option><option value="super">أدمن كبير</option></select></div></div><div class="dfield" id="adm-stage-wrap"><label>المرحلة</label><div class="dinput"><select id="adm-stage" class="dsel"><option value="a">أشبال</option><option value="k">كشافة</option><option value="m">متقدم</option></select></div></div></div>
-<div class="dfield"><label>كلمة السر</label><div class="dinput"><input id="adm-pass" autocomplete="off"><button type="button" id="adm-gen" style="border:0;background:none;font-family:inherit;font-weight:800;font-size:12px;color:var(--navy2);cursor:pointer">توليد</button></div></div>
+<div class="dfield"><label>كلمة السر</label><div class="dinput"><input id="adm-pass" autocomplete="off"><button type="button" id="adm-gen" style="border:0;background:none;font-family:inherit;font-weight:800;font-size:14px;color:var(--navy2);cursor:pointer">توليد</button></div></div>
 </div>
 <div class="mfoot"><button class="dbtn" id="adm-save">حفظ</button><button class="dbtn ghost" data-close="modal-adm">إلغاء</button></div>
 </div></div>
@@ -152,14 +152,14 @@
 <div class="mfoot"><button class="dbtn" id="crop-ok">حفظ الصورة</button><button class="dbtn ghost" id="crop-pick">اختار صورة تانية</button></div></div></div>
 <input type="file" id="crop-file" accept="image/*" hidden>
 
-<script src="../qrcode-lib.js?v=2026-11-30-18"></script>
-<script src="../app.js?v=2026-11-30-18"></script>
-<script src="../ui.js?v=2026-11-30-18"></script><script src="../dash.js?v=2026-11-30-18"></script>
-<script src="../lock.js?v=2026-11-30-18"></script>
+<script src="../qrcode-lib.js?v=2026-11-30-19"></script>
+<script src="../app.js?v=2026-11-30-19"></script>
+<script src="../ui.js?v=2026-11-30-19"></script><script src="../dash.js?v=2026-11-30-18"></script>
+<script src="../lock.js?v=2026-11-30-19"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script defer src="../cloud.js?v=2026-11-30-18"></script>
+<script defer src="../cloud.js?v=2026-11-30-19"></script>
 <script>
 /* dashboard is owner/admin only: reuse the session from the app page, then decide */
 (function(){
