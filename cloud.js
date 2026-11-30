@@ -70,6 +70,35 @@ let unsub = [];
 function fillArray(arr, items) { arr.length = 0; items.forEach(x => arr.push(x)); }
 
 const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ');
+/* the login doc id is a hash of the name, so a member can only be found by
+   someone who already knows the exact name; the doc holds only an email. */
+async function loginKey(name) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nameKey(name)));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function rnd(n) { const a = new Uint32Array(n); crypto.getRandomValues(a); return a; }
+function randDigits(len) { return [...rnd(len)].map(x => String(x % 10)).join(''); }
+function randToken() {
+  const c = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return [...rnd(24)].map(x => c[x % c.length]).join('');
+}
+/* the card carries a token; the password is kept only as AES-GCM ciphertext
+   keyed by that token, so no readable password sits in the database. */
+async function sealPassword(token, pass) {
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(pass));
+  const all = new Uint8Array(iv.length + ct.byteLength); all.set(iv); all.set(new Uint8Array(ct), iv.length);
+  return btoa(String.fromCharCode(...all));
+}
+async function openPassword(token, blob) {
+  try {
+    const raw = Uint8Array.from(atob(blob), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)), 'AES-GCM', false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+    return new TextDecoder().decode(pt);
+  } catch (e) { return null; }
+}
 const codeOf = uid => 'SC-' + String(uid).slice(-6).toUpperCase();
 
 /* map a member document into the shape the prototype's screens expect */
@@ -97,7 +126,11 @@ async function boot() {
   } catch (e) {}
   fauth.onAuthStateChanged(async user => {
     unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = [];
-    if (!user) { CUR = null; me = null; authed = false; go('login', false); return; }
+    if (!user) {
+      CUR = null; me = null; authed = false;
+      fillArray(NEWS, []); fillArray(LIB, []); fillArray(MEMBERS, []); fillArray(ADMINS, []);
+      renderAll(); go('login', false); return;
+    }
     try {
       const snap = await fdb.collection('members').doc(user.uid).get();
       if (!snap.exists) { toast('الحساب مش متسجل كعضو'); await fauth.signOut(); return; }
@@ -116,23 +149,25 @@ function afterLogin() {
   try { localStorage.setItem('scouts-me', JSON.stringify({ n: m.n })); } catch (e) {}
 }
 
-/* live data: posts, library, members (admins only) */
+/* live data. Rules are per-document, so every query must be provably
+   restricted: one equality filter per query, no orderBy (that would need a
+   composite index), sorted here instead. */
 function watchAll() {
-  unsub.push(fdb.collection('posts').orderBy('ts', 'desc').limit(200).onSnapshot(s => {
-    const rows = s.docs.map(d => postRow(d.id, d.data()));
-    fillArray(NEWS, rows.filter(r => r._kind === 'news'));
-    renderAll(); renderDash();
-  }, () => {}));
-
-  unsub.push(fdb.collection('library').orderBy('ts', 'desc').limit(300).onSnapshot(s => {
-    const rows = s.docs.map(d => libRow(d.id, d.data()));
-    fillArray(LIB, rows);
-    renderAll(); renderDash(); if (VIEW) renderView();
-  }, () => {}));
-
+  const st = (CUR && CUR.s) || 'k';
+  const merge = (a, b) => { const m = new Map(); a.forEach(r => m.set(r.id, r)); b.forEach(r => m.set(r.id, r)); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
+  const addP = rows => { fillArray(NEWS, merge(NEWS.filter(x => x._kind === 'news'), rows.filter(r => r._kind === 'news'))); renderAll(); renderDash(); };
+  const addL = rows => { fillArray(LIB, merge(LIB, rows)); renderAll(); renderDash(); if (VIEW) renderView(); };
+  const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).limit(120).onSnapshot(sn => {
+    const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
+    if (kind === 'library') addL(rows); else addP(rows);
+  }, () => {});
+  unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {
-    unsub.push(fdb.collection('members').onSnapshot(s => {
-      const rows = s.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
+    unsub.push(fdb.collection('posts').where('adm', '==', 1).limit(120).onSnapshot(sn => {
+      addP(sn.docs.map(d => postRow(d.id, d.data())));
+    }, () => {}));
+    unsub.push(fdb.collection('members').onSnapshot(sn => {
+      const rows = sn.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
       fillArray(MEMBERS, rows);
       fillArray(ADMINS, rows.filter(r => r.r === 'stage' || r.r === 'super' || r.r === 'owner'));
       renderDash(); renderAdmins(); renderAll();
@@ -197,7 +232,7 @@ async function cloudLogin() {
   const n = $('#login-name').value.trim(), p = $('#login-pass').value.trim();
   if (!n || !p) { toast('اكتب الاسم وكلمة السر'); return; }
   try {
-    const l = await fdb.collection('logins').doc(nameKey(n)).get();
+    const l = await fdb.collection('logins').doc(await loginKey(n)).get();
     if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن'); return; }
     await fauth.signInWithEmailAndPassword(l.data().e, p);
     toast('تم الدخول بنجاح');
@@ -212,7 +247,9 @@ async function cloudLoginToken(token) {
     const q = await fdb.collection('qr').doc(String(token).trim()).get();
     if (!q.exists) { msg('الكارت ده مش متسجل', 1); return false; }
     const d = q.data();
-    await fauth.signInWithEmailAndPassword(d.e, d.p);
+    const pass = await openPassword(String(token).trim(), d.c);
+    if (!pass) { msg('الكارت ده مش شغال، كلم الأدمن', 1); return false; }
+    await fauth.signInWithEmailAndPassword(d.e, pass);
     return true;
   } catch (e) {
     msg('الكارت ده مش شغال، كلم الأدمن', 1);
@@ -312,8 +349,8 @@ $d('#post-file').addEventListener('change', e => {
 /* --------------------------------------------------------------- members */
 async function nextCode() {
   try {
-    const s = await fdb.collection('members').orderBy('code', 'desc').limit(1).get();
-    const last = s.empty ? 1000 : parseInt(String(s.docs[0].data().code || 'SC-1000').replace(/\D/g, ''), 10);
+    const s = await fdb.collection('members').orderBy('codeNum', 'desc').limit(1).get();
+    const last = s.empty ? 1000 : (s.docs[0].data().codeNum || 1000);
     return 'SC-' + ((isNaN(last) ? 1000 : last) + 1);
   } catch (e) { return 'SC-' + Math.floor(1000 + Math.random() * 8999); }
 }
@@ -348,7 +385,9 @@ saveMember = async function () {
       await fdb.collection('members').doc(row.uid).update(data);
       toast('اتحفظ ✓');
     } else {
-      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randPass();
+      const dup = await fdb.collection('logins').doc(await loginKey(n)).get();
+      if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب'); return; }
+      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randDigits(6);
       const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
       const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
@@ -357,12 +396,12 @@ saveMember = async function () {
       try { await second.delete(); } catch (e) {}
       const code = await nextCode();
       await fdb.collection('members').doc(uid).set(Object.assign({}, data, {
-        e: email, pin: pass, code, r: 'member', photo: '', ts: Date.now(),
-        createdBy: fauth.currentUser.uid
+        e: email, code, codeNum: parseInt(code.replace(/\D/g, ''), 10) || 0,
+        r: 'member', photo: '', ts: Date.now(), createdBy: fauth.currentUser.uid
       }));
-      await fdb.collection('logins').doc(nameKey(n)).set({ e: email, uid });
+      await fdb.collection('logins').doc(await loginKey(n)).create({ e: email, uid });
       const tok = randToken();
-      await fdb.collection('qr').doc(tok).set({ e: email, p: pass, uid });
+      await fdb.collection('qr').doc(tok).create({ e: email, uid, c: await sealPassword(tok, pass) });
       await fdb.collection('members').doc(uid).update({ tok });
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
@@ -383,7 +422,9 @@ document.addEventListener('click', async e => {
       const row = MEMBERS.find(x => x.id === id || x.uid === id);
       if (row) {
         await fdb.collection('members').doc(row.uid).delete();
-        if (row.n) await fdb.collection('logins').doc(nameKey(row.n)).delete().catch(() => {});
+        if (row.n) await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
+        if (row.tok) await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
+        await fdb.collection('deletions').add({ kind: 'auth', uid: row.uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => {});
       }
     } else if (kind === 'news') {
       const row = NEWS.find(x => x.id === id);
@@ -402,7 +443,7 @@ function queueDelete(m) {
   if (!m || !m.pid) return;
   fdb.collection('deletions').add({
     provider: m.provider || 'cloudinary', pid: m.pid, url: m.url || '',
-    by: fauth.currentUser ? fauth.currentUser.uid : '', ts: Date.now(), tries: 0, done: false
+    by: fauth.currentUser ? fauth.currentUser.uid : '', stage: (CUR && CUR.s) || '', ts: Date.now(), tries: 0, done: false
   }).catch(() => {});
 }
 
@@ -453,6 +494,18 @@ fillStageSel = function (sel, withAll, cur) {
   if (withAll) o.push(['all', 'للكل']);
   if (isSup()) { sel.innerHTML = o.map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); sel.disabled = false; sel.value = cur && o.some(x => x[0] === cur) ? cur : 'all'; }
   else { sel.innerHTML = `<option value="${stageKey(me.s)}">${stageLabel(stageKey(me.s), me.g)}</option>`; sel.disabled = true; sel.value = stageKey(me.s); }
+};
+
+/* jsQR is 130KB; load it only when someone opens the scanner */
+const _startScan = startScan;
+startScan = function () {
+  if (window.jsQR) return _startScan();
+  msg('بنجهز الكاميرا…');
+  const sc = document.createElement('script');
+  sc.src = 'qr-lib.js';
+  sc.onload = () => _startScan();
+  sc.onerror = () => msg('مش قادر أجيب قارئ الكارت', 1);
+  document.head.appendChild(sc);
 };
 
 /* --------------------------------------------------------------- startup */
