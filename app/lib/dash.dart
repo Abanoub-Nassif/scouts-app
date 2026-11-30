@@ -331,6 +331,75 @@ class _DashPageState extends State<DashPage> {
     }
   }
 
+  Future<void> editMember(Map<String, dynamic> m) async {
+    String v(String k) => '${m[k] ?? ''}';
+    final n = TextEditingController(text: v('n')), dad = TextEditingController(text: v('dad')), dadPh = TextEditingController(text: v('dadPh'));
+    final mom = TextEditingController(text: v('mom')), momPh = TextEditingController(text: v('momPh')), bd = TextEditingController(text: v('bd'));
+    final addr = TextEditingController(text: v('addr')), notes = TextEditingController(text: v('notes'));
+    String st = v('s'), g = v('g') == 'f' ? 'f' : 'm';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFDF8),
+          title: const Text('تعديل العضو', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
+              TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
+              TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
+              TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
+              TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
+              TextField(controller: bd, decoration: const InputDecoration(labelText: 'تاريخ الميلاد (سنة-شهر-يوم)')),
+              TextField(controller: addr, decoration: const InputDecoration(labelText: 'العنوان')),
+              TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
+              if (isSup) DropdownButtonFormField<String>(
+                value: widget.data.stages.any((x) => x['k'] == st) ? st : null,
+                decoration: const InputDecoration(labelText: 'المرحلة'),
+                items: [for (final x in widget.data.stages) DropdownMenuItem(value: x['k'] as String, child: Text(widget.data.stageLabel(x['k'] as String)))],
+                onChanged: (x) => set(() => st = x ?? st),
+              ),
+              DropdownButtonFormField<String>(
+                value: g,
+                decoration: const InputDecoration(labelText: 'النوع'),
+                items: const [DropdownMenuItem(value: 'm', child: Text('ولد')), DropdownMenuItem(value: 'f', child: Text('بنت'))],
+                onChanged: (x) => set(() => g = x ?? 'm'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('احفظ')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final name = n.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.isEmpty) { toast('اكتب اسم العضو', true); return; }
+    final uid = v('uid');
+    if (uid.isEmpty) return;
+    try {
+      final db = FirebaseFirestore.instance;
+      final data = {'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
+      final old = v('n');
+      if (name != old) {
+        final dup = await db.collection('logins').doc(loginKey(name)).get();
+        if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', true); return; }
+      }
+      await db.collection('members').doc(uid).update(data);
+      if (name != old) {
+        await db.collection('logins').doc(loginKey(name)).set({'e': v('e'), 'uid': uid});
+        try { await db.collection('logins').doc(loginKey(old)).delete(); } catch (_) {}
+      }
+      m.addAll(data);
+      toast('اتحفظ ✓');
+      if (mounted) setState(() {});
+    } catch (_) {
+      toast('مقدرتش أحفظ', true);
+    }
+  }
+
   /// Rotates one member's card: new password + token, old QR stops working (super/owner only, like the site)
   Future<bool> reissueOne(Map<String, dynamic> m) async {
     final db = FirebaseFirestore.instance;
@@ -376,6 +445,7 @@ class _DashPageState extends State<DashPage> {
         ]),
       ),
       actions: [
+        if (isSup || m['r'] == 'member') TextButton(onPressed: () { Navigator.pop(c); editMember(m); }, child: const Text('تعديل')),
         if (isSup && tok.isNotEmpty) TextButton(onPressed: () async {
           Navigator.pop(c);
           final ok = await confirm('كارت ${m['n']} (القديم هيبطل)', 'تعيد إصدار');
@@ -463,7 +533,7 @@ class _DashPageState extends State<DashPage> {
               ]),
               const SizedBox(height: 14),
               Row(children: [
-                for (final e in [['الأخبار', 0], ['المكتبة', 1], ['الأعضاء', 2]])
+                for (final e in [['الأخبار', 0], ['المكتبة', 1], ['الأعضاء', 2], if (isSup) ['الأدمنز', 3]])
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: GestureDetector(
@@ -477,7 +547,7 @@ class _DashPageState extends State<DashPage> {
                   ),
               ]),
               const SizedBox(height: 14),
-              Expanded(child: tab == 2 ? membersList() : feedList(d, tab == 0)),
+              Expanded(child: tab == 3 ? adminsList() : (tab == 2 ? membersList() : feedList(d, tab == 0))),
             ]),
           ),
         ),
@@ -485,6 +555,7 @@ class _DashPageState extends State<DashPage> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: navy,
         onPressed: tab == 0 ? newPost : (tab == 1 ? newLib : newMember),
+        // the admins tab is read-only here: adding admins stays on the site
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text(tab == 0 ? 'خبر جديد' : (tab == 1 ? 'ملف جديد' : 'عضو جديد'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
       ),
@@ -532,10 +603,36 @@ class _DashPageState extends State<DashPage> {
     ]);
   }
 
+  Widget adminsList() {
+    final adm = members.where((m) => (m['r'] ?? 'member') != 'member').toList();
+    if (adm.isEmpty) return const Empty('مفيش أدمنز');
+    String role(String r) => r == 'owner' ? 'المالك' : (r == 'super' ? 'أدمن كبير' : 'قائد مرحلة');
+    return ListView(children: [
+      for (final m in adm)
+        GestureDetector(
+          onTap: () => showCard(m),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: cardDeco(),
+            child: Row(children: [
+              CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 13))),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
+                Text('${role('${m['r']}')} · ${widget.data.stageLabel('${m['s'] ?? ''}')}', style: const TextStyle(fontSize: 13, color: muted)),
+              ])),
+            ]),
+          ),
+        ),
+    ]);
+  }
+
   Widget membersList() {
     if (loadingMembers) return const Center(child: CircularProgressIndicator(color: navy));
     final d = widget.data;
     final shown = members.where((m) {
+      if ((m['r'] ?? 'member') != 'member') return false;
       if (stageFilter != 'all' && m['s'] != stageFilter) return false;
       final q = query.trim().toLowerCase();
       if (q.isEmpty) return true;
