@@ -271,7 +271,7 @@ async function renderView(){
 async function doDownload(l){
  const d=$('#v-dl'),bar=d.querySelector('i'),lab=d.querySelector('b');let p=0;
  const t=setInterval(()=>{p=Math.min(95,p+9+Math.random()*9);bar.style.width=p+'%';lab.textContent='جاري التحميل '+Math.round(p)+'%'},110);
- let b;try{b=await srcBlob(l)}catch(e){clearInterval(t);toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
+ let b;try{b=await savedOrFetch(l)}catch(e){clearInterval(t);toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
  await dbPut(l.id,b);DL.add(l.id);
  try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
  toast('اتحمّل على الموبايل ✓');if(VIEW&&VIEW.id===l.id)renderView();renderAll();
@@ -740,6 +740,7 @@ async function renderReaderFallback(l,b,tok){
  if(tok!==rdTok)return;
  const tt=$('#rd-total');if(tt)tt.textContent=doc.numPages;
  const m=$('#rd-msg');if(m)m.hidden=true;
+ rdNote(false);
  rdLayout();
  const st=$('#rd-stage');if(st)st.scrollTop=0;
  rdRerender();
@@ -786,10 +787,15 @@ async function renderReaderFallback(l,b,tok){
 D2('#rd-zr','click',()=>rdApplyZoom(1));
 D2('#rd-dl','click',()=>readerSave());
 /* Download is its own button: it saves a real file and only says so after it did */
+/* the copy already on the phone is the file when the network is down */
+async function savedOrFetch(l){
+ if(!navigator.onLine&&DL.has(l.id)){const b=await dbGet(l.id);if(b)return b}
+ try{return await srcBlob(l)}catch(e){if(DL.has(l.id)){const b=await dbGet(l.id);if(b)return b}throw e}
+}
 async function readerSave(){
  const l=READ;if(!l||rdBusy)return;rdBusy=true;
  try{
-  const b=await srcBlob(l);await dbPut(l.id,b);DL.add(l.id);
+  const b=await savedOrFetch(l);await dbPut(l.id,b);DL.add(l.id);
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('اتحمّل على الموبايل ✓');renderAll();
  }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
