@@ -8,6 +8,7 @@
     var m=document.querySelector('meta[name=theme-color]');
     if(!m&&document.head){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
     if(m){if(!m.dataset.lt)m.dataset.lt=m.getAttribute('content')||'#fffaf0';m.setAttribute('content',t==='dark'?'#07060f':m.dataset.lt)}
+    var fr=document.querySelectorAll('iframe');for(var j=0;j<fr.length;j++){try{fr[j].contentDocument.documentElement.setAttribute('data-theme',t)}catch(e){}}
     var bs=document.querySelectorAll('.theme-tg');
     for(var i=0;i<bs.length;i++){bs[i].setAttribute('aria-pressed',t==='dark'?'true':'false');bs[i].setAttribute('aria-label',t==='dark'?'تفعيل الوضع الفاتح':'تفعيل الوضع الداكن')}
   }
