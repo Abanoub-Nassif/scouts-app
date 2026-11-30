@@ -312,7 +312,9 @@ const ADMINS=[]; /* filled from Firestore by cloud.js */
 function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?(DST[a.s]||a.s||''):'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
 function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك'):(g==='f'?'أدمن كبيرة':'أدمن كبير')}
 function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]||a.s||''):bigRole(a.role,gOf(a))}
-function pho(a,cls){let u=a.photo;try{u=(typeof PH!=='undefined'&&PH&&(PH[a.id]||PH[a.i]))||(me&&me.i===a.id&&me.photo)||a.photo}catch(e){}return avMarkup(a.n,u,'pho '+(cls||''))}
+/* a local crop or the signed-in user's own photo only ever applies to the signed-in user's OWN card; everyone else shows their saved record photo */
+function ownPh(a){try{return(a&&me&&me.i===a.id&&((typeof PH!=='undefined'&&PH&&PH[a.id])||me.photo))||''}catch(e){return ''}}
+function pho(a,cls){return avMarkup(a.n,ownPh(a)||a.photo,'pho '+(cls||''))}
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
 function applyRole(){if(!$d('#d-stage-lbl'))return;
  const sup=isSup(),r=me&&me.r;
@@ -372,7 +374,7 @@ D2('#adm-save','click',()=>{
  closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
 /* the card circle shows what the app shows: the user's own saved crop on this phone first (PH), otherwise the same face-centred thumbnail the avatars use, just larger */
 function cardPhotoURL(a){
- let u='';try{u=(typeof PH!=='undefined'&&PH&&(PH[a.id]||PH[a.i]))||a.photo||''}catch(e){u=a.photo||''}
+ let u='';try{u=ownPh(a)||a.photo||''}catch(e){u=a.photo||''}
  u=safePhoto(u)||'';if(!u)return '';
  return u.replace(/\/(image|video)\/upload\/(v\d+\/)/,'/$1/upload/c_thumb,g_face,w_480,h_480,q_auto/$2');
 }
@@ -552,7 +554,7 @@ $$d('#mf-g,#adm-g').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target
  sel.addEventListener('change',()=>{const inp=$d('#'+k+'-bd'),old=inp.value||'';const md=old.length>=10?old.slice(4):'-01-01';inp.value=sel.value?sel.value+md:'';syncBY(k)});
  $d('#'+k+'-bd').addEventListener('change',()=>syncBY(k))})})();
 function syncBY(k){const v=$d('#'+k+'-bd').value,sel=$d('#'+k+'-by');const yr=v?v.slice(0,4):'';if(yr&&![...sel.options].some(o=>o.value===yr)){sel.add(new Option(yr,yr))}sel.value=yr;const a=$d('#'+k+'-age');if(a){a.textContent=yr?'· '+dAge(v)+' سنة':''}}
-ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
+ADMINS.forEach(a=>{if(me&&me.i===a.id&&PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
 if($d('#pg-dash')){renderDash();setPanel('ov');syncCaptain()}
