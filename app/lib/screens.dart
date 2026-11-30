@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -17,9 +18,9 @@ BoxDecoration cardDeco() => BoxDecoration(
       boxShadow: const [BoxShadow(color: Color(0x1A785A1E), blurRadius: 26, offset: Offset(0, 10))],
     );
 
-const appVersion = '1.0.0';
 bool isNewer(String a, String b) {
-  final x = a.split('.').map((e) => int.tryParse(e) ?? 0).toList(), y = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+  List<int> parse(String v) => RegExp(r'\d+').allMatches(v.split(RegExp(r'[-+]'))[0]).map((m) => int.parse(m.group(0)!)).toList();
+  final x = parse(a), y = parse(b);
   for (var i = 0; i < 3; i++) {
     final p = i < x.length ? x[i] : 0, q = i < y.length ? y[i] : 0;
     if (p != q) return p > q;
@@ -249,40 +250,45 @@ class _ProfileTabState extends State<ProfileTab> {
 
   /// Looks at the latest GitHub Release of the app; the APK itself is opened in the browser
   /// and its SHA-256 (from the release) is shown so it can be compared after download.
+  String appVersion = '';
   Future<void> checkUpdate() async {
     if (checking) return;
     setState(() => checking = true);
     try {
-      final r = await http.get(Uri.parse('https://api.github.com/repos/Abanoub-Nassif/scouts-app/releases/latest'), headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 12));
+      final cur = (await PackageInfo.fromPlatform()).version;
+      if (mounted) setState(() => appVersion = cur);
+      // same-origin release manifest on GitHub Pages: no API rate limit
+      final r = await http.get(Uri.parse('https://abanoub-nassif.github.io/scouts-app/download/release.json?t=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(seconds: 12));
       if (!mounted) return;
-      if (r.statusCode == 404) { appToast(context, 'مفيش تحديث جديد'); }
-      else if (r.statusCode != 200) { appToast(context, 'مقدرتش أفحص دلوقتي، جرب بعدين', true); }
+      if (r.statusCode != 200) { appToast(context, 'مقدرتش أفحص دلوقتي، جرب بعدين', true); }
       else {
         final j = jsonDecode(r.body) as Map<String, dynamic>;
-        final tag = ((j['tag_name'] ?? '') as String).replaceFirst(RegExp(r'^v'), '');
-        final assets = (j['assets'] as List? ?? const []).cast<Map<String, dynamic>>();
-        final apk = assets.where((a) => '${a['name']}' == 'scouts-universal.apk').toList();
-        if (tag.isEmpty || apk.isEmpty || !isNewer(tag, appVersion)) { appToast(context, 'إنت على آخر نسخة ✓'); }
+        final ver = '${j['version'] ?? ''}';
+        final uni = (j['universal'] as Map?)?.cast<String, dynamic>() ?? const {};
+        final url = '${uni['url'] ?? ''}', sha = '${uni['sha256'] ?? ''}';
+        if (ver.isEmpty || url.isEmpty || !isNewer(ver, cur)) { appToast(context, 'إنت على آخر نسخة ✓'); }
+        else if (!url.startsWith('https://github.com/Abanoub-Nassif/scouts-app/releases/')) { appToast(context, 'مقدرتش أفحص دلوقتي', true); }
         else {
-          final url = '${apk.first['browser_download_url']}';
-          final sha = '${apk.first['digest'] ?? ''}'.replaceFirst('sha256:', '');
-          if (!url.startsWith('https://github.com/Abanoub-Nassif/scouts-app/releases/')) { appToast(context, 'مقدرتش أفحص دلوقتي', true); }
-          else {
-            await showDialog<void>(context: context, builder: (c) => AlertDialog(
-              title: Text('نسخة جديدة $tag'),
-              content: Text(sha.isEmpty ? 'اتنزّلها وثبّتها فوق القديمة.' : 'اتنزّلها وثبّتها فوق القديمة.\nSHA-256:\n$sha'),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')),
-                TextButton(onPressed: () { launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); Navigator.pop(c); }, child: const Text('نزّل')),
-              ],
-            ));
-          }
+          await showDialog<void>(context: context, builder: (c) => AlertDialog(
+            title: Text('نسخة جديدة $ver'),
+            content: Text(sha.isEmpty ? 'اتنزّلها وثبّتها فوق القديمة.' : 'اتنزّلها وثبّتها فوق القديمة.\nSHA-256:\n$sha'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')),
+              TextButton(onPressed: () { launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); Navigator.pop(c); }, child: const Text('نزّل')),
+            ],
+          ));
         }
       }
     } catch (_) {
       if (mounted) appToast(context, 'مقدرتش أفحص دلوقتي، جرب بعدين', true);
     }
     if (mounted) setState(() => checking = false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((i) { if (mounted) setState(() => appVersion = i.version); }).catchError((_) {});
   }
 
   void toast(String m, [bool err = false]) => appToast(context, m, err);

@@ -19,6 +19,7 @@ dependencies:
   http: ^1.2.2
   file_picker: ^8.1.2
   url_launcher: ^6.3.0
+  package_info_plus: ^8.0.2
   qr_flutter: ^4.1.0
   connectivity_plus: ^6.0.5
 dev_dependencies:

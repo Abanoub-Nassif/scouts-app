@@ -130,10 +130,10 @@ class _DashPageState extends State<DashPage> {
                 child: OutlinedButton.icon(
                   onPressed: upBusy ? null : () async {
                     final f = await pickLibFile(kind);
-                    if (f == null || f.bytes == null) return;
+                    if (f == null || f.path == null) return;
                     set(() => upBusy = true);
                     try {
-                      final r = await uploadBytes(f.bytes!, f.name, kind);
+                      final r = await uploadPath(f.path!, f.name, kind, f.size);
                       u.text = r['url']!; upPid = r['pid']!;
                       sz.text = '${(f.size / 1048576).toStringAsFixed(1)} MB';
                       if (t.text.trim().isEmpty) t.text = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');

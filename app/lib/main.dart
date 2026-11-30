@@ -30,7 +30,7 @@ String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
 Map<String, dynamic>? cachedMe;
 Object? _enc(Object? o) => o is Timestamp ? o.millisecondsSinceEpoch : o.toString();
 Future<void> saveSess(String uid, Map<String, dynamic> me) async {
-  try { (await SharedPreferences.getInstance()).setString('sess_me', jsonEncode({'uid': uid, 'me': me}, toEncodable: _enc)); } catch (_) {}
+  try { (await SharedPreferences.getInstance()).setString('sess_me', jsonEncode({'uid': uid, 'me': {for (final k in const ['n', 's', 'g', 'r', 'code', 'photo']) k: me[k]}}, toEncodable: _enc)); } catch (_) {}
 }
 Future<void> wipeSess() async {
   try {
