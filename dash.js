@@ -65,12 +65,6 @@ function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
  $d('#dash-title').textContent=DPT[p]||'نظرة عامة';
  window.scrollTo(0,0);
 }
-function openM(id){const m=$d('#'+id);if(!m)return;m.classList.add('show');document.body.style.overflow='hidden';try{history.pushState({d:((history.state&&history.state.d)||0)+1,m:id},'',location.hash)}catch(e){}}
-function closeM(id,fromPop){const m=$d('#'+id);if(!m)return;
- if(!fromPop&&history.state&&history.state.m===id){history.back();return}
- m.classList.remove('show');document.body.style.overflow='';
- m.querySelectorAll('audio,video').forEach(x=>{try{x.pause()}catch(e){}});
- if(id==='modal-post'){try{recReset()}catch(e){}}}
 function fillStageSel(sel,withAll,cur){const o=[['a','أشبال'],['k','كشافة'],['m','متقدم']];if(withAll)o.push(['all','للكل']);if(isSup()){sel.innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');sel.disabled=false;sel.value=cur&&o.some(x=>x[0]===cur)?cur:(dSF!=='all'?dSF:'k')}else{const k=skey(me&&me.s);sel.innerHTML=`<option value="${k}">${DST[k]||'كشافة'}</option>`;sel.value=k;sel.disabled=true}}
 function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').checked=false;setPostType(t==='file'?'file':(t||'news'));setAud('all');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
 function setAud(a){postAud=a;$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
@@ -506,21 +500,6 @@ $$d('#mf-g,#adm-g').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target
  sel.addEventListener('change',()=>{const inp=$d('#'+k+'-bd'),old=inp.value||'';const md=old.length>=10?old.slice(4):'-01-01';inp.value=sel.value?sel.value+md:'';syncBY(k)});
  $d('#'+k+'-bd').addEventListener('change',()=>syncBY(k))})})();
 function syncBY(k){const v=$d('#'+k+'-bd').value,sel=$d('#'+k+'-by');const yr=v?v.slice(0,4):'';if(yr&&![...sel.options].some(o=>o.value===yr)){sel.add(new Option(yr,yr))}sel.value=yr;const a=$d('#'+k+'-age');if(a){a.textContent=yr?'· '+(new Date().getFullYear()-(+yr))+' سنة':''}}
-var CR={im:null,x:0,y:0,sc:1,min:1,cb:null,drag:null};
-function crDraw(){const cv=$d('#crop-cv'),x=cv.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,300,300);if(!CR.im)return;x.drawImage(CR.im,CR.x,CR.y,CR.im.width*CR.sc,CR.im.height*CR.sc)}
-function crClamp(){const w=CR.im.width*CR.sc,h=CR.im.height*CR.sc,cx=150,r=140;CR.x=Math.min(cx-r,Math.max(cx+r-w,CR.x));CR.y=Math.min(cx-r,Math.max(cx+r-h,CR.y))}
-function openCrop(file,cb){CR.cb=cb;const im=new Image();im.onload=()=>{CR.im=im;CR.min=280/Math.min(im.width,im.height);CR.sc=CR.min;CR.x=150-im.width*CR.sc/2;CR.y=150-im.height*CR.sc/2;$d('#crop-zoom').value=100;crClamp();crDraw();openM('modal-crop')};im.src=URL.createObjectURL(file)}
-(function(){const bx=$d('#crop-box');if(!bx)return;
- bx.addEventListener('pointerdown',e=>{CR.drag={x:e.clientX,y:e.clientY,ox:CR.x,oy:CR.y};bx.setPointerCapture(e.pointerId)});
- bx.addEventListener('pointermove',e=>{if(!CR.drag||!CR.im)return;const k=300/bx.getBoundingClientRect().width;CR.x=CR.drag.ox+(e.clientX-CR.drag.x)*k;CR.y=CR.drag.oy+(e.clientY-CR.drag.y)*k;crClamp();crDraw()});
- ['pointerup','pointercancel'].forEach(t=>bx.addEventListener(t,()=>{CR.drag=null}));
- D2('#crop-zoom','input',e=>{if(!CR.im)return;const ns=CR.min*(e.target.value/100),k=ns/CR.sc;CR.x=150-(150-CR.x)*k;CR.y=150-(150-CR.y)*k;CR.sc=ns;crClamp();crDraw()});
- D2('#crop-pick','click',()=>$d('#crop-file').click());
- D2('#crop-file','change',e=>{const f=e.target.files[0];e.target.value='';if(f){const cb=CR.cb;closeM('modal-crop');setTimeout(()=>openCrop(f,cb),200)}});
- D2('#crop-ok','click',()=>{if(!CR.im)return;const o=document.createElement('canvas');o.width=o.height=256;const x=o.getContext('2d'),k=256/280,ox=150-140;x.drawImage(CR.im,(CR.x-ox)*k,(CR.y-ox)*k,CR.im.width*CR.sc*k,CR.im.height*CR.sc*k);const u=o.toDataURL('image/jpeg',.85);closeM('modal-crop');if(CR.cb)CR.cb(u)})})();
-function myPhoto(u){if(!me)return;PH[me.i]=u;const a=admOf(me);if(a)a.photo=u;try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}setName(me.n);if(typeof renderAdmins==='function')renderAdmins();toast('اتغيرت الصورة ✓')}
-(function(){const pick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])openCrop(f.files[0],myPhoto)};f.click()};
- const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent='تغيير الصورة الشخصية';b.onclick=pick;const ps=$('#prof-stage');if(ps){ps.after(b);const pa=$('#prof-avatar');if(pa){pa.style.cursor='pointer';pa.onclick=pick}}})();
 ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
