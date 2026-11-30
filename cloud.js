@@ -175,7 +175,7 @@ async function loadMyToken() {
   try {
     const snap = await fdb.collection('qr').where('uid', '==', CUR.uid).limit(1).get();
     if (snap.empty) return;
-    CUR.tok = snap.docs[0].id;
+    CUR.tok = snap.docs.map(d => d.id).sort()[0];
     const row = MEMBERS.find(x => x.uid === CUR.uid || x.id === (CUR.code || codeOf(CUR.uid)));
     if (row) row.tok = CUR.tok;
     if (typeof drawQRs === 'function') drawQRs();
@@ -407,6 +407,9 @@ saveMember = async function () {
     if (editId) {
       const row = MEMBERS.find(x => x.id === editId || x.uid === editId);
       if (!row) throw new Error('العضو مش موجود');
+      /* the form only offers the three stages: keep a stage it cannot show
+         (كل المراحل) instead of silently demoting the owner to كشافة */
+      if (row.s === 'all' || !stageKey($d('#mf-stage').value)) data.s = row.s || data.s;
       await fdb.collection('members').doc(row.uid).update(data);
       if (row.n && data.n && row.n !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).create({ e: row.e || '', uid: row.uid });
