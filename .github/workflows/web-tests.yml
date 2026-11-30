@@ -1,0 +1,15 @@
+name: Web regression tests
+on:
+  push:
+    paths: ['*.js', 'tests/**', '.github/workflows/web-tests.yml']
+  pull_request:
+    paths: ['*.js', 'tests/**', '.github/workflows/web-tests.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: node tests/age.cjs
+      - run: node --check app.js && node --check ui.js && node --check dash.js && node --check cloud.js

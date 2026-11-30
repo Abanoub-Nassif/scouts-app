@@ -47,7 +47,7 @@ function renderDash(){
  $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
  $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
- $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
+ $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
  $d('#dash-avatar').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
  $d('#dash-avatar-m').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
@@ -75,7 +75,7 @@ function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').che
  /* the rules let a stage admin publish to their own stage or to admins only */
  $$d('#post-aud button').forEach(b=>{if(b.dataset.a==='all')b.style.display=isSup()?'':'none'});
  setAud(isSup()?'all':'stage');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
-function setAud(a){postAud=a;try{const ps=$d('#post-sub');if(ps&&!isSup())ps.textContent=a==='admins'?'بيوصل للأدمنز بس':'بيوصل لأعضاء مرحلة '+(me.s||'كشافة')+' بس'}catch(e){}$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
+function setAud(a){postAud=a;try{const ps=$d('#post-sub');if(ps)ps.textContent=a==='admins'?'بيوصل للأدمنز بس':a==='all'?'بيوصل لكل المراحل':'بيوصل لأعضاء مرحلة '+(DST[$d('#post-stage').value]||me.s||'كشافة')+' بس'}catch(e){}$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
 function syncPostStage(){const w=$d('#post-stage-wrap');if(w)w.style.display=(postType!=='news'||postAud==='stage')?'flex':'none'}
 function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${safeUrl(m.url)}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${esc(m.name)}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}
 function segIndPos(){const ind=$d('#post-type-ind');if(!ind)return;const i=$$d('#post-type button').findIndex(b=>b.classList.contains('on'));ind.style.setProperty('--i',Math.max(i,0))}
@@ -167,6 +167,9 @@ D2('#post-type','click',e=>{const b=e.target.closest('button[data-t]');if(b)setP
 window.addEventListener('resize',()=>{const mp=$d('#modal-post');if(mp&&mp.classList.contains('show'))segIndPos()});
 
 D2('#post-drop','click',()=>$d('#post-file').click());
+D2('#post-stage','change',()=>setAud(postAud));
+D2('#ov-members','keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('[data-mid]');if(r){e.preventDefault();openMember(r.dataset.mid)}}});
+D2('#ov-members','click',e=>{const r=e.target.closest('[data-mid]');if(r)openMember(r.dataset.mid)});
 D2('#post-aud','click',e=>{const b=e.target.closest('button[data-a]');if(b)setAud(b.dataset.a)});
 D2('#post-media-drop','click',()=>$d('#post-media').click());
 D2('#post-media','change',e=>{[...e.target.files].forEach(f=>{const k=f.type.indexOf('video/')===0?'video':(f.type.indexOf('image/')===0?'image':null);if(!k)return;postMedia.push({k,f,name:f.name,url:k==='image'?URL.createObjectURL(f):''})});e.target.value='';renderPostMedia()});
@@ -345,10 +348,11 @@ D2('#adm-save','click',()=>{
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
  else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
  closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
-let acardA=null;
+let acardA=null,acardReady=null;
+function prepareCard(a){const save=$d('#acard-save'),share=$d('#acard-share');save.disabled=share.disabled=true;acardReady=null;cardPNG(a).then(b=>{if(acardA!==a)return;acardReady=new File([b],'كارت-'+a.n+'.png',{type:'image/png'});save.disabled=share.disabled=false}).catch(()=>{if(acardA===a)toast('مقدرتش أجهز صورة الكارت، جرّب تفتحه تاني',1)})}
 function openCard(a){acardA=a;const m=adminMe(a);
- $d('#acard-body').innerHTML=`<div class="bigcard"><div class="bh"><small>كشافة مارمينا وأبي سيفين</small></div>${pho(a)}<h3>${ttl(a)}${a.n}</h3><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span><div class="qrbox">${qrSVG(m)}</div><div class="kv2"><span>ميلاده ${dDate(a.bd)}</span><span dir="ltr">${a.phone||''}</span></div></div>`;openM('modal-acard')}
-function cardPNG(a){return new Promise(res=>{
+ $d('#acard-body').innerHTML=`<div class="bigcard"><div class="bh"><small>كشافة مارمينا وأبي سيفين</small></div>${pho(a)}<h3>${ttl(a)}${a.n}</h3><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span><div class="qrbox">${qrSVG(m)}</div><div class="kv2"><span>ميلاده ${dDate(a.bd)}</span><span dir="ltr">${a.phone||''}</span></div></div>`;openM('modal-acard');prepareCard(a)}
+function cardPNG(a){return new Promise((res,rej)=>{
  const W=720,H=1040,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#fffaf0';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,260);g.addColorStop(0,'#4a3d99');g.addColorStop(1,'#2d2563');x.fillStyle=g;x.fillRect(0,0,W,250);
  x.textAlign='center';x.direction='rtl';x.fillStyle='#fff';x.font='700 30px "Noto Kufi Arabic",sans-serif';x.fillText('كشافة مارمينا وأبي سيفين',W/2,80);
@@ -358,9 +362,9 @@ function cardPNG(a){return new Promise(res=>{
   const q=qrcode(0,'M');q.addData(enc(adminMe(a)));q.make();const n=q.getModuleCount(),Z=Math.floor(420/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=480;
   x.fillStyle='#fff';x.fillRect(ox-10,oy-10,Q+20,Q+20);x.fillStyle='#14274a';for(let yy=0;yy<n;yy++)for(let xx=0;xx<n;xx++)if(q.isDark(yy,xx))x.fillRect(ox+(xx+2)*Z,oy+(yy+2)*Z,Z,Z);
   x.fillStyle='#4b5470';x.font='600 26px "Noto Kufi Arabic",sans-serif';x.fillText('ميلاده: '+dDate(a.bd),W/2,oy+Q+60);x.direction='ltr';x.fillText(a.phone||'',W/2,oy+Q+104);
-  c.toBlob(b=>res(b),'image/png')};
+  try{c.toBlob(b=>b?res(b):rej(new Error('empty image')),'image/png')}catch(e){rej(e)}};
  x.save();x.beginPath();x.arc(W/2,250,80,0,7);x.closePath();x.fillStyle='#fff';x.fill();x.clip();
- if(a.photo){const im=new Image();im.onload=()=>{x.drawImage(im,W/2-76,174,152,152);x.restore();done()};im.src=a.photo}
+ if(a.photo){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok)x.drawImage(im,W/2-76,174,152,152);x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=a.photo}
  else{x.fillStyle='#4a3d99';x.fillRect(W/2-80,170,160,160);x.fillStyle='#fff';x.font='800 70px "Noto Kufi Arabic",sans-serif';x.fillText(a.n.trim()[0]||'',W/2,275);x.restore();done()}})}
 async function cardFile(){const b=await cardPNG(acardA);return new File([b],'كارت-'+acardA.n+'.png',{type:'image/png'})}
 /* ===== QR cards PDF export ===== */
@@ -460,8 +464,8 @@ D2('#adm-qr-pdf','click',()=>openQrPdf('admins'));
 document.addEventListener('click',e=>{const q=e.target.closest('[data-aqr]');if(q){openQrPdf('admin',q.dataset.aqr)}});
 D2('#qrf-color','click',()=>qrfGo(false));
 D2('#qrf-bw','click',()=>qrfGo(true));
-D2('#acard-share','click',async()=>{if(!acardA)return;const f=await cardFile();try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'كارت '+acardA.n});return}}catch(e){if(e&&e.name==='AbortError')return}saveF(f);toast('اتحمّل الكارت، ابعته للأدمن')});
-D2('#acard-save','click',async()=>{if(!acardA)return;saveF(await cardFile());toast('اتحفظ الكارت ✓')});
+D2('#acard-share','click',async()=>{if(!acardA||!acardReady)return;try{if(navigator.canShare&&navigator.canShare({files:[acardReady]})){await navigator.share({files:[acardReady],title:'كارت '+acardA.n});return}saveF(acardReady);toast('المشاركة مش متاحة هنا، الصورة بتنزل في التنزيلات')}catch(e){if(e&&e.name==='AbortError')return;toast('المشاركة ما تمتّش، استخدم حفظ كصورة',1)}});
+D2('#acard-save','click',()=>{if(!acardReady)return;try{saveF(acardReady);toast('بدأ تنزيل الكارت، راجع التنزيلات')}catch(e){toast('مقدرتش أنزّل الكارت، جرّب المشاركة',1)}});
 function saveF(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-acard]');if(c){openCard(ADMINS.find(a=>a.id===c.dataset.acard));return}const d=e.target.closest('[data-aedit]');if(d){openAdm(ADMINS.find(a=>a.id===d.dataset.aedit))}});
 

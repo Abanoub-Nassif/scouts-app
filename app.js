@@ -194,7 +194,7 @@ function netNote(kind,force){
 }
 async function netProbe(){
   try{
-    const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),2000);
     const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});
     clearTimeout(t);
     return r.status<500;
@@ -204,7 +204,7 @@ async function netSync(){
   if(netProbing)return;netProbing=true;
   /* several tries a few seconds apart: a radio waking up after the page comes back to the front must not look like offline */
   let ok=await netProbe();
-  for(let k=0;k<2&&!ok;k++){await new Promise(r=>setTimeout(r,2500));ok=await netProbe()}
+  if(!ok){await new Promise(r=>setTimeout(r,500));ok=await netProbe()}
   netProbing=false;
   netNote(ok?'on':'off');
 }
@@ -267,7 +267,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-37',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-38',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
