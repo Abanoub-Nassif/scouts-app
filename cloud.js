@@ -453,9 +453,18 @@ document.addEventListener('click', async e => {
       const row = MEMBERS.find(x => x.id === id || x.uid === id);
       if (row && !row.uid) { toast('العضو ده مش متسجل على السيرفر', 1); return; }
       if (row) {
+        /* the card token lives on the member document, not on the row we
+           hold here: read it first so the card dies with the member */
+        let cardTok = row.tok || '';
+        if (!cardTok) {
+          try {
+            const snap = await fdb.collection('members').doc(row.uid).get();
+            cardTok = (snap.exists && snap.data() && snap.data().tok) || '';
+          } catch (e) {}
+        }
         await fdb.collection('members').doc(row.uid).delete();
         if (row.n) await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
-        if (row.tok) await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
+        if (cardTok) await fdb.collection('qr').doc(cardTok).delete().catch(() => {});
         await fdb.collection('deletions').add({ kind: 'auth', uid: row.uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => {});
       }
     } else if (kind === 'news') {
