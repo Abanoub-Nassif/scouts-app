@@ -164,6 +164,7 @@ async function boot() {
 function afterLogin() {
   const m = CUR;
   setMe({ n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g || 'm', photo: m.photo || '' });
+  loadMyToken();
 }
 
 /* My own card token lives only in qr/<token>, which anyone holding the token
@@ -180,7 +181,6 @@ async function loadMyToken() {
     if (typeof drawQRs === 'function') drawQRs();
   } catch (e) { /* no card, or the rules line is not published yet */ }
 }
-loadMyToken();
 
 /* live data. Rules are per-document, so every query must be provably
    restricted: one equality filter per query, no orderBy (that would need a
