@@ -136,7 +136,37 @@ B('#gen-pass','click',()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';fo
 B('#new-card','click',()=>{newM.i=rid();drawQRs();toast('كارت جديد')});
 B('#print-btn','click',()=>window.print());
 let toastT=null;
-function toast(m){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span></span>';t.querySelector('span').textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2500)}
+
+/* copy buttons: selection stays locked, so anything worth copying gets a button */
+function copyText(t){
+  if(!t)return;
+  const ok=()=>toast('اتنسخ ✓');
+  const fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();ok()}catch(e){toast('مقدرناش ننسخ',1)}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(String(t)).then(ok,fb);else fb()}catch(e){fb()}
+}
+function copyIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0012.5 3H6.5A2.5 2.5 0 004 5.5v6A2.5 2.5 0 006.5 14"/></svg>'}
+function copyBtn(t,cls){const b=document.createElement('button');b.type='button';b.className='cpbtn'+(cls?' '+cls:'');b.setAttribute('aria-label','نسخ');b.innerHTML=copyIcon();b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();copyText(t)});return b}
+function wireCopy(scope){
+  if(!scope)return;
+  scope.querySelectorAll('input[type=text],input:not([type]),input[type=tel]').forEach(inp=>{
+    if(inp.dataset.cpw)return;
+    if(!/^(cr-pass|mf-pass|adm-pass)$/.test(inp.id))return;
+    inp.dataset.cpw='1';
+    const host=inp.closest('.input,.dinput')||inp.parentElement;
+    if(host&&!host.querySelector('.cpbtn'))host.appendChild(copyBtn(()=>''));
+    const btn=host&&host.querySelector('.cpbtn');
+    if(btn)btn.onclick=e=>{e.stopPropagation();e.preventDefault();copyText(inp.value)};
+  });
+  scope.querySelectorAll('.df').forEach(row=>{
+    const b=row.querySelector('b');if(!b||b.dataset.cpw)return;
+    const t=(b.textContent||'').trim();
+    if(!/^[+0-9][0-9 +()-]{6,}$/.test(t))return;
+    b.dataset.cpw='1';
+    const btn=copyBtn(t,'mini');b.appendChild(btn);
+  });
+}
+
+function toast(m){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span></span>';t.querySelector('span').textContent=m;try{const pm=String(m).match(/كلمة السر\s*([A-Za-z0-9]{6,})/);const old=t.querySelector('.cpbtn');if(old)old.remove();if(pm){const b=copyBtn(pm[1],'mini');b.style.marginInlineStart='8px';t.appendChild(b)}}catch(e){}t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2500)}
 /* ---- service worker: install now, activate now, reload once on update ---- */
 /* ---- offline / online notice (glass, same look as the app toasts) ---- */
 const NETN=$('#netnote');let netT=null;
@@ -205,3 +235,4 @@ addMadeby();
 drawQRs();renderAll();
 /* dashboard lives in its own page now */
 B('#open-dash','click',()=>{location.href='dash/'});
+if(document.readyState!=='loading')wireCopy(document);else document.addEventListener('DOMContentLoaded',()=>wireCopy(document));

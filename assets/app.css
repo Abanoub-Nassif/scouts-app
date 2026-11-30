@@ -193,3 +193,13 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 img{-webkit-user-drag:none;user-drag:none}
 /* recents / app switcher: hide the QR cards while the app is not in front */
 body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body.snap-guard #cr-qr,body.snap-guard #prof-qr,body.snap-guard #modal-qrpdf .msheet{visibility:hidden!important}
+
+/* copy buttons (selection is locked, so copy has its own control) */
+.cpbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;margin-inline-start:8px;
+ border:0;border-radius:11px;background:rgba(45,37,99,.07);color:#2d2563;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cpbtn:active{transform:scale(.94)}
+.cpbtn svg{width:17px;height:17px}
+.cpbtn.mini{width:26px;height:26px;border-radius:9px;vertical-align:middle}
+.cpbtn.mini svg{width:14px;height:14px}
+.dinput,.input{display:flex;align-items:center}
+.dinput input,.input input{flex:1;min-width:0}

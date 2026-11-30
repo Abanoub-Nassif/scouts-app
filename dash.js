@@ -97,7 +97,7 @@ function openMember(id){
  <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${DST[m.s]}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
  <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:DST[m.s],i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${DST[m.s]}<br>${m.phone||''}</div></div>
  <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',DST[m.s])}</div>`;
- openM('modal-member');
+ openM('modal-member');try{wireCopy($d('#md-body'))}catch(e){}
 }
 function openForm(m){
  editId=m?m.id:null;fillStageSel($d('#mf-stage'),false,m?m.s:null);
@@ -109,7 +109,7 @@ function openForm(m){
  $d('#mf-mom').value=m?m.mom||'':'';$d('#mf-momph').value=m?m.momPh||'':'';
  $d('#mf-addr').value=m?m.addr||'':'';$d('#mf-notes').value=m?m.notes||'':'';
  syncPhoneNote();
- openM('modal-form');setTimeout(()=>$d('#mf-name').focus(),260);
+ try{wireCopy($d('#modal-form'))}catch(e){}openM('modal-form');setTimeout(()=>$d('#mf-name').focus(),260);
 }
 function syncPhoneNote(){const el=$d('#mf-phone-note'),st=$d('#mf-stage');if(!el||!st)return;el.textContent=st.value==='a'?'(اختياري للأشبال)':''}
 function saveMember(){
@@ -319,7 +319,7 @@ function openAdm(a){
  $d('#adm-pass').value=a?(a.pw||genPw()):genPw();
  const own=a&&a.role==='owner';$d('#adm-role').disabled=!!own||(a&&a.id===(me&&me.i));
  $d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none';
- setAdmPhoto(a?a.photo:'');syncBY('adm');openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
+ setAdmPhoto(a?a.photo:'');syncBY('adm');try{wireCopy($d('#modal-adm'))}catch(e){}openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
 function genPw(){const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=c[Math.floor(Math.random()*c.length)];return p}
 D2('#adm-gen','click',()=>{$d('#adm-pass').value=genPw()});
 D2('#adm-role','change',()=>{$d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none'});
