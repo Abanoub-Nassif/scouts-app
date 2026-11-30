@@ -12,7 +12,7 @@ var V=[
 var tabs=document.getElementById('tabs'),box=document.getElementById('box'),note=document.getElementById('note'),st=document.getElementById('st');
 function show(i){var v=V[i],t0=Date.now();[].forEach.call(tabs.children,function(b,j){b.className=j===i?'on':''});note.textContent=v[4];st.textContent='بيحمّل…';box.innerHTML='';
  var el=document.createElement(v[2]);
- if(v[2]==='object'){el.data=v[3];el.type='application/pdf';el.innerHTML='<p style="padding:16px">المتصفح مش بيعرض PDF هنا. <a href="'+v[3]+'">افتح الملف</a></p>'}else{el.src=v[3];if(v[2]==='iframe')el.setAttribute('allowfullscreen','');el.title=v[1];}
+ if(v[2]==='object'){el.data=v[3];el.type='application/pdf';el.innerHTML='<p style="padding:16px">المتصفح مش بيعرض PDF هنا. <a href="'+v[3]+'">افتح الملف</a></p>'}else{el.src=v[3];if(v[2]==='iframe'){el.setAttribute('allowfullscreen','');el.setAttribute('allow','fullscreen');}el.title=v[1];}
  el.onload=function(){if(v[0]==='D'){try{var d=el.contentDocument;var l=d.createElement('link');l.rel='stylesheet';l.href=new URL('drive.css',location.href).href;d.head.appendChild(l);var sc=d.createElement('script');sc.src=new URL('drive.js',location.href).href;d.body.appendChild(sc)}catch(e){}}st.textContent='اتحمّل بعد '+((Date.now()-t0)/1000).toFixed(1)+' ث (ده معناه إن الصفحة خلصت تحميل، مش إنها اتعرضت صح، شوف بعينك)'};
  box.appendChild(el)}
 V.forEach(function(v,i){var b=document.createElement('button');b.textContent=v[1];b.onclick=function(){show(i)};tabs.appendChild(b)});
