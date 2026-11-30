@@ -1,3 +1,4 @@
+function D2(sel,ev,fn){const e=$d(sel);if(e)e.addEventListener(ev,fn)}
 /* captain dashboard - split out of index.html (same scope, runs after the app script) */
 /* ================= captain dashboard ================= */
 const DST={a:'أشبال',k:'كشافة',m:'متقدم'};
@@ -23,6 +24,7 @@ const DIC={
  chev:'<path d="M14 6l-6 6 6 6"/>'};
 function dic(n){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DIC[n]||DIC.news}</svg>`}
 function renderDash(){
+ if(!$d('#dstats'))return;
  const my=dMy(),ps=dPosts(),ls=dLibs();
  $d('#dstats').innerHTML=[
   ['mem',my.length,'عضو في المرحلة'],
@@ -50,7 +52,7 @@ function renderPostList(){
  $d('#posts-list').innerHTML=ps.map((p,i)=>`<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${SNAME[p.s]}</span><button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button><button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||'<div class="dempty">لسه مفيش ملفات</div>';
 }
-function setPanel(p){dPanel=p;
+function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
  $$d('.dpanel').forEach(x=>x.classList.toggle('on',x.dataset.panel===p));
  $$d('[data-panel]').forEach(b=>{if(b.classList.contains('dnav-btn')||b.closest('.dnavm'))b.classList.toggle('on',b.dataset.panel===p)});
  $d('#dash-title').textContent=DPT[p]||'نظرة عامة';
@@ -122,18 +124,18 @@ function saveMember(){
 }
 /* wire dashboard */
 function dmenu(open){const dn=$d('#dnavm'),bd=$d('#dnavm-bd'),mb=$d('#dmenu-btn');if(!dn)return;dn.classList.toggle('open',!!open);if(bd)bd.classList.toggle('show',!!open);document.body.classList.toggle('dmenu-open',!!open);if(mb)mb.setAttribute('aria-expanded',open?'true':'false')}
-if($d('#dmenu-btn'))$d('#dmenu-btn').addEventListener('click',()=>dmenu(!$d('#dnavm').classList.contains('open')));
-if($d('#dnavm-bd'))$d('#dnavm-bd').addEventListener('click',()=>dmenu(false));
-if($d('#dnavm-x'))$d('#dnavm-x').addEventListener('click',()=>dmenu(false));
-if($d('#dnavm-back'))$d('#dnavm-back').addEventListener('click',()=>{dmenu(false);go('profile')});
+if($d('#dmenu-btn'))D2('#dmenu-btn','click',()=>dmenu(!$d('#dnavm').classList.contains('open')));
+if($d('#dnavm-bd'))D2('#dnavm-bd','click',()=>dmenu(false));
+if($d('#dnavm-x'))D2('#dnavm-x','click',()=>dmenu(false));
+if($d('#dnavm-back'))D2('#dnavm-back','click',()=>{dmenu(false);go('profile')});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$d('#dnavm')&&$d('#dnavm').classList.contains('open'))dmenu(false)});
 $$d('[data-panel]').forEach(b=>{if(b.classList.contains('dnav-btn')||b.closest('.dnavm'))b.addEventListener('click',()=>{setPanel(b.dataset.panel);if(b.closest('.dnavm'))dmenu(false)})});
 $$d('[data-pub]').forEach(b=>b.addEventListener('click',()=>openPublish(b.dataset.pub)));
 $$d('[data-close]').forEach(b=>b.addEventListener('click',()=>closeM(b.dataset.close)));
-$d('#dash-back').addEventListener('click',()=>go('profile'));
+D2('#dash-back','click',()=>go('profile'));
 const od=$('#open-dash');if(od)od.addEventListener('click',()=>go('dash'));
-$d('#dash-new-member').addEventListener('click',()=>openForm(null));
-$d('#md-del').addEventListener('click',()=>{
+D2('#dash-new-member','click',()=>openForm(null));
+D2('#md-del','click',()=>{
  const m=mdCur;if(!m)return;
  if(!isSup()){toast('المالك بس اللي يقدر يمسح عضو');return}
  if(!m.uid){toast('العضو ده مش متسجل على السيرفر',1);return}
@@ -142,7 +144,7 @@ $d('#md-del').addEventListener('click',()=>{
  const nm=$d('#del-name');if(nm)nm.textContent=m.n||'';
  openM('modal-del');
 });
-$d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
+D2('#md-edit','click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
  setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=v};
   f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
   f('#mf-dad',m.dad);f('#mf-dadph',m.dadPh);f('#mf-mom',m.mom);f('#mf-momph',m.momPh);
@@ -150,21 +152,21 @@ $d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member'
   const st=document.querySelector('#mf-stage');if(st&&m.s)st.value=m.s;
   const g=document.querySelector('#mf-g');if(g&&m.g){g.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===m.g))}
  },80)});
-$d('#mf-save').addEventListener('click',()=>saveMember());
-$d('#post-send').addEventListener('click',()=>sendPost());
-$d('#post-type').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setPostType(b.dataset.t)});
+D2('#mf-save','click',()=>saveMember());
+D2('#post-send','click',()=>sendPost());
+D2('#post-type','click',e=>{const b=e.target.closest('button[data-t]');if(b)setPostType(b.dataset.t)});
 window.addEventListener('resize',()=>{const mp=$d('#modal-post');if(mp&&mp.classList.contains('show'))segIndPos()});
 
-$d('#post-drop').addEventListener('click',()=>$d('#post-file').click());
-$d('#post-aud').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)setAud(b.dataset.a)});
-$d('#post-media-drop').addEventListener('click',()=>$d('#post-media').click());
-$d('#post-media').addEventListener('change',e=>{[...e.target.files].forEach(f=>{const k=f.type.indexOf('video/')===0?'video':(f.type.indexOf('image/')===0?'image':null);if(!k)return;postMedia.push({k,f,name:f.name,url:k==='image'?URL.createObjectURL(f):''})});e.target.value='';renderPostMedia()});
-$d('#post-media-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-pm]');if(!b)return;const m=postMedia[+b.dataset.pm];if(m&&m.url)URL.revokeObjectURL(m.url);postMedia.splice(+b.dataset.pm,1);renderPostMedia()});
-$d('#post-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس');e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس');e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس');e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'');return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'')});
-$d('#mem-search').addEventListener('input',renderMembers);
-if($d('#mf-stage'))$d('#mf-stage').addEventListener('change',syncPhoneNote);
-$d('#mem-list').addEventListener('click',e=>{const r=e.target.closest('[data-mid]');if(r)openMember(r.dataset.mid)});
-$d('#mem-list').addEventListener('keydown',()=>{});
+D2('#post-drop','click',()=>$d('#post-file').click());
+D2('#post-aud','click',e=>{const b=e.target.closest('button[data-a]');if(b)setAud(b.dataset.a)});
+D2('#post-media-drop','click',()=>$d('#post-media').click());
+D2('#post-media','change',e=>{[...e.target.files].forEach(f=>{const k=f.type.indexOf('video/')===0?'video':(f.type.indexOf('image/')===0?'image':null);if(!k)return;postMedia.push({k,f,name:f.name,url:k==='image'?URL.createObjectURL(f):''})});e.target.value='';renderPostMedia()});
+D2('#post-media-thumbs','click',e=>{const b=e.target.closest('button[data-pm]');if(!b)return;const m=postMedia[+b.dataset.pm];if(m&&m.url)URL.revokeObjectURL(m.url);postMedia.splice(+b.dataset.pm,1);renderPostMedia()});
+D2('#post-file','change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس');e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس');e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس');e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'');return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'')});
+D2('#mem-search','input',renderMembers);
+if($d('#mf-stage'))D2('#mf-stage','change',syncPhoneNote);
+D2('#mem-list','click',e=>{const r=e.target.closest('[data-mid]');if(r)openMember(r.dataset.mid)});
+D2('#mem-list','keydown',()=>{});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$d('.modal.show').forEach(m=>closeM(m.id))});
 function syncCaptain(){
  const cap=!!(me&&(['stage','captain','super','owner'].includes(me.r)));
@@ -247,7 +249,7 @@ document.addEventListener('click',e=>{
 /* ===== delete (admin) ===== */
 let delT=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;e.stopPropagation();const [kind,id]=b.dataset.del.split(':');const arr=kind==='news'?NEWS:(kind==='adm'?ADMINS:LIB);const o=arr.find(x=>x.id===id);if(!o)return;delT={kind,id};$d('#del-name').textContent=o.t||o.n;openM('modal-del')});
-$d('#del-ok').addEventListener('click',async()=>{if(!delT)return;const arr=delT.kind==='news'?NEWS:(delT.kind==='adm'?ADMINS:LIB);const i=arr.findIndex(x=>x.id===delT.id);if(i>-1)arr.splice(i,1);if(delT.kind==='lib'){await dbDel(delT.id);DL.delete(delT.id);if(VIEW&&VIEW.id===delT.id)VIEW=null}delT=null;closeM('modal-del');renderAll();renderDash();renderAdmins();toast('اتمسح ✓')});
+D2('#del-ok','click',async()=>{if(!delT)return;const arr=delT.kind==='news'?NEWS:(delT.kind==='adm'?ADMINS:LIB);const i=arr.findIndex(x=>x.id===delT.id);if(i>-1)arr.splice(i,1);if(delT.kind==='lib'){await dbDel(delT.id);DL.delete(delT.id);if(VIEW&&VIEW.id===delT.id)VIEW=null}delT=null;closeM('modal-del');renderAll();renderDash();renderAdmins();toast('اتمسح ✓')});
 
 /* ===== in-page audio recorder ===== */
 let recMR=null,recCh=[],recTm=null,recSec=0,recUrl=null,recStm=null,recDur=0;
@@ -263,13 +265,13 @@ async function recStart(){
  recMR.onstop=()=>{clearInterval(recTm);const ty=(recMR.mimeType||mt||'audio/webm').split(';')[0];const ext=ty.includes('mp4')?'m4a':(ty.includes('ogg')?'ogg':'webm');const f=new File(recCh,'تسجيل.'+ext,{type:ty});if(recStm){recStm.getTracks().forEach(t=>t.stop());recStm=null}postObj=f;recDur=recSec;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').focus()};
  recSec=0;$d('#rec-time').textContent='0:00';recState('live');recMR.start();
  recTm=setInterval(()=>{recSec++;$d('#rec-time').textContent=fmt(recSec)},1000)}
-$d('#rec-start').addEventListener('click',recStart);
-$d('#rec-stop').addEventListener('click',()=>{if(recMR&&recMR.state!=='inactive')recMR.stop()});
-$d('#rec-cancel').addEventListener('click',()=>{recReset();toast('اتلغى التسجيل')});
-$d('#rec-again').addEventListener('click',()=>{recReset();recStart()});
-$d('#rec-upload').addEventListener('click',()=>$d('#post-file').click());
-$d('#rec-replace').addEventListener('click',()=>$d('#post-file').click());
-$d('#rec-clear').addEventListener('click',recReset);
+D2('#rec-start','click',recStart);
+D2('#rec-stop','click',()=>{if(recMR&&recMR.state!=='inactive')recMR.stop()});
+D2('#rec-cancel','click',()=>{recReset();toast('اتلغى التسجيل')});
+D2('#rec-again','click',()=>{recReset();recStart()});
+D2('#rec-upload','click',()=>$d('#post-file').click());
+D2('#rec-replace','click',()=>$d('#post-file').click());
+D2('#rec-clear','click',recReset);
 
 /* ===== roles & admins ===== */
 const ADMINS=[]; /* filled from Firestore by cloud.js */
@@ -278,7 +280,7 @@ function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك
 function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]):bigRole(a.role,gOf(a))}
 function pho(a,cls){const st=a.photo?`style="background-image:url(${a.photo})"`:'';return `<div class="pho ${cls||''}" ${st}>${a.photo?'':(a.n.trim()[0]||'')}</div>`}
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
-function applyRole(){
+function applyRole(){if(!$d('#d-stage-lbl'))return;
  const sup=isSup(),r=me&&me.r;
  const g=gOf(me);
  const lbl=r==='owner'?bigRole('owner',g):(sup?(g==='f'?'الأدمن الكبيرة':'الأدمن الكبير'):stageRole(g,me.s||'كشافة'));
@@ -295,14 +297,14 @@ function applyRole(){
  renderStageF();
 }
 function renderStageF(){const el=$d('#dstagef');el.innerHTML=[['all','كل المراحل'],['a','أشبال'],['k','كشافة'],['m','متقدم']].map(([k,t])=>`<button class="${k===dSF?'on':''}" data-sf="${k}">${t}</button>`).join('')}
-$d('#dstagef').addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;dSF=b.dataset.sf;renderStageF();renderDash()});
+D2('#dstagef','click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;dSF=b.dataset.sf;renderStageF();renderDash()});
 function admCard(a,i){
  const age=dAge(a.bd);
  const ac=[`<button class="dbtn ghost" data-acard="${a.id}">الكارت</button>`,` <button class="dbtn ghost" data-aqr="${a.id}">QR PDF</button>`];
  if(canManage(a)||a.id===(me&&me.i))ac.push(`<button class="dbtn ghost" data-aedit="${a.id}">تعديل</button>`);
  if(canManage(a))ac.push(`<button class="ddel" data-del="adm:${a.id}" aria-label="مسح">${TRASH}</button>`);
  return `<div class="acd" style="animation-delay:${Math.min(i*50,250)}ms"><div class="top2">${pho(a)}<div><b>${a.n}</b><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span></div></div><div class="inf"><div class="kv"><div>ميلاده <b>${dDate(a.bd)}</b></div><div>السن <b>${age} سنة</b></div><div>الموبايل <b dir="ltr">${a.phone||'—'}</b></div></div><div class="qrs">${qrSVG(adminMe(a))}</div></div><div class="acts">${ac.join('')}</div></div>`}
-function renderAdmins(){
+function renderAdmins(){if(!$d('#adm-list'))return;
  const sup=ADMINS.filter(a=>a.role!=='stage'),st=ADMINS.filter(a=>a.role==='stage');
  let i=0;
  if(dSF==='all'){$d('#adm-list').innerHTML=`<div class="ahd">الأدمنز الكبار <em>${sup.length}</em></div><div class="agrid">${sup.map(a=>admCard(a,i++)).join('')}</div><div class="ahd">أدمنز المراحل <em>${st.length}</em></div><div class="agrid">${st.map(a=>admCard(a,i++)).join('')||'<div class="dempty">لسه مفيش</div>'}</div>`;return}
@@ -319,14 +321,14 @@ function openAdm(a){
  $d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none';
  setAdmPhoto(a?a.photo:'');syncBY('adm');openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
 function genPw(){const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=c[Math.floor(Math.random()*c.length)];return p}
-$d('#adm-gen').addEventListener('click',()=>{$d('#adm-pass').value=genPw()});
-$d('#adm-role').addEventListener('change',()=>{$d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none'});
-$d('#adm-photo-btn').addEventListener('click',()=>$d('#adm-photo-file').click());
-$d('#adm-photo').addEventListener('click',()=>$d('#adm-photo-file').click());
-$d('#adm-photo-file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openCrop(f,u=>setAdmPhoto(u))});
-$d('#adm-name').addEventListener('input',()=>{if(!admPhoto)$d('#adm-photo').textContent=$d('#adm-name').value.trim()[0]||'+'});
-$d('#adm-new').addEventListener('click',()=>openAdm(null));
-$d('#adm-save').addEventListener('click',()=>{
+D2('#adm-gen','click',()=>{$d('#adm-pass').value=genPw()});
+D2('#adm-role','change',()=>{$d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none'});
+D2('#adm-photo-btn','click',()=>$d('#adm-photo-file').click());
+D2('#adm-photo','click',()=>$d('#adm-photo-file').click());
+D2('#adm-photo-file','change',e=>{const f=e.target.files[0];e.target.value='';if(f)openCrop(f,u=>setAdmPhoto(u))});
+D2('#adm-name','input',()=>{if(!admPhoto)$d('#adm-photo').textContent=$d('#adm-name').value.trim()[0]||'+'});
+D2('#adm-new','click',()=>openAdm(null));
+D2('#adm-save','click',()=>{
  const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن');$d('#adm-name').focus();return}
  if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود');return}
  const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان');return}
@@ -443,14 +445,14 @@ function qrfGo(bw){
  if(!list.length){toast('مفيش حد في الاختيار ده');return}
  makeQrPdf(list,bw,fname,cardFn);
 }
-$d('#mem-qr-pdf').addEventListener('click',()=>openQrPdf('all'));
-$d('#md-qr').addEventListener('click',()=>{if(mdCur)openQrPdf('one',mdCur.id)});
-$d('#adm-qr-pdf').addEventListener('click',()=>openQrPdf('admins'));
+D2('#mem-qr-pdf','click',()=>openQrPdf('all'));
+D2('#md-qr','click',()=>{if(mdCur)openQrPdf('one',mdCur.id)});
+D2('#adm-qr-pdf','click',()=>openQrPdf('admins'));
 document.addEventListener('click',e=>{const q=e.target.closest('[data-aqr]');if(q){openQrPdf('admin',q.dataset.aqr)}});
-$d('#qrf-color').addEventListener('click',()=>qrfGo(false));
-$d('#qrf-bw').addEventListener('click',()=>qrfGo(true));
-$d('#acard-share').addEventListener('click',async()=>{if(!acardA)return;const f=await cardFile();try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'كارت '+acardA.n});return}}catch(e){if(e&&e.name==='AbortError')return}saveF(f);toast('اتحمّل الكارت، ابعته للأدمن')});
-$d('#acard-save').addEventListener('click',async()=>{if(!acardA)return;saveF(await cardFile());toast('اتحفظ الكارت ✓')});
+D2('#qrf-color','click',()=>qrfGo(false));
+D2('#qrf-bw','click',()=>qrfGo(true));
+D2('#acard-share','click',async()=>{if(!acardA)return;const f=await cardFile();try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'كارت '+acardA.n});return}}catch(e){if(e&&e.name==='AbortError')return}saveF(f);toast('اتحمّل الكارت، ابعته للأدمن')});
+D2('#acard-save','click',async()=>{if(!acardA)return;saveF(await cardFile());toast('اتحفظ الكارت ✓')});
 function saveF(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-acard]');if(c){openCard(ADMINS.find(a=>a.id===c.dataset.acard));return}const d=e.target.closest('[data-aedit]');if(d){openAdm(ADMINS.find(a=>a.id===d.dataset.aedit))}});
 
@@ -493,7 +495,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(
 function segSet(id,g){$$d('#'+id+' button').forEach(b=>b.classList.toggle('on',!!g&&b.dataset.g===g))}
 function segGet(id){const b=document.querySelector('#'+id+' button.on');return b?b.dataset.g:''}
 $$d('#mf-g,#adm-g').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)segSet(sg.id,b.dataset.g)}));
-(function(){const y=new Date().getFullYear();['mf','adm'].forEach(k=>{const sel=$d('#'+k+'-by');sel.innerHTML='<option value="">اختار السنة</option>'+Array.from({length:70},(_,i)=>`<option value="${y-i}">${y-i}</option>`).join('');
+(function(){if(!$d('#mf-by'))return;const y=new Date().getFullYear();['mf','adm'].forEach(k=>{const sel=$d('#'+k+'-by');if(!sel)return;sel.innerHTML='<option value="">اختار السنة</option>'+Array.from({length:70},(_,i)=>`<option value="${y-i}">${y-i}</option>`).join('');
  sel.addEventListener('change',()=>{const inp=$d('#'+k+'-bd'),old=inp.value||'';const md=old.length>=10?old.slice(4):'-01-01';inp.value=sel.value?sel.value+md:'';syncBY(k)});
  $d('#'+k+'-bd').addEventListener('change',()=>syncBY(k))})})();
 function syncBY(k){const v=$d('#'+k+'-bd').value,sel=$d('#'+k+'-by');const yr=v?v.slice(0,4):'';if(yr&&![...sel.options].some(o=>o.value===yr)){sel.add(new Option(yr,yr))}sel.value=yr;const a=$d('#'+k+'-age');if(a){a.textContent=yr?'· '+(new Date().getFullYear()-(+yr))+' سنة':''}}
@@ -501,14 +503,14 @@ var CR={im:null,x:0,y:0,sc:1,min:1,cb:null,drag:null};
 function crDraw(){const cv=$d('#crop-cv'),x=cv.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,300,300);if(!CR.im)return;x.drawImage(CR.im,CR.x,CR.y,CR.im.width*CR.sc,CR.im.height*CR.sc)}
 function crClamp(){const w=CR.im.width*CR.sc,h=CR.im.height*CR.sc,cx=150,r=140;CR.x=Math.min(cx-r,Math.max(cx+r-w,CR.x));CR.y=Math.min(cx-r,Math.max(cx+r-h,CR.y))}
 function openCrop(file,cb){CR.cb=cb;const im=new Image();im.onload=()=>{CR.im=im;CR.min=280/Math.min(im.width,im.height);CR.sc=CR.min;CR.x=150-im.width*CR.sc/2;CR.y=150-im.height*CR.sc/2;$d('#crop-zoom').value=100;crClamp();crDraw();openM('modal-crop')};im.src=URL.createObjectURL(file)}
-(function(){const bx=$d('#crop-box');
+(function(){const bx=$d('#crop-box');if(!bx)return;
  bx.addEventListener('pointerdown',e=>{CR.drag={x:e.clientX,y:e.clientY,ox:CR.x,oy:CR.y};bx.setPointerCapture(e.pointerId)});
  bx.addEventListener('pointermove',e=>{if(!CR.drag||!CR.im)return;const k=300/bx.getBoundingClientRect().width;CR.x=CR.drag.ox+(e.clientX-CR.drag.x)*k;CR.y=CR.drag.oy+(e.clientY-CR.drag.y)*k;crClamp();crDraw()});
  ['pointerup','pointercancel'].forEach(t=>bx.addEventListener(t,()=>{CR.drag=null}));
- $d('#crop-zoom').addEventListener('input',e=>{if(!CR.im)return;const ns=CR.min*(e.target.value/100),k=ns/CR.sc;CR.x=150-(150-CR.x)*k;CR.y=150-(150-CR.y)*k;CR.sc=ns;crClamp();crDraw()});
- $d('#crop-pick').addEventListener('click',()=>$d('#crop-file').click());
- $d('#crop-file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){const cb=CR.cb;closeM('modal-crop');setTimeout(()=>openCrop(f,cb),200)}});
- $d('#crop-ok').addEventListener('click',()=>{if(!CR.im)return;const o=document.createElement('canvas');o.width=o.height=256;const x=o.getContext('2d'),k=256/280,ox=150-140;x.drawImage(CR.im,(CR.x-ox)*k,(CR.y-ox)*k,CR.im.width*CR.sc*k,CR.im.height*CR.sc*k);const u=o.toDataURL('image/jpeg',.85);closeM('modal-crop');if(CR.cb)CR.cb(u)})})();
+ D2('#crop-zoom','input',e=>{if(!CR.im)return;const ns=CR.min*(e.target.value/100),k=ns/CR.sc;CR.x=150-(150-CR.x)*k;CR.y=150-(150-CR.y)*k;CR.sc=ns;crClamp();crDraw()});
+ D2('#crop-pick','click',()=>$d('#crop-file').click());
+ D2('#crop-file','change',e=>{const f=e.target.files[0];e.target.value='';if(f){const cb=CR.cb;closeM('modal-crop');setTimeout(()=>openCrop(f,cb),200)}});
+ D2('#crop-ok','click',()=>{if(!CR.im)return;const o=document.createElement('canvas');o.width=o.height=256;const x=o.getContext('2d'),k=256/280,ox=150-140;x.drawImage(CR.im,(CR.x-ox)*k,(CR.y-ox)*k,CR.im.width*CR.sc*k,CR.im.height*CR.sc*k);const u=o.toDataURL('image/jpeg',.85);closeM('modal-crop');if(CR.cb)CR.cb(u)})})();
 function myPhoto(u){if(!me)return;PH[me.i]=u;const a=admOf(me);if(a)a.photo=u;try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}setName(me.n);if(typeof renderAdmins==='function')renderAdmins();toast('اتغيرت الصورة ✓')}
 (function(){const pick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])openCrop(f.files[0],myPhoto)};f.click()};
  const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent='تغيير الصورة الشخصية';b.onclick=pick;const ps=$('#prof-stage');if(ps){ps.after(b);const pa=$('#prof-avatar');if(pa){pa.style.cursor='pointer';pa.onclick=pick}}})();

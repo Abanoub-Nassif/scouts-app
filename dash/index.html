@@ -154,30 +154,37 @@
 <script src="../qrcode-lib.js"></script>
 <script src="../app.js"></script>
 <script src="../dash.js"></script>
+<script src="../lock.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script defer src="../cloud.js"></script>
 <script>
-/* dashboard is owner/admin only: wait for the shared session, then decide */
+/* dashboard is owner/admin only: reuse the session from the app page, then decide */
 (function(){
- var t0=Date.now(),done=false;
+ var done=false;
+ function role(){try{return (typeof me!=='undefined'&&me)?me.r:''}catch(e){return ''}}
  function fin(ok){
    if(done)return;done=true;
-   var g=document.getElementById('dash-gate');
    if(!ok){location.replace('../#profile');return}
-   if(g)g.remove();
+   var g=document.getElementById('dash-gate');if(g)g.remove();
    try{applyRole();renderDash();setPanel('ov');syncCaptain();drawQRs();addMadeby()}catch(e){}
  }
+ var t0=Date.now();
  function tick(){
-   var authed=false,ok=false;
-   try{authed=(typeof authed!=='undefined'&&authed)||!!(window.firebase&&firebase.auth().currentUser)}catch(e){}
-   try{ok=typeof me!=='undefined'&&!!me&&['stage','captain','super','owner'].includes(me.r)}catch(e){}
-   if(ok)return fin(true);
-   if(authed||Date.now()-t0>9000)return fin(ok);
-   setTimeout(tick,250);
+   if(role())return fin(['stage','captain','super','owner'].indexOf(role())>-1);
+   if(Date.now()-t0>45000)return fin(false);
+   setTimeout(tick,300);
  }
- window.addEventListener('load',function(){setTimeout(tick,400)});
+ function start(){
+   try{
+     firebase.auth().onAuthStateChanged(function(u){
+       if(!u){setTimeout(function(){if(!role())fin(false)},2500);return}
+       tick();
+     });
+   }catch(e){tick()}
+ }
+ if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
 </script>
 </body></html>
