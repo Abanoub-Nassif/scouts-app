@@ -70,7 +70,14 @@ function cover(l){
  else inner=wave()+`<span class="bd">صوت</span><span class="dur">${l.dur||''}</span>`;
  const dl=DL.has(l.id)?'<span class="dlb">✓ محمّل</span>':'';
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
-function libCard(l,adm){return `<div class="lit" data-lid="${l.id}">${cover(l)}${adm?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
+function libCard(l,adm){
+ /* an admins-only item belongs to the super admins: a stage admin sees no control the rules would reject */
+ const sup=(typeof isSup==='function'&&isSup());
+ const mine=!!(l.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&l.uid===fauth.currentUser.uid);
+ const canPin=sup||l.s!=='admins', canDel=sup||l.s!=='admins'||mine;
+ const pin=canPin?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button>`:'';
+ const del=canDel?`<button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:'';
+ return `<div class="lit" data-lid="${l.id}">${cover(l)}${adm?pin+del:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr.filter(x=>x.s!=='admins'||isAdm()):arr.filter(x=>x.s===k||x.s==='all'||(x.s==='admins'&&isAdm()));
 const isAdm=()=>!!me&&(['stage','captain','super','owner'].includes(me.r));
 const nVis=(n,k)=>n.adm?isAdm():(k==='all'||n.s==='all'||n.s===k);

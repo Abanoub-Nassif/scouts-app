@@ -215,6 +215,10 @@ function watchAll() {
     unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
       addP('admins', sn.docs.map(d => postRow(d.id, d.data())));
     }, () => {}));
+    /* admins-only library items are visible to admins, so they have to be read here too */
+    unsub.push(fdb.collection('library').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
+      addL('admins', sn.docs.map(d => libRow(d.id, d.data())));
+    }, () => {}));
     /* a stage admin may only list their own stage (the rules require the filter) */
     const mq = (typeof isSup === 'function' && isSup()) ? fdb.collection('members') : fdb.collection('members').where('s', '==', (CUR && CUR.s) || 'k');
     unsub.push(mq.onSnapshot(sn => {

@@ -1,5 +1,7 @@
 import 'card_export.dart';
 import 'crop.dart';
+import 'pdfcover.dart';
+import 'pdfviewer.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -109,20 +111,57 @@ class LibGrid extends StatelessWidget {
       });
 }
 
-/// opens the real file in whatever app the phone uses, so a tap always does something
-Future<void> openItem(LibItem l) async {
-  if (l.url.isEmpty) return;
-  try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) {}
+/// Opens the file. A PDF is read inside the app (its own viewer, with a separate
+/// download button); audio and video play in whatever app the phone uses.
+Future<void> openItem(BuildContext c, LibItem l) async {
+  if (l.url.isEmpty) { appToast(c, 'الملف ده مش متاح', true); return; }
+  if (l.kind == 'pdf') {
+    /* the viewer checks the bytes itself and reports a blocked file honestly */
+    await Navigator.of(c).push(MaterialPageRoute(builder: (_) => PdfViewerPage(url: l.url, title: l.title)));
+    return;
+  }
+  try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); }
+  catch (_) { if (c.mounted) appToast(c, 'مش قادر أفتح الملف', true); }
 }
 
-class LibTile extends StatelessWidget {
+class LibTile extends StatefulWidget {
   final LibItem l;
   const LibTile(this.l, {super.key});
   @override
+  State<LibTile> createState() => _LibTileState();
+}
+
+class _LibTileState extends State<LibTile> {
+  Uint8List? _cover;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCover();
+  }
+
+  @override
+  void didUpdateWidget(LibTile old) {
+    super.didUpdateWidget(old);
+    if (old.l.url != widget.l.url) { _cover = null; _loadCover(); }
+  }
+
+  /// PDFs uploaded without a poster get their first page rendered on the device
+  Future<void> _loadCover() async {
+    final l = widget.l;
+    if (l.kind != 'pdf' || l.poster.isNotEmpty || l.url.isEmpty) return;
+    final b = await pdfCover(l.url);
+    if (!mounted || b == null) return;
+    setState(() => _cover = b);
+  }
+
+  @override
   Widget build(BuildContext c) {
+    final l = widget.l;
     final isPdf = l.kind == 'pdf', isVid = l.kind == 'video';
+    final cover = _cover;
     return GestureDetector(
-      onTap: () => openItem(l),
+      onTap: () => openItem(c, l),
       child: Container(
       decoration: cardDeco(),
       clipBehavior: Clip.antiAlias,
@@ -133,8 +172,10 @@ class LibTile extends StatelessWidget {
             color: const Color(0x0F2D2563),
             alignment: Alignment.center,
             child: l.poster.isNotEmpty
-                ? Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy))
-                : Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy),
+                ? Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => cover != null ? Image.memory(cover, fit: BoxFit.cover, gaplessPlayback: true) : Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy))
+                : cover != null
+                    ? Image.memory(cover, fit: BoxFit.cover, gaplessPlayback: true)
+                    : Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy),
           ),
         ),
         Padding(

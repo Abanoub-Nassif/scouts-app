@@ -188,6 +188,11 @@ class AppData extends ChangeNotifier {
         _p['admins'] = sn.docs.map((d) => Post.from(d.id, d.data())).toList();
         notifyListeners();
       }, onError: (_) {}));
+      /* admins-only library items are visible to admins, so they have to be read here too */
+      _subs.add(FirebaseFirestore.instance.collection('library').where('s', isEqualTo: 'admins').orderBy('ts', descending: true).limit(120).snapshots().listen((sn) {
+        _l['admins'] = sn.docs.map((d) => LibItem.from(d.id, d.data())).toList();
+        notifyListeners();
+      }, onError: (_) {}));
     }
   }
 

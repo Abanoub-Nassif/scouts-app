@@ -199,7 +199,10 @@ async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
-async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(l.url);if(!r.ok)throw new Error('fetch');return await r.blob()}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
+async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(l.url);if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
+/* the storage provider answers a blocked file with a JSON error page: check the
+   first bytes so that page is never opened or rendered as the document */
+async function pdfOK(l){try{if(l.blob)return (await l.blob.slice(0,5).text())==='%PDF-';if(!l.url)return true;const r=await fetch(l.url);if(!r.ok)return false;const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd)return (await (await r.blob()).slice(0,5).text())==='%PDF-';const c=await rd.read();try{rd.cancel()}catch(e){}const v=c&&c.value;return !!v&&v.length>=5&&String.fromCharCode(v[0],v[1],v[2],v[3],v[4])==='%PDF-'}catch(e){return false}}
 function extOf(l){if(l.blob&&l.blob.name)return l.blob.name.split('.').pop();if(l.url){const m=/\.([a-z0-9]{2,4})(?:\?|$)/i.exec(l.url);if(m)return m[1]}return SAMPLE[l.k]?SAMPLE[l.k].e:'bin'}
 dbKeys().then(k=>{DL=new Set(k);renderAll();if(VIEW)renderView();renderDash()}).catch(()=>{});
 /* ===== item page ===== */
@@ -218,7 +221,7 @@ async function renderView(){
  else media=l.coverURL?`<div class="vmedia pdfv" style="background:#fff;padding:10px"><img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px"></div>`:`<div class="vmedia pdfv"><div class="pp"><b></b><u></u><u></u><u></u><u></u><u></u><u></u></div></div>`;
  const primary=l.k==='pdf'?`<button class="btn pri" id="v-play">${IOPEN}<span>افتح الآن</span></button>`:`<button class="btn pri" id="v-play">${IPLAY}<span>شغّل الآن</span></button>`;
  const down=dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`;
- const note=dl?'اتحمّل على موبايلك، تقدر تفتحه من غير نت.':'"شغّل الآن" بيفتحه مباشرة من النت بدون ما ياخد مساحة. "تحميل" بيحفظه على موبايلك وتفتحه من غير نت.';
+ const note=(l.k==='pdf'&&l.coverFail)?'الملف مش متاح دلوقتي، جرّب تاني بعد شوية.':(dl?'اتحمّل على موبايلك، تقدر تفتحه من غير نت.':'"شغّل الآن" بيفتحه مباشرة من النت بدون ما ياخد مساحة. "تحميل" بيحفظه على موبايلك وتفتحه من غير نت.');
  const K=skey(me&&me.s);const more=filt(LIB,K).filter(x=>x.id!==l.id).slice(0,4);
  $('#v-body').innerHTML=media+`<div class="vtitle">${l.t}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div><div class="vnote">${note}</div>${dl?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
  const el=$('#v-el');
@@ -242,14 +245,14 @@ async function renderView(){
   ab.onclick=async()=>{if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()}}
  if(el){['play','pause','ended'].forEach(ev=>el.addEventListener(ev,sync))}
  sync();
- pb.onclick=async()=>{if(l.k==='pdf'){const u=await mediaUrl(l);window.open(u,'_blank')||(location.href=u);return}if(!el)return;if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()};
+ pb.onclick=async()=>{if(l.k==='pdf'){if(!DL.has(l.id)){const ok=await pdfOK(l);if(!ok){toast('الملف مش متاح دلوقتي، جرّب تاني',1);return}}const u=await mediaUrl(l);window.open(u,'_blank')||(location.href=u);return}if(!el)return;if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()};
  const d=$('#v-dl');if(d&&!dl)d.onclick=()=>doDownload(l);
  const rm=$('#v-rm');if(rm)rm.onclick=async()=>{await dbDel(l.id);DL.delete(l.id);toast('اتمسح من الموبايل');renderView();renderAll()};
 }
 async function doDownload(l){
  const d=$('#v-dl'),bar=d.querySelector('i'),lab=d.querySelector('b');let p=0;
  const t=setInterval(()=>{p=Math.min(95,p+9+Math.random()*9);bar.style.width=p+'%';lab.textContent='جاري التحميل '+Math.round(p)+'%'},110);
- let b;try{b=await srcBlob(l)}catch(e){clearInterval(t);toast('مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
+ let b;try{b=await srcBlob(l)}catch(e){clearInterval(t);toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
  await dbPut(l.id,b);DL.add(l.id);
  try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
  toast('اتحمّل على الموبايل ✓');if(VIEW&&VIEW.id===l.id)renderView();renderAll();
@@ -491,7 +494,7 @@ async function pdfCoverURL(l){
   const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
   l.coverURL=c.toDataURL('image/jpeg',.88);
- }catch(e){l.coverTries=(l.coverTries||0)+1;if(l.coverTries>=3)l.coverURL=''}
+ }catch(e){l.coverTries=(l.coverTries||0)+1;l.coverFail=(e&&e.message==='notpdf')?'notpdf':(l.coverFail||'');if(l.coverTries>=3||l.coverFail==='notpdf')l.coverURL=''}
  return l.coverURL;
 }
 function patchCover(l){
