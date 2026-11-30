@@ -105,7 +105,7 @@ function openMember(id){
  $d('#md-body').innerHTML=`
  <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
  <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:stageTxt(m),i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${stageTxt(m)}<br>${m.phone||''}</div></div>
- <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>`;
+ <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>${isSup()&&m.tok?'<button class="dbtn ghost" id="md-reissue" style="margin-top:14px;width:100%">إعادة إصدار الكارت</button>':''}`;
  openM('modal-member');try{wireCopy($d('#md-body'))}catch(e){}
 }
 function openForm(m){
@@ -523,3 +523,5 @@ setTimeout(function(){window.__scoutsRoute()},2500);
 
 /* the + button would cover the quick-publish buttons on the overview: hide it while they are on screen */
 (function(){const q=document.querySelector('.dquick');if(!q||!('IntersectionObserver' in window))return;new IntersectionObserver(es=>{document.body.classList.toggle('fabhide',es.some(e=>e.isIntersecting))},{threshold:0.01}).observe(q)})();
+
+(function(){const q=document.querySelector('#mem-qr-pdf');if(!q||!q.parentNode)return;const b=document.createElement('button');b.className='dbtn ghost';b.id='mem-revoke-all';b.textContent='إبطال كل الكروت';b.style.display='none';q.parentNode.appendChild(b);const t=setInterval(()=>{if(typeof me!=='undefined'&&me.r==='owner'){b.style.display='';clearInterval(t)}},800);setTimeout(()=>clearInterval(t),20000)})();

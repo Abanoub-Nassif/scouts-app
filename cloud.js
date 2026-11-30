@@ -634,3 +634,47 @@ function qrLinkLogin() {
   setTimeout(once, 2500);
 }
 qrLinkLogin();
+
+/* ------------------------------------------------------- reissue card
+   Rotates one member's password and card token. The old QR stops working at once
+   (its stored password no longer matches). Super/owner only (rules: qr create + members.tok). */
+async function reissueOne(row) {
+  if (!row || !row.uid || !row.tok) throw new Error('مفيش كارت للعضو ده');
+  const q = await fdb.collection('qr').doc(row.tok).get();
+  if (!q.exists) throw new Error('الكارت القديم مش موجود');
+  const d = q.data(), np = randDigits(12), nt = randToken();
+  const app = firebase.initializeApp(FB, 'rot' + Date.now() + Math.floor(Math.random() * 1e6));
+  try {
+    const c = await app.auth().signInWithEmailAndPassword(d.e, d.p);
+    await c.user.updatePassword(np);
+  } finally { try { await app.auth().signOut(); } catch (e) {} try { await app.delete(); } catch (e) {} }
+  /* the password has changed: the new card must be written, so retry once */
+  const write = async () => { await fdb.collection('qr').doc(nt).set({ e: d.e, uid: d.uid, p: np }); await fdb.collection('members').doc(row.uid).update({ tok: nt }); };
+  try { await write(); } catch (e) { await write(); }
+  await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
+  row.tok = nt;
+  return nt;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#md-reissue, #mem-revoke-all');
+  if (!b || !CUR || !['super', 'owner'].includes(CUR.r)) return;
+  e.preventDefault();
+  if (b.id === 'md-reissue') {
+    const m = typeof mdCur !== 'undefined' ? mdCur : null;
+    if (!m) return;
+    if (!confirm('تعيد إصدار كارت ' + unesc(m.n) + '؟ الكارت القديم هيبطل ويتعمل كارت وكلمة سر جداد.')) return;
+    b.disabled = true;
+    try { await reissueOne(m); toast('اتعمل كارت جديد ✓ نزّل الكارت تاني'); if (window.openMember) openMember(m.id); }
+    catch (er) { toast((er && er.message) || 'مقدرتش أعيد الإصدار', 1); }
+    b.disabled = false;
+  } else {
+    if (CUR.r !== 'owner') { toast('المالك بس', 1); return; }
+    if (!confirm('تبطّل كل الكروت القديمة؟ كل الأعضاء هيحتاجوا كارت جديد.')) return;
+    if (!confirm('متأكد؟ العملية دي مينفعش ترجع فيها.')) return;
+    b.disabled = true; let ok = 0, bad = 0;
+    const rows = MEMBERS.filter(r => r.tok && r.uid && r.uid !== CUR.uid);
+    for (const r of rows) { try { await reissueOne(r); ok++; } catch (er) { bad++; } b.textContent = 'بنبدّل... ' + (ok + bad) + '/' + rows.length; }
+    b.disabled = false; b.textContent = 'إبطال كل الكروت';
+    toast('اتبدّل ' + ok + ' كارت' + (bad ? ' · فشل ' + bad : ''), bad ? 1 : 0);
+  }
+}, true);
