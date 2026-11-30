@@ -1443,7 +1443,11 @@ ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
 renderDash();setPanel('ov');syncCaptain();
-(function(){applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')})();
+/* do not decide the route on first paint: Firebase has not restored the
+   session yet, and routing to #login here is what made a reload log you out.
+   cloud.js calls __scoutsRoute() once the first auth state is known. */
+window.__scoutsRoute=function(){if(window.__scoutsRouted)return;window.__scoutsRouted=true;applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')};
+setTimeout(function(){window.__scoutsRoute()},2500);
 
 </script><script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

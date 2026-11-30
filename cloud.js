@@ -135,7 +135,7 @@ async function boot() {
     if (!user) {
       CUR = null; me = null; authed = false;
       fillArray(NEWS, []); fillArray(LIB, []); fillArray(MEMBERS, []); fillArray(ADMINS, []);
-      renderAll(); go('login', false); hideSplash(); return;
+      renderAll(); window.__scoutsRouted = true; go('login', false); hideSplash(); return;
     }
     try {
       const snap = await fdb.collection('members').doc(user.uid).get();
@@ -146,6 +146,7 @@ async function boot() {
       /* the first applyHash() ran while we were still signed out, so it parked
          us on the login page: route again now that we know who this is, and
          honour the page the visitor was on (or asked for) before signing in */
+      window.__scoutsRouted = true;
       let want = '';
       try { want = sessionStorage.getItem('scouts-want') || ''; } catch (e) {}
       if (want) {
