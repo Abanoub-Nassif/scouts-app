@@ -255,3 +255,50 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .p-media{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .p-media.one{grid-template-columns:1fr}
 .p-media img,.p-media video{width:100%;border-radius:14px;display:block;background:#141031;max-height:280px;object-fit:cover}
+
+/* anything the main app renders, moved out of dash.css (the main page does not load dash.css) */
+.dnav-btn.on{background:#fff;color:var(--navy);box-shadow:0 10px 22px rgba(0,0,0,.2)}
+.dnav-btn.on svg{opacity:1}
+.dhead .meta{font-size:11px;color:var(--muted);margin-bottom:2px}
+.dstat .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(45,37,99,.08);color:var(--navy)}
+.dstat .ic svg{width:18px;height:18px}
+.dquick .dbtn{height:40px;font-size:12.5px;padding:0 14px;flex:1}
+.tag.gold{background:rgba(201,162,74,.2);color:#8a6a1f}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 6px 14px rgba(45,37,99,.13)}
+.mdqr .qrbox{padding:7px;border-radius:16px;border:1px solid var(--line);background:#fff}
+.mdqr .qrbox svg{width:96px;height:96px;display:block}
+.mdqr .meta{font-size:10.5px;line-height:1.8}
+.dpanel.on{display:flex;flex-direction:column;gap:13px;animation:fadein .3s var(--e)}
+.pp{width:42%;aspect-ratio:3/4;background:#fff;border-radius:5px;padding:9% 9% 0;box-shadow:0 8px 16px rgba(0,0,0,.28);transform:rotate(-3deg);display:flex;flex-direction:column;gap:5px}
+.pp b{display:block;height:20%;border-radius:3px;background:var(--navy)}
+.pp u{display:block;height:4px;border-radius:2px;background:#d9ddea}
+.pp u:nth-child(3){width:70%}
+.pp u:nth-child(5){width:55%}
+.lt .meta{font-size:11px;margin-top:2px}
+.vmedia.aud{aspect-ratio:auto;padding:26px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.vmedia.aud audio{width:100%}
+.vmedia.pdfv .pp{width:46%;transform:none;gap:7px}
+.vmedia.pdfv .pp u{height:5px}
+.vact .btn{height:52px;font-size:14.5px}
+.vact .btn svg{width:19px;height:19px}
+.btn.dlprog{background:rgba(255,255,255,.9);color:var(--navy);border:1.5px solid var(--line)}
+.btn.dlprog i{position:absolute;inset:0;width:0;background:rgba(74,61,153,.16);transition:width .12s linear}
+.btn.dlprog span{position:relative;display:flex;align-items:center;gap:8px}
+.btn.done{background:rgba(30,140,90,.12);color:#17724a;border:1.5px solid rgba(30,140,90,.3)}
+.recrow .dbtn{flex:1;height:46px;font-size:13px}
+.apl .wave i.on{background:#fff}
+.acd .acts .dbtn{flex:1;height:38px;font-size:12px;padding:0 8px}
+#modal-acard .msheet{max-width:420px}
+#modal-qrpdf .msheet{max-width:420px}
+.qropts .dbtn{width:100%;height:48px}
+#modal-member .mfoot{flex-wrap:wrap}
+#modal-member .mfoot .dbtn{flex:1 1 30%;padding:0 10px}
+.bigcard .qrbox{margin:12px auto;width:190px;padding:8px;border:1px solid var(--line)}
+.bigcard .qrbox svg{width:100%;height:auto;display:block}
+.cv.img .pp,.cv.img .wv{display:none}
+.dpin.on,.lpin.on{background:var(--gold);color:#fff}
+.seg button.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+#post-type button.on{background:transparent;color:#fff}
+.avatar.ph{background-size:cover;background-position:center;color:transparent}
+#home-player{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+#home-player:empty{margin-top:0}
