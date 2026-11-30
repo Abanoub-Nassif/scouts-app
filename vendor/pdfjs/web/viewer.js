@@ -3198,7 +3198,7 @@ const defaultOptions = {
     kind: OptionKind.VIEWER
   };
   defaultOptions.locale = {
-    value: navigator.language || "en-US",
+    value: "ar",   /* scouts: the viewer UI is Arabic, like the site (hash #locale= still overrides) */
     kind: OptionKind.VIEWER
   };
   defaultOptions.sandboxBundleSrc = {

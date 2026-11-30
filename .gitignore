@@ -7,3 +7,4 @@ app/android/local.properties
 *.keystore
 key.properties
 .DS_Store
+tests/*.pdf

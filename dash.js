@@ -501,7 +501,7 @@ function renderHomePlayer(){
 }
 /* ===== PDF first-page covers (pdf.js) ===== */
 var pdfjsP=null;
-function loadPdfJs(){if(pdfjsP)return pdfjsP;pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib)return res();const s=document.createElement('script');s.src=ASSET+'vendor/pdfjs/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=ASSET+'vendor/pdfjs/pdf.worker.min.js';res()};s.onerror=()=>rej(new Error('cdn'));document.head.appendChild(s)});return pdfjsP}
+function loadPdfJs(){if(pdfjsP)return pdfjsP;pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib)return res();const s=document.createElement('script');s.src=ASSET+'vendor/pdfjs/build/pdf.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=ASSET+'vendor/pdfjs/build/pdf.worker.js';res()};s.onerror=()=>rej(new Error('cdn'));document.head.appendChild(s)});return pdfjsP}
 async function pdfCoverURL(l){
  if(l.coverURL!==undefined)return l.coverURL;
  try{
@@ -576,7 +576,9 @@ function rdBoxes(){return $$('#rd-pages .rdp')}
 function rdBox(p){return document.querySelector('#rd-pages .rdp[data-p="'+p+'"]')}
 function rdScale(){return rdBase*rdZ}
 function rdWidth(){const st=$('#rd-stage');return Math.max(200,(st?st.clientWidth:360)-18)}
-function readerStop(){rdTok++;if(rdObs){rdObs.disconnect();rdObs=null}if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}const pg=$('#rd-pages');if(pg)pg.innerHTML=''}
+function rdClearEmbed(){const fr=$('#rd-frame');if(fr){try{fr.removeAttribute('src')}catch(e){}}if(rdEmbedURL){try{URL.revokeObjectURL(rdEmbedURL)}catch(e){}rdEmbedURL=''}}
+function rdNote(on){const n=$('#rd-note');if(n)n.hidden=!on}
+function readerStop(){rdTok++;rdClearEmbed();rdNote(false);if(rdObs){rdObs.disconnect();rdObs=null}if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}const pg=$('#rd-pages');if(pg)pg.innerHTML=''}
 function rdMsg(html){const m=$('#rd-msg'),pg=$('#rd-pages');if(pg)pg.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
 function rdFail(l,why){rdMsg('<b>'+(why==='lib'?'القارئ مقدرش يشتغل دلوقتي، اتأكد من النت وجرّب تاني.':'الملف مش متاح دلوقتي، جرّب تاني.')+'</b><button class="btn pri" id="rd-retry">جرّب تاني</button>');const r=$('#rd-retry');if(r)r.onclick=()=>renderReader()}
 function rdFit(){const z=$('#rd-zr');if(z)z.textContent=rdZ>1.02?Math.round(rdZ*100)+'%':'ملائم'}
@@ -646,6 +648,7 @@ async function rdFile(l){
  if(!b)b=await pdfBlob(l);
  return b;
 }
+(function(){const t=$('#rd-try');if(t)t.onclick=()=>{rdNote(false);renderReader()}})();
 function rdShowEmbed(on){
  rdEmbed=on;
  const e=$('#rd-embed'),s=$('#rd-stage');
@@ -655,7 +658,7 @@ function rdShowEmbed(on){
 }
 /* the standard pdf.js viewer (the one book sites use) inside an iframe: its own
    toolbar, real pinch and double-tap zoom, Arabic text as it is in the file.
-   If it does not come up in 9 s we go back to our own page below. */
+   If it does not come up in 5 s we go back to our own page below, with a retry. */
 function rdTryEmbed(blob,tok){
  return new Promise(res=>{
   const fr=$('#rd-frame');if(!fr)return res(false);
@@ -670,12 +673,12 @@ function rdTryEmbed(blob,tok){
    if(tok!==rdTok)return finish(false);
    try{
     const w=fr.contentWindow,a=w&&w.PDFViewerApplication;
-    if(a&&a.pagesCount>0&&!a.documentLoadFailed){rdEmbedURL=url;rdStyleViewer(fr);rdShowEmbed(true);finish(true)}
+    if(a&&a.pagesCount>0&&!a.documentLoadFailed){rdEmbedURL=url;rdStyleViewer(fr);rdShowEmbed(true);rdNote(false);finish(true)}
    }catch(e){}
   },350);
-  const tm=setTimeout(()=>finish(false),9000);
+  const tm=setTimeout(()=>finish(false),5000);
   fr.onerror=()=>finish(false);
-  fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'#locale=ar&zoom=page-width&pagemode=none';
+  fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
  });
 }
 /* the viewer is Google-like once the extra panels are out of the way: keep the
@@ -720,15 +723,16 @@ async function renderReader(){
  if(tok!==rdTok)return;
  if(await rdTryEmbed(b,tok))return;
  if(tok!==rdTok)return;
+ rdNote(true);
  await renderReaderFallback(l,b,tok);
 }
 async function renderReaderFallback(l,b,tok){
  rdShowEmbed(false);
- try{await loadPdfJs()}catch(e){if(tok===rdTok)rdFail(l,'lib');return}
+ try{await loadPdfJs()}catch(e){if(tok===rdTok){rdNote(false);rdFail(l,'lib')}return}
  let doc;
  try{
   doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
- }catch(e){if(tok===rdTok)rdFail(l);return}
+ }catch(e){if(tok===rdTok){rdNote(false);rdFail(l)}return}
  if(tok!==rdTok){try{doc.destroy()}catch(e){}return}
  rdDoc=doc;
  try{const p1=await doc.getPage(1);const v=p1.getViewport({scale:1});rdRatio=v.height/v.width;rdBase=rdWidth()/v.width}catch(e){rdRatio=1.414;rdBase=1}
