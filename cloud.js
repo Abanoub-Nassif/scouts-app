@@ -61,6 +61,28 @@ async function uploadMedia(file, kind) {
   return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind };
 }
 
+/* a member's cropped photo becomes the saved photo. Only the cropped square (256 px) is uploaded, so the
+   original never leaves the phone; its URL is then written to the member's OWN record, photo field only
+   (the rules already allow exactly that and nothing else). */
+function dataUrlToBlob(u) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(u || '');
+  if (!m) return null;
+  const bin = atob(m[2]), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], { type: m[1] });
+}
+async function saveMyPhotoCloud(dataUrl) {
+  if (!CUR || !CUR.uid) return '';
+  const blob = dataUrlToBlob(dataUrl);
+  if (!blob || blob.size > 300000) throw new Error('bad photo');
+  const up = await uploadMedia(blob, 'image');
+  const url = safePhoto(up.url);
+  if (!url || url.indexOf('https://res.cloudinary.com/') !== 0) throw new Error('bad url');
+  await fdb.collection('members').doc(CUR.uid).update({ photo: url });
+  CUR.photo = url;
+  return url;
+}
+
 /* ---------------------------------------------------------------- state */
 let CUR = null;            // my member document (raw)
 let ready = false;
@@ -304,7 +326,7 @@ function postRow(id, d) {
   return {
     id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,
     t: esc(d.t || ''), body: esc(d.body || ''), by: esc(d.by || ''), ic: /^[a-z]{2,12}$/.test(d.ic || '') ? d.ic : 'star',
-    pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0, uid: String(d.uid || ''),
+    pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0, uid: String(d.uid || ''), ph: safeUrl(d.ph || ''),
     media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url), thumb: thumbUrl(safeUrl(m.url), 640) })).filter(m => m.src)
   };
 }
@@ -434,6 +456,8 @@ sendPost = async function () {
       by: unesc((me && me.n) || ''), byCode: unesc((me && me.i) || ''), ts: Date.now(),
       uid: fauth.currentUser ? fauth.currentUser.uid : ''
     };
+    /* the author's saved photo travels with the post, so members who cannot read member records still see it */
+    if (me && /^https:\/\/res\.cloudinary\.com\/btzuhvgh\/[A-Za-z0-9_\-\/.%~]+$/.test(me.photo || '')) base.ph = me.photo;
     if (postType === 'news') {
       const media = [];
       for (const m of postMedia) {

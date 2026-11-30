@@ -37,6 +37,17 @@ function openCrop(file,cb){CR.cb=cb;const im=new Image();im.onload=()=>{CR.im=im
  _on('#crop-file','change',e=>{const f=e.target.files[0];e.target.value='';if(f){const cb=CR.cb;closeM('modal-crop');setTimeout(()=>openCrop(f,cb),200)}});
  _on('#crop-ok','click',()=>{if(!CR.im)return;const o=document.createElement('canvas');o.width=o.height=256;const x=o.getContext('2d'),k=256/280,ox=150-140;x.drawImage(CR.im,(CR.x-ox)*k,(CR.y-ox)*k,CR.im.width*CR.sc*k,CR.im.height*CR.sc*k);const u=o.toDataURL('image/jpeg',.85);closeM('modal-crop');if(CR.cb)CR.cb(u)})})();
 
-function myPhoto(u){if(!me)return;PH[me.i]=u;const a=admOf(me);if(a)a.photo=u;try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}setName(me.n);if(typeof renderAdmins==='function')renderAdmins();toast('اتغيرت الصورة ✓')}
+function myPhoto(u){if(!me)return;PH[me.i]=u;const a=admOf(me);if(a)a.photo=u;try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}setName(me.n);if(typeof renderAdmins==='function')renderAdmins();
+ /* signed in: the cropped square is saved to the account (uploaded + written to the member's own photo field), then it is the only copy and the local crop is dropped */
+ if(typeof saveMyPhotoCloud==='function'&&typeof CUR!=='undefined'&&CUR&&CUR.uid){
+  toast('بنحفظ الصورة…');
+  saveMyPhotoCloud(u).then(url=>{
+   if(!url||!me)return;
+   delete PH[me.i];try{localStorage.setItem('scouts-ph',JSON.stringify(PH))}catch(e){}
+   me.photo=url;const a2=admOf(me);if(a2)a2.photo=url;
+   try{const s=JSON.parse(localStorage.getItem('scouts-sess')||'null');if(s&&s.m){s.m.photo=url;localStorage.setItem('scouts-sess',JSON.stringify(s))}}catch(e){}
+   setName(me.n);if(typeof renderAdmins==='function')renderAdmins();toast('اتغيرت الصورة واتسجّلت على حسابك ✓')
+  }).catch(()=>toast('الصورة اتغيّرت على موبايلك بس، ماتسجّلتش على الحساب. اتأكد من النت وجرّب تاني.',true))
+ }else toast('اتغيرت الصورة ✓')}
 (function(){const pick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])openCrop(f.files[0],myPhoto)};f.click()};
  const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent='تغيير الصورة الشخصية';b.onclick=pick;const ps=$('#prof-stage');if(ps){ps.after(b);const pa=$('#prof-avatar');if(pa){pa.style.cursor='pointer';pa.onclick=pick}}})();

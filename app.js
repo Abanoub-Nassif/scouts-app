@@ -228,6 +228,7 @@ function authorPhoto(n){
   const ad=(typeof ADMINS!=='undefined'&&ADMINS)||[];
   const a=ad.find(x=>eq(x.n,n.by));
   if(a&&a.photo)return safePhoto(a.photo)||'';
+  if(n.ph)return safeUrl(n.ph)||'';
  }catch(e){}
  return '';
 }
@@ -368,7 +369,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-62',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-63',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
