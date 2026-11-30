@@ -839,7 +839,7 @@ function icon(n){return `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="
 function site(){return location.href.split('#')[0].split('?')[0]}
 function enc(m){return ''} /* identity never travels in a link; cloud.js supplies the token link */
 function dec(t){try{const k=t.indexOf('SCOUTS1.');if(k<0)return null;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(k+8).trim()))));return o&&o.n?o:null}catch(e){return null}}
-function qrSVG(m){const data=enc(m);if(!data)return '';const q=qrcode(0,'M');q.addData(data);q.make();const n=q.getModuleCount();let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))r+=`<rect x="${x+2}" y="${y+2}" width="1" height="1" fill="#14274a"/>`;const z=n+4;return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`}
+function qrSVG(m){const data=enc(m);if(!data)return '<div class="meta" style="padding:26px 8px;text-align:center;line-height:1.7">الكارت مش جاهز<br><small>مفيش توكن للعضو ده لسه</small></div>';const q=qrcode(0,'M');q.addData(data);q.make();const n=q.getModuleCount();let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))r+=`<rect x="${x+2}" y="${y+2}" width="1" height="1" fill="#14274a"/>`;const z=n+4;return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`}
 const ROUTES=['login','qr','name','home','news','library','profile','dash','view'];
 let authed=false;const PUB=['login','qr','name'];
 function cur(){return ROUTES.find(r=>$('#pg-'+r).classList.contains('show'))||'login'}
@@ -962,7 +962,7 @@ function netNote(kind){
   if(!NETN)return;
   const off=kind==='off';
   NETN.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+NETSIG+(off?'<path d="M3 3l18 18"/>':'')+'</svg><span></span>';
-  NETN.querySelector('span').textContent=off?'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك':'انت أونلاين تاني ✓';
+  NETN.querySelector('span').textContent=off?'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك':'انت أونلاين تاني';
   NETN.className='netnote show '+(off?'off':'on');
   clearTimeout(netT);
   if(!off)netT=setTimeout(()=>NETN.classList.remove('show'),2600);

@@ -372,15 +372,6 @@ async function nextCode() {
     return 'SC-' + ((isNaN(last) ? 1000 : last) + 1);
   } catch (e) { return 'SC-' + Math.floor(1000 + Math.random() * 8999); }
 }
-function randPass() {
-  let p = ''; for (let i = 0; i < 6; i++) p += Math.floor(Math.random() * 10);
-  return p;
-}
-function randToken() {
-  const c = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let r = ''; for (let i = 0; i < 24; i++) r += c[Math.floor(Math.random() * c.length)];
-  return r;
-}
 
 saveMember = async function () {
   const n = $d('#mf-name').value.trim();
@@ -546,8 +537,10 @@ enc = function (m) {
   return tok ? site() + '#q=' + tok : '';
 };
 qrSVG = function (m) {
+  const data = enc(m);
+  if (!data) return '<div class="meta" style="padding:26px 8px;text-align:center;line-height:1.7">الكارت مش جاهز<br><small>مفيش توكن للعضو ده لسه</small></div>';
   const q = qrcode(0, 'M');
-  q.addData(enc(m));
+  q.addData(data);
   q.make();
   const n = q.getModuleCount();
   let r = '';
@@ -563,14 +556,14 @@ function qrLinkLogin() {
   const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
   if (!m) return;
   const start = async () => {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       const ok = await cloudLoginToken(m[1]);
       if (ok) {
         try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
         toast('تم الدخول');
         return;
       }
-      if (i < 3) await new Promise(r => setTimeout(r, 1200));
+      if (i < 1) await new Promise(r => setTimeout(r, 1400));
     }
     toast('الكارت مش شغال، جرب تاني');
   };
