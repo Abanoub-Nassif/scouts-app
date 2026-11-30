@@ -1,0 +1,31 @@
+name: scouts_app
+description: كشافة مارمينا وأبي سيفين
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  crypto: ^3.0.5
+  shared_preferences: ^2.3.2
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+  fonts:
+    - family: Kufi
+      fonts:
+        - asset: assets/fonts/Kufi-400.ttf
+          weight: 400
+        - asset: assets/fonts/Kufi-600.ttf
+          weight: 600
+        - asset: assets/fonts/Kufi-700.ttf
+          weight: 700
+        - asset: assets/fonts/Kufi-800.ttf
+          weight: 800
