@@ -118,7 +118,7 @@ img[data-l]{object-fit:contain;object-position:center}
 .toast span{flex:1;min-width:0}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .netnote{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;width:calc(100% - 28px);max-width:430px;transform:translate(-50%,calc(-100% - 24px));display:flex;align-items:center;gap:9px;padding:12px 16px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.5;color:#fff;background:rgba(20,18,40,.62);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(10,8,30,.34);opacity:0;pointer-events:none;transition:opacity .28s var(--e),transform .42s var(--e);z-index:70}
-.netnote.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;touch-action:none;cursor:grab}
+.netnote.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:grab}
 .netnote svg{width:18px;height:18px;flex:none}
 .netnote.off svg{color:#ffb4b8}
 .netnote.on svg{color:#8ce5a8}

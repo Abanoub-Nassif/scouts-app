@@ -56,7 +56,7 @@ const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 function renderPostList(){
  const ps=dPosts(),ls=dLibs();
- $d('#posts-list').innerHTML=ps.map((p,i)=>`<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${SNAME[p.s]}</span><button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button><button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
+ $d('#posts-list').innerHTML=ps.map((p,i)=>{const can=isSup()||p.s===skey(me&&me.s);return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button><button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||'<div class="dempty">لسه مفيش ملفات</div>';
 }
 function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
@@ -66,7 +66,10 @@ function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
  window.scrollTo(0,0);
 }
 function fillStageSel(sel,withAll,cur){const o=[['a','أشبال'],['k','كشافة'],['m','متقدم']];if(withAll)o.push(['all','للكل']);if(isSup()){sel.innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');sel.disabled=false;sel.value=cur&&o.some(x=>x[0]===cur)?cur:(dSF!=='all'?dSF:'k')}else{const k=skey(me&&me.s);sel.innerHTML=`<option value="${k}">${DST[k]||'كشافة'}</option>`;sel.value=k;sel.disabled=true}}
-function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').checked=false;setPostType(t==='file'?'file':(t||'news'));setAud('all');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
+function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').checked=false;setPostType(t==='file'?'file':(t||'news'));
+ /* the rules let a stage admin publish to their own stage or to admins only */
+ $$d('#post-aud button').forEach(b=>{if(b.dataset.a==='all')b.style.display=isSup()?'':'none'});
+ setAud(isSup()?'all':'stage');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
 function setAud(a){postAud=a;$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
 function syncPostStage(){const w=$d('#post-stage-wrap');if(w)w.style.display=(postType!=='news'||postAud==='stage')?'flex':'none'}
 function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${m.url}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${m.name}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}

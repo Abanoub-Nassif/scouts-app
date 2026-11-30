@@ -47,7 +47,8 @@ service cloud.firestore {
 
     match /members/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdm());
-      allow list: if isAdm();
+      /* a stage admin may only list their own stage; the query must carry that filter */
+      allow list: if isAdm() && (isSup() || resource.data.s == myStage());
       allow create: if isSup()
         || (isAdm() && notSelf(uid)
             && request.resource.data.r == 'member'
@@ -55,7 +56,12 @@ service cloud.firestore {
       allow update: if isSup()
         || (isAdm() && notSelf(uid)
             && resource.data.s == myStage()
-            && roleLocked() && stageLocked() && secretsLocked());
+            && roleLocked() && stageLocked() && secretsLocked())
+        /* a member may change one thing on their own record: the photo */
+        || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
+            && request.resource.data.photo is string
+            && request.resource.data.photo.size() < 400000);
       allow delete: if isSup();
     }
 
@@ -66,9 +72,10 @@ service cloud.firestore {
       allow create: if isAdm() && (isSup()
                  || request.resource.data.s == myStage()
                  || request.resource.data.s == 'admins');
-      allow update, delete: if isAdm() && (isSup()
-                 || resource.data.s == myStage()
-                 || resource.data.s == 'admins');
+      /* admins-only posts are super-admin territory: a stage admin may publish
+         them but not pin or delete them */
+      allow update, delete: if isSup()
+                 || (isAdm() && resource.data.s == myStage());
     }
 
     match /library/{id} {

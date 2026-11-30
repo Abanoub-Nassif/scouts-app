@@ -202,7 +202,9 @@ function watchAll() {
     unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
       addP('admins', sn.docs.map(d => postRow(d.id, d.data())));
     }, () => {}));
-    unsub.push(fdb.collection('members').onSnapshot(sn => {
+    /* a stage admin may only list their own stage (the rules require the filter) */
+    const mq = (typeof isSup === 'function' && isSup()) ? fdb.collection('members') : fdb.collection('members').where('s', '==', (CUR && CUR.s) || 'k');
+    unsub.push(mq.onSnapshot(sn => {
       const rows = sn.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
       fillArray(MEMBERS, rows);
       fillArray(ADMINS, rows.filter(r => r.r === 'stage' || r.r === 'super' || r.r === 'owner'));
@@ -332,7 +334,10 @@ sendPost = async function () {
   btn.disabled = true; btn.textContent = 'بيرفع…';
   try {
     const stage = document.querySelector('#post-stage').value || (me && stageKey(me.s)) || 'k';
-    const scope = postType === 'news' ? (postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all')) : stage;
+    /* the rules decide what is allowed: a stage admin can publish to their own
+       stage or to admins only, so never send 'all' from a non-super account */
+    let scope = postType === 'news' ? (postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all')) : stage;
+    if (!(typeof isSup === 'function' ? isSup() : false)) { if (scope === 'all') scope = (CUR && CUR.s) || 'k'; if (scope === 'admins') scope = 'admins'; }
     const base = {
       s: scope, adm: postAud === 'admins' ? 1 : 0, pin: document.querySelector('#post-pin').checked ? 1 : 0,
       by: (me && me.n) || '', byCode: (me && me.i) || '', ts: Date.now(),
