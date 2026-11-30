@@ -679,27 +679,42 @@ function rdTryEmbed(blob,tok){
   const tm=setTimeout(()=>finish(false),45000);
   const wt=setTimeout(()=>{if(!done&&tok===rdTok)rdNote(true,'العارض بياخد وقت على موبايلك، مستنيينه… أو جرّب تاني.')},7000);
   fr.onerror=()=>finish(false);
-  fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
+  fr.setAttribute('allow','fullscreen');fr.setAttribute('allowfullscreen','');fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
  });
 }
 /* the viewer is Google-like once the extra panels are out of the way: keep the
    page navigation and zoom, drop the sidebar, the editing tools, and the viewer's
    own download/print icons (our تحميل button above is the only download) */
-const RD_VIEWER_CSS='#sidebarToggle,#sidebarContainer,#download,#print,'+
- '#editorModeButtons,#secondaryToolbarToggle,#viewFind,#presentationMode,#documentProperties{'+
- 'display:none!important}#outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}'+
- '#toolbarContainer{background:#fff!important;border-bottom:1px solid #e6e3f2!important;padding:4px 6px!important;overflow:hidden}'+
- '#toolbarViewer{border:0!important;width:100%!important;min-height:38px!important}'+
- '#toolbarViewerMiddle{position:static!important;transform:none!important;margin-inline-start:auto!important}'+
- '#toolbarViewerRight{display:flex!important;gap:2px!important}'+
- '#toolbarViewer{gap:4px!important}'+
- '#pageNumber{width:42px!important;min-width:42px!important;height:30px!important;font-size:13px!important}'+
- '#numPages{font-size:13px!important}'+
- '.toolbarButton{width:30px!important;height:30px!important}'+
- '#zoomIn,#zoomOut{width:30px!important;height:30px!important}'+
- '#scaleSelect{display:none!important}'+
- '#viewerContainer{background:#f1f3f4!important}#viewer .page{border:0!important;border-image:none!important;margin:8px auto!important;box-shadow:0 1px 3px rgba(60,64,67,.35)!important}'+
- '#toolbarContainer{box-shadow:0 1px 2px rgba(60,64,67,.2)!important;border-bottom:0!important}';
+const RD_VIEWER_CSS=":root{--navy:#2d2563;--navy2:#4a3d99;--ink:#1c2a44;--muted:#5b6274;--line:rgba(45,37,99,.1)}#sidebarToggle,#sidebarContainer,#viewFind,#editorModeButtons,#secondaryToolbarToggle,#presentationMode,#openFile,#viewBookmark,#download,#print,#documentProperties,#scaleSelectContainer,#scaleSelect,#toolbarSidebar,.verticalToolbarSeparator,.toolbarButtonSpacer,#toolbarViewerRight{display:none!important}#outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}html,body,button,input{font-family:'Noto Kufi Arabic','Noto Sans Arabic','Segoe UI',system-ui,sans-serif!important}html,body{background:linear-gradient(180deg,#fffaf0,#f7ead0 45%,#efd9ab) fixed!important;color:var(--ink)!important}#outerContainer{background:transparent!important}#viewerContainer{background:transparent!important;top:68px!important}#viewer .page{border:0!important;border-image:none!important;margin:10px auto!important;border-radius:6px!important;box-shadow:0 6px 22px rgba(45,37,99,.16)!important}#viewer .page canvas{border-radius:6px!important}#toolbarContainer{position:absolute!important;top:8px!important;left:10px!important;right:10px!important;width:auto!important;height:52px!important;min-height:0!important;background:rgba(255,255,255,.9)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 8px 20px rgba(45,37,99,.14)!important;padding:0 8px!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}#toolbarContainer:before{display:none!important}#toolbarViewer{height:52px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:space-between!important;border:0!important;gap:8px!important;padding:0 4px!important}#toolbarViewerLeft,#toolbarViewerMiddle{display:flex!important;align-items:center!important;gap:8px!important}#toolbarViewerMiddle{position:static!important;transform:none!important;margin:0!important}.splitToolbarButton{display:flex!important;gap:8px!important;margin:0!important;box-shadow:none!important;border:0!important}.splitToolbarButtonSeparator{display:none!important}#toolbarViewer .toolbarButton,#toolbarViewer .splitToolbarButton>.toolbarButton,#toolbarViewer .toolbarButton.hiddenLargeView{position:relative!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important;border:0!important;border-radius:50%!important;background:linear-gradient(140deg,var(--navy2),var(--navy))!important;box-shadow:0 6px 14px rgba(45,37,99,.24)!important}.toolbarButton:active,#fsBtn:active{transform:scale(.94)}.toolbarButton::before,#toolbarViewer .toolbarButton::before{filter:brightness(0) invert(1)!important;opacity:1!important;position:absolute!important;inset-inline-start:calc(50% - 8px)!important;top:calc(50% - 8px)!important;left:auto!important;right:auto!important;margin:0!important}.toolbarButton:disabled{opacity:.4!important}#pageNumber{box-sizing:border-box!important;width:54px!important;height:40px!important;min-height:0!important;line-height:normal!important;margin:0!important;padding:0 4px!important;font-size:15px!important;font-weight:700!important;border-radius:12px!important;border:1px solid var(--line)!important;background:#fff!important;color:var(--navy)!important;text-align:center!important;box-shadow:none!important}#numPages,.toolbarLabel{font-size:14px!important;font-weight:700!important;color:var(--navy)!important}#fsBtn{display:inline-flex!important;align-items:center;gap:6px;height:42px;padding:0 14px;border:0;border-radius:21px;background:linear-gradient(140deg,var(--navy2),var(--navy));color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 14px rgba(45,37,99,.24);cursor:pointer}#fsBtn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#fsBtn,#numPages,.toolbarLabel,#pageNumber{white-space:nowrap!important}#fsBtn{padding:0 12px!important;font-size:13px!important;line-height:1!important}#toolbarViewer{gap:6px!important}.splitToolbarButton,#toolbarViewerLeft,#toolbarViewerMiddle{gap:6px!important}#toolbarViewerLeft{flex:1 1 auto;min-width:0}#toolbarViewer .toolbarButton::before,#toolbarViewer .toolbarButton.hiddenLargeView::before{filter:none!important;position:absolute!important;inset:0!important;left:0!important;right:0!important;top:0!important;width:100%!important;height:100%!important;margin:0!important;background-color:#fff!important;-webkit-mask-size:20px 20px!important;mask-size:20px 20px!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;transform:none!important}#toolbarViewer .toolbarButton,#toolbarViewer .splitToolbarButton>.toolbarButton,#toolbarViewer .toolbarButton.hiddenLargeView{width:38px!important;height:38px!important;min-width:38px!important}#fsBtn{height:38px!important;padding:0 10px!important;font-size:12.5px!important;gap:5px!important;flex:0 0 auto}#fsBtn svg{width:16px!important;height:16px!important}#pageNumber{width:44px!important;height:36px!important;font-size:14px!important}#numPages,.toolbarLabel{font-size:13px!important}#toolbarContainer{padding:0 6px!important}#toolbarViewer,#toolbarViewerLeft,#toolbarViewerMiddle,.splitToolbarButton{gap:4px!important}#toolbarViewerMiddle{flex:0 0 auto!important}";
+/* full-screen button inside the viewer bar: the real Fullscreen API when the browser allows it, else the frame fills the window with CSS. Runs from here on the viewer's own document (same origin), so no script is injected into it. */
+function rdFsInit(fr){
+ const d=fr.contentDocument;if(!d||d.getElementById('fsBtn'))return;
+ let cssOn=false;
+ const IN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>ملء الشاشة';
+ const OUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>إغلاق';
+ const isFull=()=>!!(d.fullscreenElement||d.webkitFullscreenElement)||cssOn;
+ const b=d.createElement('button');b.id='fsBtn';b.type='button';
+ const label=()=>{b.innerHTML=isFull()?OUT:IN;b.setAttribute('aria-label',isFull()?'إغلاق ملء الشاشة':'ملء الشاشة');b.title=b.getAttribute('aria-label')};
+ const cssMode=on=>{
+  cssOn=on;
+  try{const pe=fr.parentElement;if(pe)pe.style.cssText=on?'animation:none;transform:none;overflow:visible':''}catch(e){}
+  try{fr.style.cssText=on?'position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:2147483000;background:#fff;border:0':''}catch(e){}
+  try{document.body.style.overflow=on?'hidden':''}catch(e){}
+  label();
+ };
+ b.onclick=()=>{
+  if(cssOn)return cssMode(false);
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  const el=d.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(rq&&(d.fullscreenEnabled||d.webkitFullscreenEnabled)){
+   let r;try{r=rq.call(el)}catch(e){return cssMode(true)}
+   if(r&&r.catch)r.catch(()=>cssMode(true));
+  }else cssMode(true);
+ };
+ const host=d.getElementById('toolbarViewerLeft')||d.getElementById('toolbarViewer');
+ if(!host)return;host.appendChild(b);label();
+ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscreenchange',label);
+}
 function rdStyleViewer(fr){
  let n=0;
  const put=()=>{
@@ -709,7 +724,8 @@ function rdStyleViewer(fr){
    if(d&&d.head&&!d.getElementById('scouts-viewer-css')){
     const st=d.createElement('style');st.id='scouts-viewer-css';st.textContent=RD_VIEWER_CSS;d.head.appendChild(st);
    }
-   if(d&&d.getElementById('scouts-viewer-css')){clearInterval(t);return}
+   if(d&&d.getElementById('toolbarViewerLeft'))rdFsInit(fr);
+   if(d&&d.getElementById('scouts-viewer-css')&&d.getElementById('fsBtn')){clearInterval(t);return}
   }catch(e){}
   if(n>20)clearInterval(t);
  };
