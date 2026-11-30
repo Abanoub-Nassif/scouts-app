@@ -929,7 +929,7 @@ $('#up-btn').addEventListener('click',()=>{if(!upFile){toast('اختار ملف'
 function updCard(){$('#cr-card-name').textContent=$('#cr-name').value.trim()||'—';$('#cr-card-stage').textContent=(me&&me.s)||'كشافة';drawQRs()}
 $('#cr-name').addEventListener('input',updCard);
 function rid(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<8;i++)r+=c[Math.floor(Math.random()*c.length)];return r}
-let newM={n:'مينا جرجس',s:'كشافة',i:'DEMO01'};
+let newM={n:'',s:'',i:''};
 function drawQRs(){newM.n=$('#cr-name').value.trim()||'—';newM.s=(me&&me.s)||'كشافة';$('#cr-qr').innerHTML=qrSVG(newM);$('#prof-qr').innerHTML=qrSVG(me)}
 $('#gen-pass').addEventListener('click',()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=c[Math.floor(Math.random()*c.length)];$('#cr-pass').value=p;toast('كلمة سر جديدة')});
 $('#new-card').addEventListener('click',()=>{newM.i=rid();drawQRs();toast('كارت جديد')});
