@@ -35,6 +35,7 @@ class _DashPageState extends State<DashPage> {
   int tab = 0;
   List<Map<String, dynamic>> members = [];
   bool loadingMembers = false;
+  String stageFilter = 'all', query = '';
 
   @override
   void initState() {
@@ -330,6 +331,32 @@ class _DashPageState extends State<DashPage> {
     }
   }
 
+  /// Rotates one member's card: new password + token, old QR stops working (super/owner only, like the site)
+  Future<bool> reissueOne(Map<String, dynamic> m) async {
+    final db = FirebaseFirestore.instance;
+    final tok = (m['tok'] ?? '') as String, uid = (m['uid'] ?? '') as String;
+    if (tok.isEmpty || uid.isEmpty) return false;
+    final q = await db.collection('qr').doc(tok).get();
+    final d = q.data();
+    if (d == null) return false;
+    final np = randDigits(12), nt = randToken();
+    final second = await Firebase.initializeApp(name: 'rot${DateTime.now().microsecondsSinceEpoch}', options: fbOptions);
+    try {
+      final a = FirebaseAuth.instanceFor(app: second);
+      final cred = await a.signInWithEmailAndPassword(email: '${d['e']}', password: '${d['p']}');
+      await cred.user!.updatePassword(np);
+      await a.signOut();
+    } finally { try { await second.delete(); } catch (_) {} }
+    Future<void> write() async {
+      await db.collection('qr').doc(nt).set({'e': d['e'], 'uid': d['uid'], 'p': np});
+      await db.collection('members').doc(uid).update({'tok': nt});
+    }
+    try { await write(); } catch (_) { await write(); }
+    try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
+    m['tok'] = nt;
+    return true;
+  }
+
   Future<void> showCard(Map<String, dynamic> m) async {
     final tok = (m['tok'] ?? '') as String;
     final link = tok.isEmpty ? '' : siteLink(tok);
@@ -349,6 +376,13 @@ class _DashPageState extends State<DashPage> {
         ]),
       ),
       actions: [
+        if (isSup && tok.isNotEmpty) TextButton(onPressed: () async {
+          Navigator.pop(c);
+          final ok = await confirm('كارت ${m['n']} (القديم هيبطل)', 'تعيد إصدار');
+          if (!ok) return;
+          try { toast(await reissueOne(m) ? 'اتعمل كارت جديد ✓' : 'مفيش كارت للعضو ده', false); } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
+          if (mounted) { setState(() {}); showCard(m); }
+        }, child: const Text('إعادة إصدار')),
         if (link.isNotEmpty) TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: link)); toast('اتنسخ ✓'); }, child: const Text('انسخ اللينك')),
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام')),
       ],
@@ -364,10 +398,10 @@ class _DashPageState extends State<DashPage> {
     }).catchError((_) => FirebaseFirestore.instance.collection('deletions').doc());
   }
 
-  Future<bool> confirm(String what) async {
+  Future<bool> confirm(String what, [String verb = 'تمسح']) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
       backgroundColor: const Color(0xFFFFFDF8),
-      title: Text('تمسح $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+      title: Text('$verb $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ', style: TextStyle(fontSize: 15))),
         TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('امسح', style: TextStyle(fontSize: 15, color: Color(0xFFB3261E), fontWeight: FontWeight.w800))),
@@ -500,9 +534,46 @@ class _DashPageState extends State<DashPage> {
 
   Widget membersList() {
     if (loadingMembers) return const Center(child: CircularProgressIndicator(color: navy));
-    if (members.isEmpty) return const Empty('مفيش أعضاء');
+    final d = widget.data;
+    final shown = members.where((m) {
+      if (stageFilter != 'all' && m['s'] != stageFilter) return false;
+      final q = query.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return '${m['n'] ?? ''} ${m['code'] ?? ''}'.toLowerCase().contains(q);
+    }).toList();
+    Widget stat(String label, int n) => Expanded(child: Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: cardDeco(),
+      child: Column(children: [
+        Text('$n', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
+        Text(label, style: const TextStyle(fontSize: 13, color: muted)),
+      ]),
+    ));
     return ListView(children: [
-      for (final m in members)
+      Row(children: [stat('عضو', members.length), stat('خبر', d.posts.length), stat('ملف', d.library.length)]),
+      const SizedBox(height: 10),
+      TextField(
+        onChanged: (v) => setState(() => query = v),
+        decoration: const InputDecoration(hintText: 'دوّر بالاسم أو الكود', prefixIcon: Icon(Icons.search), filled: true, fillColor: Color(0xD9FFFFFF), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide.none)),
+      ),
+      if (isSup) ...[
+        const SizedBox(height: 8),
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          for (final k in ['all', ...d.stages.map((e) => '${e['k']}')])
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ChoiceChip(
+                label: Text(k == 'all' ? 'كل المراحل' : d.stageLabel(k), style: TextStyle(fontWeight: FontWeight.w700, color: stageFilter == k ? Colors.white : navy)),
+                selected: stageFilter == k, selectedColor: navy, backgroundColor: const Color(0xCCFFFFFF),
+                onSelected: (_) => setState(() => stageFilter = k),
+              ),
+            ),
+        ])),
+      ],
+      const SizedBox(height: 10),
+      if (shown.isEmpty) const Padding(padding: EdgeInsets.only(top: 30), child: Empty('مفيش أعضاء')),
+      for (final m in shown)
         GestureDetector(
           onTap: () => showCard(m),
           child: Container(
