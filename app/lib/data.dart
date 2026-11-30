@@ -9,8 +9,8 @@ const defaultStages = [
 ];
 
 class Media {
-  final String k, src;
-  Media(this.k, this.src);
+  final String k, src, pid, provider;
+  Media(this.k, this.src, [this.pid = '', this.provider = '']);
 }
 
 class Post {
@@ -28,14 +28,14 @@ class Post {
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         adm: (d['adm'] == true || d['adm'] == 1) ? 1 : 0,
-        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
+        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String, (m['pid'] ?? '') as String, (m['provider'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
       );
 }
 
 class LibItem {
-  final String id, title, kind, stage, url, poster, size, dur;
+  final String id, title, kind, stage, url, poster, size, dur, pid, provider;
   final int pin, ts, pages;
-  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pin = 0, this.ts = 0, this.pages = 0});
+  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0});
   factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
         id: id,
         title: (d['t'] ?? '') as String,
@@ -45,6 +45,8 @@ class LibItem {
         poster: (d['poster'] ?? '') as String,
         size: (d['sz'] ?? '') as String,
         dur: (d['dur'] ?? '') as String,
+        pid: (d['pid'] ?? '') as String,
+        provider: (d['provider'] ?? '') as String,
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pages: (d['pg'] ?? 0) is int ? (d['pg'] ?? 0) as int : 0,

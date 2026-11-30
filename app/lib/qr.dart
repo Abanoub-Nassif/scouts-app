@@ -102,7 +102,7 @@ class _QrScanPageState extends State<QrScanPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                 child: Column(children: [
-                  Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: err ? const Color(0xFFB3261E) : muted)),
+                  Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: err ? const Color(0xFFB3261E) : muted)),
                   const SizedBox(height: 14),
                   TextButton(onPressed: () => Navigator.pop(c), child: const Text('دخول بالاسم', style: TextStyle(color: navy, fontWeight: FontWeight.w700))),
                 ]),

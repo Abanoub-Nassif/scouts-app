@@ -7,7 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 import 'data.dart';
 import 'screens.dart';
-import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey;
+import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast;
 
 
 String randDigits(int n) {
@@ -50,17 +50,18 @@ class _DashPageState extends State<DashPage> {
   Future<void> loadMembers() async {
     setState(() => loadingMembers = true);
     try {
-      final sn = await FirebaseFirestore.instance.collection('members').get();
+      final col = FirebaseFirestore.instance.collection('members');
+      final sn = await (isSup ? col.get() : col.where('s', isEqualTo: widget.data.stageKey).get());
       members = sn.docs.map((d) => {'uid': d.id, ...d.data()}).toList();
     } catch (_) {}
     if (mounted) setState(() => loadingMembers = false);
   }
 
-  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+  void toast(String m, [bool err = false]) => appToast(context, m, err);
 
   Future<void> newPost() async {
     final t = TextEditingController(), b = TextEditingController();
-    String aud = 'all';
+    String aud = isSup ? 'all' : ownStage;
     bool pin = false;
     final ok = await showDialog<bool>(
       context: context,
@@ -77,8 +78,8 @@ class _DashPageState extends State<DashPage> {
                 value: aud,
                 decoration: const InputDecoration(labelText: 'لمين'),
                 items: [
-                  const DropdownMenuItem(value: 'all', child: Text('الكل')),
-                  DropdownMenuItem(value: widget.data.stageKey, child: Text('مرحلة ${widget.data.stageLabel(widget.data.stageKey)}')),
+                  if (isSup) const DropdownMenuItem(value: 'all', child: Text('الكل')),
+                  DropdownMenuItem(value: ownStage, child: Text('مرحلة ${widget.data.stageLabel(ownStage)}')),
                   const DropdownMenuItem(value: 'admins', child: Text('الأدمنز فقط')),
                 ],
                 onChanged: (v) => set(() => aud = v ?? 'all'),
@@ -94,7 +95,8 @@ class _DashPageState extends State<DashPage> {
       ),
     );
     if (ok != true) return;
-    if (t.text.trim().isEmpty) { toast('اكتب عنوان'); return; }
+    if (t.text.trim().isEmpty) { toast('اكتب عنوان', true); return; }
+    if (!isSup && aud == 'all') aud = ownStage;
     try {
       await FirebaseFirestore.instance.collection('posts').add({
         'kind': 'news', 's': aud, 'adm': aud == 'admins' ? 1 : 0,
@@ -103,13 +105,13 @@ class _DashPageState extends State<DashPage> {
       });
       toast('اتنشر ✓');
     } catch (_) {
-      toast('مش قادر أنشر');
+      toast('مش قادر أنشر', true);
     }
   }
 
   Future<void> newLib() async {
     final t = TextEditingController(), u = TextEditingController(), sz = TextEditingController(), dur = TextEditingController();
-    String kind = 'pdf', aud = 'all';
+    String kind = 'pdf', aud = isSup ? 'all' : ownStage;
     bool pin = false;
     final ok = await showDialog<bool>(
       context: context,
@@ -138,10 +140,10 @@ class _DashPageState extends State<DashPage> {
                 value: aud,
                 decoration: const InputDecoration(labelText: 'لمين'),
                 items: [
-                  const DropdownMenuItem(value: 'all', child: Text('الكل')),
-                  DropdownMenuItem(value: widget.data.stageKey, child: Text('مرحلة ${widget.data.stageLabel(widget.data.stageKey)}')),
+                  if (isSup) const DropdownMenuItem(value: 'all', child: Text('الكل')),
+                  DropdownMenuItem(value: ownStage, child: Text('مرحلة ${widget.data.stageLabel(ownStage)}')),
                 ],
-                onChanged: (v) => set(() => aud = v ?? 'all'),
+                onChanged: (v) => set(() => aud = v ?? ownStage),
               ),
               SwitchListTile(value: pin, onChanged: (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
             ]),
@@ -154,7 +156,7 @@ class _DashPageState extends State<DashPage> {
       ),
     );
     if (ok != true) return;
-    if (t.text.trim().isEmpty) { toast('اكتب اسم الملف'); return; }
+    if (t.text.trim().isEmpty) { toast('اكتب اسم الملف', true); return; }
     try {
       await FirebaseFirestore.instance.collection('library').add({
         'kind': kind, 's': aud, 't': t.text.trim(), 'url': u.text.trim(),
@@ -163,7 +165,7 @@ class _DashPageState extends State<DashPage> {
       });
       toast('اتحفظ ✓');
     } catch (_) {
-      toast('مش قادر أحفظ');
+      toast('مش قادر أحفظ', true);
     }
   }
 
@@ -179,6 +181,9 @@ class _DashPageState extends State<DashPage> {
   }
 
   bool get isSup => ['super', 'owner'].contains(widget.data.me['r']);
+  String get ownStage => widget.data.stageKey == 'all' ? 'k' : widget.data.stageKey;
+  /* the rules: a stage admin may only touch their own stage, never admins-only posts */
+  bool canTouch(String stage, {bool admins = false}) => isSup || (!admins && stage == widget.data.stageKey);
 
   Future<void> newMember() async {
     final n = TextEditingController(), dad = TextEditingController(), dadPh = TextEditingController();
@@ -205,7 +210,7 @@ class _DashPageState extends State<DashPage> {
                 value: st,
                 decoration: const InputDecoration(labelText: 'المرحلة'),
                 items: [
-                  for (final s in widget.data.stages)
+                  for (final s in widget.data.stages.where((s) => isSup || s['k'] == widget.data.stageKey))
                     DropdownMenuItem(value: s['k'] as String, child: Text(widget.data.stageLabel(s['k'] as String))),
                 ],
                 onChanged: (v) => set(() => st = v ?? st),
@@ -229,13 +234,13 @@ class _DashPageState extends State<DashPage> {
       ),
     );
     if (ok != true) return;
-    if (n.text.trim().isEmpty) { toast('اكتب اسم العضو'); return; }
-    if (dadPh.text.trim().isEmpty && momPh.text.trim().isEmpty) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); return; }
-    if (!isSup && st != widget.data.stageKey) { toast('تقدر تضيف في مرحلتك بس'); return; }
+    if (n.text.trim().isEmpty) { toast('اكتب اسم العضو', true); return; }
+    if (dadPh.text.trim().isEmpty && momPh.text.trim().isEmpty) { toast('لازم رقم واحد على الأقل من أولياء الأمور', true); return; }
+    if (!isSup && st != widget.data.stageKey) { toast('تقدر تضيف في مرحلتك بس', true); return; }
     try {
       final key = n.text.trim().replaceAll(RegExp(r'\s+'), ' ');
       final dup = await FirebaseFirestore.instance.collection('logins').doc(loginKey(key)).get();
-      if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب'); return; }
+      if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', true); return; }
       final pass = randDigits(8);
       final email = 'm${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1000)}@scouts.local';
       final second = await Firebase.initializeApp(name: 'creator${DateTime.now().millisecondsSinceEpoch}', options: fbOptions);
@@ -249,27 +254,38 @@ class _DashPageState extends State<DashPage> {
       }
       final code = await nextCode();
       final tok = randToken();
-      await FirebaseFirestore.instance.collection('members').doc(uid).set({
-        'n': key, 'key': key, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': '',
-        'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(),
-        'addr': addr.text.trim(), 'notes': '', 'e': email, 'code': code,
-        'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
-        'r': 'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
-        'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '', 'tok': tok,
-      });
-      await FirebaseFirestore.instance.collection('logins').doc(loginKey(key)).set({'e': email, 'uid': uid});
-      await FirebaseFirestore.instance.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
+      final db = FirebaseFirestore.instance;
+      final lk = loginKey(key);
+      try {
+        await db.collection('members').doc(uid).set({
+          'n': key, 'key': key, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': '',
+          'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(),
+          'addr': addr.text.trim(), 'notes': '', 'e': email, 'code': code,
+          'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
+          'r': 'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
+          'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '', 'tok': tok,
+        });
+        await db.collection('logins').doc(lk).set({'e': email, 'uid': uid});
+        await db.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
+      } catch (e) {
+        /* half-made member: undo what landed so nothing is left dangling */
+        try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
+        try { await db.collection('logins').doc(lk).delete(); } catch (_) {}
+        try { await db.collection('members').doc(uid).delete(); } catch (_) {}
+        try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false}); } catch (_) {}
+        rethrow;
+      }
       await loadMembers();
       if (mounted) {
         await showDialog(context: context, builder: (c) => AlertDialog(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('العضو اتضاف ✓', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('الاسم: $key', style: const TextStyle(fontSize: 13, color: ink)),
+            Text('الاسم: $key', style: const TextStyle(fontSize: 14, color: ink)),
             const SizedBox(height: 6),
             Text('كلمة السر: $pass', style: const TextStyle(fontSize: 15, color: navy, fontWeight: FontWeight.w800, letterSpacing: 1)),
             const SizedBox(height: 6),
-            Text('الكود: $code', style: const TextStyle(fontSize: 12, color: muted)),
+            Text('الكود: $code', style: const TextStyle(fontSize: 14, color: muted)),
           ]),
           actions: [
             TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: pass)); toast('اتنسخت ✓'); }, child: const Text('انسخ كلمة السر')),
@@ -278,7 +294,7 @@ class _DashPageState extends State<DashPage> {
         ));
       }
     } catch (e) {
-      toast('مش قادر أضيف العضو');
+      toast('مش قادر أضيف العضو', true);
     }
   }
 
@@ -292,11 +308,11 @@ class _DashPageState extends State<DashPage> {
         width: 240,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (link.isEmpty)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: muted)))
+            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: muted)))
           else ...[
             Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: link, size: 200, backgroundColor: Colors.white)),
             const SizedBox(height: 10),
-            Text((m['code'] ?? '') as String, style: const TextStyle(fontSize: 12, color: muted, letterSpacing: 1)),
+            Text((m['code'] ?? '') as String, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
           ],
         ]),
       ),
@@ -307,13 +323,61 @@ class _DashPageState extends State<DashPage> {
     ));
   }
 
-  Future<void> remove(String col, String id) async {
+  void queueDelete(String provider, String pid, String url) {
+    if (pid.isEmpty) return;
+    FirebaseFirestore.instance.collection('deletions').add({
+      'provider': provider.isEmpty ? 'cloudinary' : provider, 'pid': pid, 'url': url,
+      'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'stage': widget.data.stageKey,
+      'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false,
+    }).catchError((_) => FirebaseFirestore.instance.collection('deletions').doc());
+  }
+
+  Future<bool> confirm(String what) async {
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      backgroundColor: const Color(0xFFFFFDF8),
+      title: Text('تمسح $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ', style: TextStyle(fontSize: 15))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('امسح', style: TextStyle(fontSize: 15, color: Color(0xFFB3261E), fontWeight: FontWeight.w800))),
+      ],
+    ));
+    return ok == true;
+  }
+
+  Future<void> removePost(Post p) async {
+    if (!await confirm('الخبر ده')) return;
     try {
-      await FirebaseFirestore.instance.collection(col).doc(id).delete();
-      toast('اتمسح');
-    } catch (_) {
-      toast('مش قادر أمسح');
-    }
+      await FirebaseFirestore.instance.collection('posts').doc(p.id).delete();
+      for (final m in p.media) { queueDelete(m.provider, m.pid, m.src); }
+      toast('اتمسح ✓');
+    } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
+  }
+
+  Future<void> removeLib(LibItem l) async {
+    if (!await confirm('الملف ده')) return;
+    try {
+      await FirebaseFirestore.instance.collection('library').doc(l.id).delete();
+      queueDelete(l.provider, l.pid, l.url);
+      toast('اتمسح ✓');
+    } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
+  }
+
+  Future<void> removeMember(Map<String, dynamic> m) async {
+    if (!isSup) { toast('المالك بس اللي يقدر يمسح عضو', true); return; }
+    if (!await confirm('العضو ده')) return;
+    final uid = (m['uid'] ?? '') as String;
+    if (uid.isEmpty) return;
+    final db = FirebaseFirestore.instance;
+    try {
+      var tok = (m['tok'] ?? '') as String;
+      await db.collection('members').doc(uid).delete();
+      final n = ((m['n'] ?? '') as String).replaceAll(RegExp(r'\s+'), ' ');
+      if (n.isNotEmpty) { try { await db.collection('logins').doc(loginKey(n)).delete(); } catch (_) {} }
+      if (tok.isNotEmpty) { try { await db.collection('qr').doc(tok).delete(); } catch (_) {} }
+      try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false}); } catch (_) {}
+      await loadMembers();
+      toast('اتمسح ✓');
+    } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
   @override
@@ -341,7 +405,7 @@ class _DashPageState extends State<DashPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(color: tab == e[1] ? navy : const Color(0xCCFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x1A2D2563))),
-                        child: Text(e[0] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: tab == e[1] ? Colors.white : navy)),
+                        child: Text(e[0] as String, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: tab == e[1] ? Colors.white : navy)),
                       ),
                     ),
                   ),
@@ -373,11 +437,11 @@ class _DashPageState extends State<DashPage> {
             decoration: cardDeco(),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.title.isEmpty ? '(بدون عنوان)' : p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navy)),
+                Text(p.title.isEmpty ? '(بدون عنوان)' : p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
                 const SizedBox(height: 4),
-                Text('${p.adm == 1 ? 'الأدمنز' : d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 11, color: muted)),
+                Text('${p.adm == 1 ? 'الأدمنز' : d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 13, color: muted)),
               ])),
-              IconButton(onPressed: () => remove('posts', p.id), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
+              if (canTouch(p.stage, admins: p.adm == 1)) IconButton(onPressed: () => removePost(p), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
             ]),
           ),
       ]);
@@ -392,11 +456,11 @@ class _DashPageState extends State<DashPage> {
           decoration: cardDeco(),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navy)),
+              Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
               const SizedBox(height: 4),
-              Text('${l.kind.toUpperCase()} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 11, color: muted)),
+              Text('${l.kind.toUpperCase()} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 13, color: muted)),
             ])),
-            IconButton(onPressed: () => remove('library', l.id), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
+            if (canTouch(l.stage)) IconButton(onPressed: () => removeLib(l), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
           ]),
         ),
     ]);
@@ -414,11 +478,11 @@ class _DashPageState extends State<DashPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: cardDeco(),
           child: Row(children: [
-            CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+            CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800))),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ink)),
-              Text('${widget.data.stageLabel((m['s'] ?? '') as String)} · ${m['r'] ?? 'member'} · ${m['code'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: muted)),
+              Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
+              Text('${widget.data.stageLabel((m['s'] ?? '') as String)} · ${m['r'] ?? 'member'} · ${m['code'] ?? ''}', style: const TextStyle(fontSize: 13, color: muted)),
             ])),
           ]),
         )),

@@ -16,29 +16,41 @@ class _NetNoticeState extends State<NetNotice> {
   bool offline = false;
   bool shown = false;
   bool dismissed = false;
-  double drag = 0;
+  bool? known;            /* null until the first reading */
+  bool probing = false;
+  Offset drag = Offset.zero;
   Timer? hideT, pingT;
   StreamSubscription? sub;
-  bool started = false;
 
   @override
   void initState() {
     super.initState();
-    Connectivity().checkConnectivity().then(_update);
-    sub = Connectivity().onConnectivityChanged.listen(_update);
-    /* the platform flags are unreliable on web and on a phone that is "connected"
-       to a dead wifi, so also probe a tiny file every few seconds */
-    pingT = Timer.periodic(const Duration(seconds: 6), (_) async {
-      final ok = await _reachable();
-      _set(!ok);
+    sub = Connectivity().onConnectivityChanged.listen((r) {
+      if (_isOffline(r)) { _apply(true); } else { _probe(); }
     });
+    _probe();
+    _schedule();
+  }
+
+  /* poll ~60s while online, ~8s while offline; one timer, always cancelled in dispose */
+  void _schedule() {
+    pingT?.cancel();
+    pingT = Timer(Duration(seconds: offline ? 8 : 60), () async { await _probe(); _schedule(); });
+  }
+
+  Future<void> _probe() async {
+    if (probing) return;
+    probing = true;
+    final ok = await _reachable();
+    probing = false;
+    _apply(!ok);
   }
 
   Future<bool> _reachable() async {
     try {
       final r = await http
           .head(Uri.parse('https://abanoub-nassif.github.io/scouts-app/manifest.webmanifest?p=${DateTime.now().millisecondsSinceEpoch}'))
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 9));
       return r.statusCode < 500;
     } catch (_) {
       return false;
@@ -47,29 +59,33 @@ class _NetNoticeState extends State<NetNotice> {
 
   bool _isOffline(List<ConnectivityResult> r) => r.isEmpty || r.every((x) => x == ConnectivityResult.none);
 
-  void _update(List<ConnectivityResult> r) => _set(_isOffline(r));
-
-  void _set(bool off) {
-    if (!started) { started = true; offline = off; return; }   /* first reading is not a change */
-    if (off == offline) return;
+  void _apply(bool off) {
+    if (!mounted) return;
+    final first = known == null;
+    if (!first && off == offline) return;
+    known = off;
+    final changed = off != offline;
     offline = off;
     hideT?.cancel();
+    if (first && !off) return;              /* opened online: say nothing, no false "back online" */
     if (off) {
       if (dismissed) return;
-      setState(() { shown = true; drag = 0; });
-    } else {
+      setState(() { shown = true; drag = Offset.zero; });
+      hideT = Timer(const Duration(milliseconds: 1800), () { if (mounted) setState(() => shown = false); });
+    } else if (changed) {
       dismissed = false;
-      setState(() { shown = true; drag = 0; });
-      hideT = Timer(const Duration(milliseconds: 2600), () { if (mounted) setState(() => shown = false); });
+      setState(() { shown = true; drag = Offset.zero; });
+      hideT = Timer(const Duration(milliseconds: 2200), () { if (mounted) setState(() => shown = false); });
     }
+    _schedule();
   }
 
   @override
-  void dispose() { hideT?.cancel(); sub?.cancel(); super.dispose(); }
+  void dispose() { hideT?.cancel(); pingT?.cancel(); sub?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext c) {
-    final opacity = shown ? (1 - (drag / -70).clamp(0.0, 1.0)).toDouble() : 0.0;
+    final opacity = shown ? (1 - (drag.distance / 90).clamp(0.0, 1.0)).toDouble() : 0.0;
     return Stack(children: [
       widget.child,
       Positioned(
@@ -81,15 +97,15 @@ class _NetNoticeState extends State<NetNotice> {
             child: AnimatedSlide(
               duration: const Duration(milliseconds: 420),
               curve: Curves.easeOutCubic,
-              offset: Offset(0, shown ? drag / 120 : -1.4),
+              offset: shown ? Offset(drag.dx / 300, drag.dy / 60) : const Offset(0, -1.4),
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 260),
                 opacity: opacity,
                 child: GestureDetector(
-                  onVerticalDragUpdate: (d) { if (d.delta.dy < 0) setState(() => drag = (drag + d.delta.dy).clamp(-120, 0)); },
-                  onVerticalDragEnd: (_) {
-                    if (drag < -36) { setState(() { shown = false; drag = 0; dismissed = true; }); }
-                    else { setState(() => drag = 0); }
+                  onPanUpdate: (d) => setState(() => drag += d.delta),
+                  onPanEnd: (_) {
+                    if (drag.distance > 40) { hideT?.cancel(); setState(() { shown = false; drag = Offset.zero; dismissed = offline; }); }
+                    else { setState(() => drag = Offset.zero); }
                   },
                   child: Container(
                     margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
@@ -105,8 +121,8 @@ class _NetNoticeState extends State<NetNotice> {
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          offline ? 'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك' : 'انت أونلاين تاني',
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700, height: 1.5),
+                          offline ? 'انت أوفلاين، التطبيق شغال من آخر نسخة' : 'انت أونلاين تاني',
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, height: 1.5),
                         ),
                       ),
                     ]),

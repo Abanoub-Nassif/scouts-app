@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'photo.dart';
 import 'dash.dart';
 import 'data.dart';
-import 'main.dart' show navy, ink, muted;
+import 'main.dart' show navy, ink, muted, appToast;
 
 BoxDecoration cardDeco() => BoxDecoration(
       color: const Color(0xC7FFFFFF),
@@ -21,7 +21,7 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext c) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: adm ? const Color(0x1AC9A24A) : const Color(0x142D2563), borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: adm ? const Color(0xFF8A6B1F) : navy)),
+        child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: adm ? const Color(0xFF8A6B1F) : navy)),
       );
 }
 
@@ -41,10 +41,10 @@ class NewsCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.by.isEmpty ? 'قادة المجموعة' : p.by, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: navy)),
+              Text(p.by.isEmpty ? 'قادة المجموعة' : p.by, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy)),
               const SizedBox(height: 3),
               Row(children: [
-                Text(ago(p.ts), style: const TextStyle(fontSize: 11, color: muted)),
+                Text(ago(p.ts), style: const TextStyle(fontSize: 13, color: muted)),
                 const SizedBox(width: 8),
                 Tag(p.adm == 1 ? 'أخبار الأدمنز' : stageName, adm: p.adm == 1),
               ]),
@@ -57,7 +57,7 @@ class NewsCard extends StatelessWidget {
         ],
         if (p.body.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(p.body, style: const TextStyle(fontSize: 13, color: ink, height: 1.7)),
+          Text(p.body, style: const TextStyle(fontSize: 14, color: ink, height: 1.7)),
         ],
         for (final m in p.media) ...[
           const SizedBox(height: 12),
@@ -96,9 +96,9 @@ class LibTile extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: navy, height: 1.4)),
+            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy, height: 1.4)),
             const SizedBox(height: 4),
-            Text('${isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت'} · ${l.size}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: muted)),
+            Text('${isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت'} · ${l.size}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
           ]),
         ),
       ]),
@@ -128,7 +128,7 @@ class Empty extends StatelessWidget {
   Widget build(BuildContext c) => Container(
         padding: const EdgeInsets.symmetric(vertical: 22),
         alignment: Alignment.center,
-        child: Text(text, style: const TextStyle(fontSize: 12.5, color: muted)),
+        child: Text(text, style: const TextStyle(fontSize: 14, color: muted)),
       );
 }
 
@@ -195,7 +195,7 @@ class _LibraryTabState extends State<LibraryTab> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0x1A2D2563)),
                 ),
-                child: Text(ch[1], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : navy)),
+                child: Text(ch[1], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : navy)),
               ),
             ),
         ]),
@@ -213,8 +213,8 @@ class _LibraryTabState extends State<LibraryTab> {
                 Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.play_arrow_rounded, color: navy)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy)),
-                  Text('صوت · ${l.dur}', style: const TextStyle(fontSize: 10.5, color: muted)),
+                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
+                  Text('صوت · ${l.dur}', style: const TextStyle(fontSize: 13, color: muted)),
                 ])),
               ]),
             )),
@@ -234,7 +234,7 @@ class ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<ProfileTab> {
   bool busy = false;
 
-  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+  void toast(String m, [bool err = false]) => appToast(context, m, err);
 
   Future<void> changePhoto() async {
     if (busy) return;
@@ -244,17 +244,17 @@ class _ProfileTabState extends State<ProfileTab> {
       setState(() => busy = true);
       final up = await uploadImage(f);
       final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null) { toast('مش قادر أحفظ الصورة'); return; }
+      if (uid == null) { toast('مش قادر أحفظ الصورة', true); return; }
       try {
         await FirebaseFirestore.instance.collection('members').doc(uid).update({'photo': up['url']});
         widget.d.updateMe('photo', up['url']!);
         toast('اتحفظت صورتك ✓');
       } on FirebaseException catch (e) {
         // rules decide whether a member may save their own photo
-        toast(e.code == 'permission-denied' ? 'الأدمن لازم يسمح بتغيير الصورة' : 'مش قادر أحفظ الصورة');
+        toast(e.code == 'permission-denied' ? 'الأدمن لازم يسمح بتغيير الصورة' : 'مش قادر أحفظ الصورة', true);
       }
     } catch (_) {
-      toast('مش قادر أرفع الصورة');
+      toast('مش قادر أرفع الصورة', true);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -307,7 +307,7 @@ class _ProfileTabState extends State<ProfileTab> {
           if (code.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(code, style: const TextStyle(fontSize: 12.5, color: muted, letterSpacing: 1)),
+              Text(code, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
               const SizedBox(width: 6),
               GestureDetector(onTap: () => copy(code), child: const Icon(Icons.copy_rounded, size: 14, color: muted)),
             ]),

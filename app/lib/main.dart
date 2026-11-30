@@ -11,7 +11,7 @@ import 'qr.dart';
 import 'netnote.dart';
 import 'screens.dart';
 
-const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF7B8194), gold = Color(0xFFC9A24A);
+const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF5B6274), gold = Color(0xFFC9A24A);
 const fbOptions = FirebaseOptions(
   apiKey: 'AIzaSyDNSEom4RpU_pvW_Xw4E9qktCdtPG4PDIo',
   appId: '1:754860431875:web:db16620e0d143d38c20c36',
@@ -51,6 +51,24 @@ class ScoutsApp extends StatelessWidget {
         builder: (context, child) => NetNotice(child: child ?? const SizedBox.shrink()),
         home: const Gate(),
       );
+}
+
+void appToast(BuildContext context, String m, [bool err = false]) {
+  final msg = ScaffoldMessenger.of(context);
+  msg.hideCurrentSnackBar();
+  msg.showSnackBar(SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: err ? const Color(0xFFB3261E) : const Color(0xFF1F7A45),
+    elevation: 6,
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    duration: Duration(milliseconds: err ? 4000 : 3200),
+    content: Row(children: [
+      Icon(err ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded, color: Colors.white, size: 22),
+      const SizedBox(width: 10),
+      Expanded(child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.4))),
+    ]),
+  ));
 }
 
 BoxDecoration bgDeco() => const BoxDecoration(
@@ -134,7 +152,7 @@ class Splash extends StatelessWidget {
             const SizedBox(height: 18),
             const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
             const SizedBox(height: 4),
-            const Text('شبرا الخيمة', style: TextStyle(fontSize: 13, color: muted)),
+            const Text('شبرا الخيمة', style: TextStyle(fontSize: 14, color: muted)),
             const SizedBox(height: 22),
             const SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3, color: navy2, backgroundColor: Color(0x1A2D2563))),
           ]),
@@ -150,7 +168,7 @@ class Brand extends StatelessWidget {
         const SizedBox(width: 12),
         const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
-          Text('شبرا الخيمة', style: TextStyle(fontSize: 11.5, color: muted)),
+          Text('شبرا الخيمة', style: TextStyle(fontSize: 13, color: muted)),
         ]),
       ]);
 }
@@ -166,8 +184,8 @@ class PriBtn extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: sec ? null : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [navy2, navy]),
-            color: sec ? const Color(0xD9FFFFFF) : null,
-            border: sec ? Border.all(color: const Color(0x1A2D2563), width: 1.5) : null,
+            color: sec ? const Color(0xFFEDEAF7) : null,
+            border: sec ? Border.all(color: const Color(0x592D2563), width: 1.5) : null,
             boxShadow: sec ? null : const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 24, offset: Offset(0, 12))],
           ),
           child: busy
@@ -194,7 +212,7 @@ class LoginHome extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x33C9A24A))),
-                    child: Text(notice, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: ink)),
+                    child: Text(notice, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: ink)),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -220,7 +238,7 @@ class NameLogin extends StatefulWidget {
 class _NameLoginState extends State<NameLogin> {
   final name = TextEditingController(), pass = TextEditingController();
   bool show = false, busy = false;
-  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void toast(String m, [bool err = false]) => appToast(context, m, err);
   String err(String code) {
     switch (code) {
       case 'wrong-password': case 'invalid-credential': case 'invalid-login-credentials': return 'كلمة السر غلط';
@@ -233,24 +251,24 @@ class _NameLoginState extends State<NameLogin> {
 
   Future<void> go() async {
     final n = name.text.trim(), p = pass.text.trim();
-    if (n.isEmpty || p.isEmpty) { toast('اكتب الاسم وكلمة السر'); return; }
+    if (n.isEmpty || p.isEmpty) { toast('اكتب الاسم وكلمة السر', true); return; }
     setState(() => busy = true);
     try {
       final l = await FirebaseFirestore.instance.collection('logins').doc(loginKey(n)).get();
-      if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن'); return; }
+      if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن', true); return; }
       await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'], password: p);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on FirebaseAuthException catch (e) {
-      toast(err(e.code));
+      toast(err(e.code), true);
     } catch (_) {
-      toast('مش قادر أدخلك، جرب تاني');
+      toast('مش قادر أدخلك، جرب تاني', true);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   Widget field(String label, TextEditingController ctl, {bool pw = false}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: navy)),
+        Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: navy)),
         const SizedBox(height: 6),
         Container(
           height: 54, padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -341,7 +359,7 @@ class _ShellState extends State<Shell> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('أهلاً', style: TextStyle(fontSize: 12, color: muted)),
+                  const Text('أهلاً', style: TextStyle(fontSize: 14, color: muted)),
                   Text(n, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
                 ]),
                 CircleAvatar(
@@ -385,7 +403,7 @@ class _ShellState extends State<Shell> {
               onTap: () => setState(() => i = k),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(tabs[k][1] as IconData, color: k == i ? navy : muted, size: 24),
-                Text(tabs[k][0] as String, style: TextStyle(fontSize: 10.5, fontWeight: k == i ? FontWeight.w800 : FontWeight.w500, color: k == i ? navy : muted)),
+                Text(tabs[k][0] as String, style: TextStyle(fontSize: 13, fontWeight: k == i ? FontWeight.w800 : FontWeight.w500, color: k == i ? navy : muted)),
               ]),
             )),
         ]),
