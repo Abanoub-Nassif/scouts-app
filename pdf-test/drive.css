@@ -1,26 +1,33 @@
-/* Drive-like skin for the stock pdf.js viewer. Style only: rendering and memory behaviour are untouched. */
+/* Scouts-app skin for the stock pdf.js viewer: same tokens as the site (cream gradient, navy #2d2563 / #4a3d99,
+   Noto Kufi Arabic, 18px rounded cards, navy gradient buttons). Style only: rendering and memory behaviour are untouched. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap');
+:root{--navy:#2d2563;--navy2:#4a3d99;--ink:#1c2a44;--muted:#5b6274;--line:rgba(45,37,99,.1)}
 #sidebarToggle,#sidebarContainer,#viewFind,#editorModeButtons,#secondaryToolbarToggle,#presentationMode,
 #openFile,#viewBookmark,#download,#print,#documentProperties,#scaleSelectContainer,#scaleSelect,
-#toolbarSidebar,.verticalToolbarSeparator,.toolbarButtonSpacer{display:none!important}
+#toolbarSidebar,.verticalToolbarSeparator,.toolbarButtonSpacer,#toolbarViewerRight{display:none!important}
 #outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}
-html,body{background:#eceff1!important}
-#viewerContainer{background:#eceff1!important;top:56px!important}
-#viewer .page{border:0!important;border-image:none!important;margin:10px auto!important;box-shadow:0 1px 3px rgba(60,64,67,.35)!important}
-#toolbarContainer{height:56px!important;min-height:0!important;background:#fff!important;border:0!important;box-shadow:0 1px 3px rgba(60,64,67,.3)!important;padding:0 6px!important}
-#toolbarViewer{height:56px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:space-between!important;border:0!important;gap:4px!important}
-#toolbarViewerLeft,#toolbarViewerRight,#toolbarViewerMiddle{display:flex!important;align-items:center!important;gap:4px!important}
+html,body,button,input{font-family:'Noto Kufi Arabic',system-ui,sans-serif!important}
+html,body{background:linear-gradient(180deg,#fffaf0,#f7ead0 45%,#efd9ab) fixed!important;color:var(--ink)!important}
+#outerContainer{background:transparent!important}
+#viewerContainer{background:transparent!important;top:68px!important}
+#viewer .page{border:0!important;border-image:none!important;margin:10px auto!important;border-radius:6px!important;box-shadow:0 6px 22px rgba(45,37,99,.16)!important}
+#viewer .page canvas{border-radius:6px!important}
+#toolbarContainer{position:absolute!important;top:8px!important;left:10px!important;right:10px!important;width:auto!important;height:52px!important;min-height:0!important;background:rgba(255,255,255,.9)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 8px 20px rgba(45,37,99,.14)!important;padding:0 8px!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#toolbarContainer:before{display:none!important}
+#toolbarViewer{height:52px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:space-between!important;border:0!important;gap:8px!important;padding:0 4px!important}
+#toolbarViewerLeft,#toolbarViewerMiddle{display:flex!important;align-items:center!important;gap:8px!important}
 #toolbarViewerMiddle{position:static!important;transform:none!important;margin:0!important}
-.toolbarButton{width:44px!important;height:44px!important;min-width:44px!important;margin:0!important;border-radius:50%!important;background-color:transparent!important}
-.toolbarButton:active{background-color:#eceff1!important}
-.splitToolbarButton{display:flex!important;gap:4px!important;margin:0!important;box-shadow:none!important;border:0!important}
+.splitToolbarButton{display:flex!important;gap:8px!important;margin:0!important;box-shadow:none!important;border:0!important}
 .splitToolbarButtonSeparator{display:none!important}
-#pageNumber{box-sizing:border-box!important;width:52px!important;height:40px!important;min-height:0!important;line-height:normal!important;margin:0!important;padding:0 4px!important;font-size:16px!important;border-radius:8px!important;border:1px solid #cfd4d9!important;background:#fff!important;color:#202124!important;text-align:center!important;box-shadow:none!important}
-#numPages,.toolbarLabel{font-size:15px!important;color:#5f6368!important}
-#pageNumber{max-height:40px!important}
-#toolbarViewer{justify-content:space-around!important;padding:0 8px!important}
-#toolbarViewerRight{display:none!important}
-#toolbarViewerMiddle{gap:10px!important}
-#zoomIn,#zoomOut{width:48px!important;height:48px!important;background-color:#f1f3f4!important}
-.toolbarButton::before{inset-inline-start:calc(50% - 8px)!important;top:calc(50% - 8px)!important;left:auto!important;right:auto!important;margin:0!important;position:absolute!important}
-.toolbarButton{position:relative!important}
-
+#toolbarViewer .toolbarButton,#toolbarViewer .splitToolbarButton>.toolbarButton,#toolbarViewer .toolbarButton.hiddenLargeView{position:relative!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important;border:0!important;border-radius:50%!important;background:linear-gradient(140deg,var(--navy2),var(--navy))!important;box-shadow:0 6px 14px rgba(45,37,99,.24)!important}
+.toolbarButton:active,#fsBtn:active{transform:scale(.94)}
+.toolbarButton::before,#toolbarViewer .toolbarButton::before{filter:brightness(0) invert(1)!important;opacity:1!important;position:absolute!important;inset-inline-start:calc(50% - 8px)!important;top:calc(50% - 8px)!important;left:auto!important;right:auto!important;margin:0!important}
+.toolbarButton:disabled{opacity:.4!important}
+#pageNumber{box-sizing:border-box!important;width:54px!important;height:40px!important;min-height:0!important;line-height:normal!important;margin:0!important;padding:0 4px!important;font-size:15px!important;font-weight:700!important;border-radius:12px!important;border:1px solid var(--line)!important;background:#fff!important;color:var(--navy)!important;text-align:center!important;box-shadow:none!important}
+#numPages,.toolbarLabel{font-size:14px!important;font-weight:700!important;color:var(--navy)!important}
+#fsBtn{display:inline-flex!important;align-items:center;gap:6px;height:42px;padding:0 14px;border:0;border-radius:21px;background:linear-gradient(140deg,var(--navy2),var(--navy));color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 14px rgba(45,37,99,.24);cursor:pointer}
+#fsBtn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fsBtn,#numPages,.toolbarLabel,#pageNumber{white-space:nowrap!important}
+#fsBtn{padding:0 12px!important;font-size:13px!important;line-height:1!important}
+#toolbarViewer{gap:6px!important}.splitToolbarButton,#toolbarViewerLeft,#toolbarViewerMiddle{gap:6px!important}
+#toolbarViewerLeft{flex:1 1 auto;min-width:0}
