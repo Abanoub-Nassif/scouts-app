@@ -201,12 +201,12 @@ async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{co
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
 /* a refused PDF can stay in the browser's own cache as an error page: always ask for a fresh copy */
 function freshURL(l){const u=l.url;if(!u||l.k!=='pdf')return u;return u+(u.indexOf('?')>-1?'&':'?')+'_='+Date.now()}
-async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(freshURL(l),{cache:'no-store'});if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
+async function srcBlob(l){if(l.blob)return l.blob;if(l.url){let r;try{r=await fetch(freshURL(l),{cache:'no-store'})}catch(e){window.__netfail=true;throw e}if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
 /* the storage provider answers a blocked file with a JSON error page: check the
    first bytes so that page is never opened or rendered as the document */
 async function pdfOK(l){try{if(l.blob)return (await l.blob.slice(0,5).text())==='%PDF-';if(!l.url)return true;const r=await fetch(freshURL(l),{cache:'no-store'});if(!r.ok)return false;const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd)return (await (await r.blob()).slice(0,5).text())==='%PDF-';const c=await rd.read();try{rd.cancel()}catch(e){}const v=c&&c.value;return !!v&&v.length>=5&&String.fromCharCode(v[0],v[1],v[2],v[3],v[4])==='%PDF-'}catch(e){return false}}
 function extOf(l){if(l.blob&&l.blob.name)return l.blob.name.split('.').pop();if(l.url){const m=/\.([a-z0-9]{2,4})(?:\?|$)/i.exec(l.url);if(m)return m[1]}return SAMPLE[l.k]?SAMPLE[l.k].e:'bin'}
-dbKeys().then(k=>{DL=new Set(k);renderAll();if(VIEW)renderView();renderDash()}).catch(()=>{});
+dbKeys().then(k=>{DL=new Set(k);dlReady=true;renderAll();if(VIEW)renderView();renderDash()}).catch(()=>{dlReady=true;renderAll()});
 /* ===== item page ===== */
 let VIEW=null,viewUrl=null,viewTok=0;
 const VKIND={pdf:'ملف PDF',video:'فيديو',audio:'صوتية'};
@@ -218,15 +218,16 @@ async function mediaUrl(l){if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null
  if(b&&l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
  if(!b)b=await srcBlob(l);viewUrl=URL.createObjectURL(b);return viewUrl}
 async function renderView(){
- const l=VIEW;if(!l)return;const tok=++viewTok,dl=DL.has(l.id);
+ const l=VIEW;if(!l)return;const tok=++viewTok,dl=dlReady&&DL.has(l.id);
  $('#v-kind').textContent=VKIND[l.k];
  let media='';
  if(l.k==='video')media=`<div class="vmedia"><video id="v-el" controls playsinline preload="none" poster="${posterOf(l)}"></video></div>`;
  else if(l.k==='audio')media=`<div class="apl" id="apl"><button class="spd" id="ap-spd">1x</button><div class="ahead"><div class="acov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div><div><b>${l.t}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div></div><div class="wave" id="ap-wave">${Array.from({length:44},(_,i)=>`<i style="height:${14+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*46)}px"></i>`).join('')}<u id="ap-dot"></u></div><div class="tm"><span id="ap-cur">0:00</span><span id="ap-dur">${l.dur||'0:00'}</span></div><div class="ctl"><button class="sk" id="ap-b">-10</button><button class="big" id="ap-btn"></button><button class="sk" id="ap-f">+10</button></div><audio id="v-el" preload="metadata"></audio></div>`;
  else media=l.coverURL?`<div class="vmedia pdfv" style="background:#fff;padding:10px"><img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px"></div>`:`<div class="vmedia pdfv"><div class="pp"><b></b><u></u><u></u><u></u><u></u><u></u><u></u></div></div>`;
  const primary=l.k==='pdf'?`<button class="btn pri" id="v-play">${IOPEN}<span>افتح الآن</span></button>`:`<button class="btn pri" id="v-play">${IPLAY}<span>شغّل الآن</span></button>`;
- const down=dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`;
- const note=(l.k==='pdf'&&l.coverFail)?'الملف مش متاح دلوقتي، جرّب تاني بعد شوية.':(dl?'اتحمّل على موبايلك، تقدر تفتحه من غير نت.':'"شغّل الآن" بيفتحه مباشرة من النت بدون ما ياخد مساحة. "تحميل" بيحفظه على موبايلك وتفتحه من غير نت.');
+ const down=!dlReady?`<button class="btn" id="v-dl" disabled><span>بنتحقق من التنزيلات…</span></button>`:(dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`);
+ const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||window.__netfail===true;
+ const note=(l.k==='pdf'&&l.coverFail)?'الملف مش متاح دلوقتي، جرّب تاني بعد شوية.':(!dlReady?'بنتحقق من التنزيلات…':((off&&!dl)?'الملف ده مش محمّل على موبايلك، محتاج نت عشان يفتح. حمّله وانت متصل وهيفتح من غير نت.':(dl?'اتحمّل على موبايلك، تقدر تفتحه من غير نت.':'"شغّل الآن" بيفتحه مباشرة من النت بدون ما ياخد مساحة. "تحميل" بيحفظه على موبايلك وتفتحه من غير نت.')));
  const K=skey(me&&me.s);const more=filt(LIB,K).filter(x=>x.id!==l.id).slice(0,4);
  $('#v-body').innerHTML=media+`<div class="vtitle">${l.t}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div><div class="vnote">${note}</div>${dl?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
  const el=$('#v-el');

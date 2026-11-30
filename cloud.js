@@ -122,6 +122,7 @@ async function boot() {
   const lg = document.getElementById('boot-logo');
   if (lg && !lg.getAttribute('src')) lg.src = (location.pathname.indexOf('/dash/')>-1?'../':'')+'assets/icons/logo-emblem-768.webp';
   splashCap();
+  bootWatchdog();   /* a stalled sign-in or first load shows retry instead of an endless skeleton */
   /* persistent login: a saved session opens straight into the account from the cache;
      Firebase verifies in the background and signs out / routes to login if it fails */
   try {
@@ -155,6 +156,7 @@ async function boot() {
       CUR = Object.assign({ uid: user.uid }, snap.data());
       afterLogin();
       watchAll();
+      bootWatchdog();
       /* the first applyHash() ran while we were still signed out, so it parked
          us on the login page: route again now that we know who this is, and
          honour the page the visitor was on (or asked for) before signing in */
@@ -169,6 +171,7 @@ async function boot() {
       setTimeout(hideSplash, 900);
     } catch (e) {
       toast('مشكلة في النت، جرب تاني',1);
+      bootStalled();
     }
   });
 }
@@ -199,17 +202,55 @@ async function loadMyToken() {
 /* live data. Rules are per-document, so every query must be provably
    restricted: one equality filter per query, no orderBy (that would need a
    composite index), sorted here instead. */
+/* ---------- real data readiness (no timers): the UI shows skeletons until the
+   first snapshots for posts and library have actually arrived; a failed first
+   load shows a retry instead of an empty list or an endless spinner. */
+function bootArrived(kind) {
+  if (typeof BOOT === 'undefined') return;
+  if (BOOT[kind]) return;
+  BOOT[kind] = true;
+  if (BOOT.posts && BOOT.library && !BOOT.done) { BOOT.done = true; BOOT.fail = false; if (typeof renderAll === 'function') renderAll(); hideSplash(); }
+}
+function bootFailed(kind) {
+  if (typeof BOOT === 'undefined') return;
+  if (BOOT[kind] || BOOT.done) return;              /* cached data already on screen */
+  BOOT.fail = true;
+  if (typeof renderAll === 'function') renderAll();
+  hideSplash();
+}
+function bootStalled() {
+  if (typeof BOOT === 'undefined') return;
+  if (BOOT.done || BOOT.fail) return;
+  BOOT.fail = true;
+  if (typeof renderAll === 'function') renderAll();
+  hideSplash();
+}
+function bootWatchdog() {
+  setTimeout(() => { bootStalled(); }, 12000);   /* only fires when the first data never came */
+}
+function retryBoot() {
+  if (typeof BOOT === 'undefined') return;
+  const has = (typeof NEWS !== 'undefined' && NEWS.length) || (typeof LIB !== 'undefined' && LIB.length);
+  BOOT.fail = false;
+  if (has) { BOOT.posts = true; BOOT.library = true; BOOT.done = true; }   /* already-settled data stays settled */
+  else { BOOT.posts = false; BOOT.library = false; BOOT.done = false; }
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof CUR === 'undefined' || !CUR) { location.reload(); return; }   /* sign-in never completed */
+  try { unsub.forEach(f => { try { f(); } catch (e) {} }); } catch (e) {}
+  unsub = [];
+  try { watchAll(); bootWatchdog(); } catch (e) {}
+}
 function watchAll() {
   const st = (CUR && CUR.s) || 'k';
   const SRC = { posts: {}, library: {} };
   const mergeAll = kind => { const m = new Map(); Object.values(SRC[kind]).forEach(rows => rows.forEach(r => m.set(r.id, r))); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
-  const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); renderAll(); if(window.renderDash)renderDash(); };
-  const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
+  const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); bootArrived('posts'); renderAll(); if(window.renderDash)renderDash(); };
+  const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); bootArrived('library'); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
   const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(val, rows); else addP(val, rows);
     if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
-  }, () => {});
+  }, () => { bootFailed(kind); });
   unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {
     unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
