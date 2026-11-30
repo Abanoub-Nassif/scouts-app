@@ -108,7 +108,7 @@ h3{font-size:14.5px;font-weight:700;color:var(--navy);line-height:1.5}.meta{font
 .id-card{position:relative;overflow:hidden;background:linear-gradient(160deg,#fff,#fbf1da);border-radius:22px;border:1px solid rgba(185,138,62,.35);padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(120,90,30,.16)}
 .id-card .hd{display:flex;align-items:center;gap:8px;color:var(--navy);font-weight:800;font-size:13px;justify-content:center;border-bottom:1px solid var(--line);padding-bottom:9px;width:100%}
 img[data-l]{object-fit:contain;object-position:center}
-.id-card .hd img[data-l]{width:auto;height:22px;flex:none;background:none;border-radius:0;padding:0}
+.id-card .hd img[data-l]{width:auto;height:30px;flex:none;background:none;border-radius:0;padding:0}
 .qrbox{background:#fff;border-radius:22px;padding:10px;display:grid;place-items:center}
 .backbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.85);border:1px solid var(--line);color:var(--navy);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .2s var(--e),background .2s}
 .backbtn:active{transform:scale(.88)}
@@ -821,9 +821,9 @@ const ICONS={
  audio:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>'};
 function icon(n){return `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||ICONS.book}</svg>`}
 function site(){return location.href.split('#')[0].split('?')[0]}
-function enc(m){return site()+'#m=SCOUTS1.'+btoa(unescape(encodeURIComponent(JSON.stringify({n:m.n,s:m.s,i:m.i,r:m.r||''}))))}
+function enc(m){return ''} /* identity never travels in a link; cloud.js supplies the token link */
 function dec(t){try{const k=t.indexOf('SCOUTS1.');if(k<0)return null;const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(k+8).trim()))));return o&&o.n?o:null}catch(e){return null}}
-function qrSVG(m){const q=qrcode(0,'M');q.addData(enc(m));q.make();const n=q.getModuleCount();let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))r+=`<rect x="${x+2}" y="${y+2}" width="1" height="1" fill="#14274a"/>`;const z=n+4;return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`}
+function qrSVG(m){const data=enc(m);if(!data)return '';const q=qrcode(0,'M');q.addData(data);q.make();const n=q.getModuleCount();let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))r+=`<rect x="${x+2}" y="${y+2}" width="1" height="1" fill="#14274a"/>`;const z=n+4;return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`}
 const ROUTES=['login','qr','name','home','news','library','profile','dash','view'];
 let authed=false;const PUB=['login','qr','name'];
 function cur(){return ROUTES.find(r=>$('#pg-'+r).classList.contains('show'))||'login'}
@@ -840,7 +840,7 @@ function back(){const d=history.state&&history.state.d;if(d>0)history.back();els
 function applyHash(){let h=(location.hash||'').replace('#','');let id=null;if(!authed&&h&&h!=='login'){try{sessionStorage.setItem('scouts-want',h)}catch(e){}}if(h.indexOf('view=')===0){id=h.slice(5);h='view'}
  if(!ROUTES.includes(h))h=authed?'home':'login';
  if(h==='view'){VIEW=LIB.find(x=>x.id===id)||null;if(!VIEW)h='library'}
- if(h==='dash'&&!(me&&(me.r==='captain'||me.r==='super'||me.r==='owner')))h='profile';
+ if(h==='dash'&&!(me&&(['stage','captain','super','owner'].includes(me.r))))h='profile';
  if(authed&&PUB.includes(h))h='home';
  go(h,false);if(h==='view')renderView()}
 window.addEventListener('popstate',()=>{const om=document.querySelector('.modal.show');if(om){const st=history.state;if(!st||st.m!==om.id){closeM(om.id,true);return}}applyHash()});
@@ -865,7 +865,7 @@ function cover(l){
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
 function libCard(l,adm){return `<div class="lit" data-lid="${l.id}">${cover(l)}${adm?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr:arr.filter(x=>x.s===k||x.s==='all');
-const isAdm=()=>!!me&&(me.r==='captain'||me.r==='super'||me.r==='owner');
+const isAdm=()=>!!me&&(['stage','captain','super','owner'].includes(me.r));
 const nVis=(n,k)=>n.adm?isAdm():(k==='all'||n.s==='all'||n.s===k);
 function stagger(el){[...el.children].forEach((c,i)=>{c.classList.add('item');c.style.animationDelay=Math.min(i*55,330)+'ms'})}
 let libF='all',DL=new Set();const LCH=[['all','الكل'],['pdf','ملفات PDF'],['video','فيديو'],['audio','صوت'],['dl','المحمّل']];
@@ -917,10 +917,10 @@ function gOf(a){return a&&a.g==='f'?'f':'m'}
 function lw(g){return g==='f'?'شفتان':'القائد'}
 function stageRole(g,st){return (g==='f'?'شفتان':'قائد')+' مرحلة '+(st||'كشافة')}
 function ttl(a){return a&&a.n!=='المالك'&&a.n!=='الأدمن الكبير'?(lw(gOf(a))+' '):''}
-function dispName(m){const a=admOf(m);if(a)return ttl(a)+a.n;let mem=null;try{mem=(typeof MEMBERS!=='undefined'&&m&&m.n)?MEMBERS.find(x=>x.n===m.n):null}catch(e){}return mem&&mem.r==='captain'?lw(mem.g)+' '+m.n:m.n}
+function dispName(m){const a=admOf(m);if(a)return ttl(a)+a.n;let mem=null;try{mem=(typeof MEMBERS!=='undefined'&&m&&m.n)?MEMBERS.find(x=>x.n===m.n):null}catch(e){}return mem&&(mem.r==='stage'||mem.r==='captain')?lw(mem.g)+' '+m.n:m.n}
 function phOf(m){const a=m&&admOf(m);return m&&(PH[m.i]||(a&&a.photo))||''}
 function setName(n){const m=me||{n:n},d=dispName(m),ph=phOf(m);$('#home-name').textContent=d;$('#prof-name').textContent=d;['home-avatar','news-avatar','lib-avatar','prof-avatar','dash-avatar-m'].forEach(id=>{const e=$('#'+id);if(!e)return;e.classList.toggle('ph',!!ph);e.style.backgroundImage=ph?`url(${ph})`:'';e.textContent=ph?'':(n.trim()[0]||'م')})}
-function setMe(m){me=m;authed=true;try{localStorage.setItem('scouts-me',JSON.stringify(m))}catch(e){}setName(m.n);const st=m.s||'كشافة';$('#prof-stage').textContent=st;const hs=$('#home-stage');if(hs)hs.textContent=st==='كل المراحل'?st:'مرحلة '+st;const us=$('#up-stage');if(us)us.value=st;const cs=$('#cr-stage-val');if(cs)cs.value=st;drawQRs();renderAll();syncCaptain()}
+function setMe(m){me=m;authed=true;setName(m.n);const st=m.s||'كشافة';$('#prof-stage').textContent=st;const hs=$('#home-stage');if(hs)hs.textContent=st==='كل المراحل'?st:'مرحلة '+st;const us=$('#up-stage');if(us)us.value=st;const cs=$('#cr-stage-val');if(cs)cs.value=st;drawQRs();renderAll();syncCaptain()}
 $('#logout-btn').addEventListener('click',()=>{authed=false;try{localStorage.removeItem('scouts-me')}catch(e){}go('login');toast('تم تسجيل الخروج')});
 $$('.sel').forEach(sel=>{const cu=sel.querySelector('.cur');cu.addEventListener('click',()=>sel.classList.toggle('open'));sel.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>{sel.querySelectorAll('.opt').forEach(x=>{x.classList.remove('on');const s=x.querySelector('span');if(s)s.remove()});o.classList.add('on');o.innerHTML=o.textContent.trim()+' <span>✓</span>';cu.innerHTML=o.textContent.replace('✓','').trim()+' '+cu.querySelector('svg').outerHTML;if(sel.id==='cr-stage')updCard();sel.classList.remove('open')}))});
 let upFile=null;
@@ -1094,7 +1094,7 @@ $d('#mem-list').addEventListener('click',e=>{const r=e.target.closest('[data-mid
 $d('#mem-list').addEventListener('keydown',()=>{});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$d('.modal.show').forEach(m=>closeM(m.id))});
 function syncCaptain(){
- const cap=!!(me&&(me.r==='captain'||me.r==='super'||me.r==='owner'));
+ const cap=!!(me&&(['stage','captain','super','owner'].includes(me.r)));
  const bl=$('#cap-block');if(bl)bl.style.display=cap?'flex':'none';
  const ct=$('#prof-cap');if(ct){ct.style.display=cap?'inline-block':'none';ct.textContent=me.r==='owner'?bigRole('owner',gOf(me)):(me.r==='super'?bigRole('super',gOf(me)):lw(gOf(me)))}
  const t=$('#cap-title');if(t)t.textContent=me.r==='owner'?bigRole('owner',gOf(me)):(me.r==='super'?(gOf(me)==='f'?'الأدمن الكبيرة':'الأدمن الكبير'):stageRole(gOf(me),me.s||'كشافة'));
@@ -1443,11 +1443,7 @@ ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
 renderDash();setPanel('ov');syncCaptain();
-(function(){const _m=(location.hash.match(/^#m=(.+)$/)||[])[1];const _mm=_m&&dec(_m);
- if(_mm){setMe(_mm);history.replaceState({d:0},'','#home');go('home',false);setTimeout(()=>toast('أهلاً '+dispName(_mm).split(' ').slice(0,2).join(' ')),300);return}
- let sv=null;try{sv=JSON.parse(localStorage.getItem('scouts-me')||'null')}catch(e){}
- if(sv&&sv.n){setMe(sv)}
- applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')})();
+(function(){applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')})();
 
 </script><script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

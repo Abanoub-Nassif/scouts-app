@@ -163,7 +163,6 @@ async function boot() {
 function afterLogin() {
   const m = CUR;
   setMe({ n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g || 'm', photo: m.photo || '' });
-  try { localStorage.setItem('scouts-me', JSON.stringify({ n: m.n })); } catch (e) {}
 }
 
 /* live data. Rules are per-document, so every query must be provably
@@ -542,7 +541,8 @@ enc = function (m) {
   const row = MEMBERS.find(x => x.id === m.i || x.n === m.n) ||
               (CUR && (CUR.code === m.i || CUR.n === m.n) ? toRow(CUR) : null);
   const tok = (row && row.tok) || (CUR && (CUR.code === m.i || CUR.n === m.n) ? CUR.tok : '');
-  return tok ? site() + '#q=' + tok : site() + '#m=' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: m.n }))));
+  /* no token means no card: never fall back to a link that carries identity */
+  return tok ? site() + '#q=' + tok : '';
 };
 qrSVG = function (m) {
   const q = qrcode(0, 'M');
@@ -562,15 +562,16 @@ function qrLinkLogin() {
   const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
   if (!m) return;
   const start = async () => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 2; i++) {
       const ok = await cloudLoginToken(m[1]);
       if (ok) {
         try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
         toast('تم الدخول');
         return;
       }
-      await new Promise(r => setTimeout(r, 1200));
+      if (i === 0) await new Promise(r => setTimeout(r, 900));
     }
+    toast('الكارت مش شغال، جرب تاني');
   };
   let started = false;
   const once = () => { if (started) return; started = true; setTimeout(start, 80); };
