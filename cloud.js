@@ -94,7 +94,7 @@ const codeOf = uid => 'SC-' + String(uid).slice(-6).toUpperCase();
 function toRow(d) {
   return {
     id: d.code || codeOf(d.uid), uid: d.uid,
-    n: d.n || '', s: d.s || 'k', g: d.g || 'm', r: d.r || 'member',
+    n: d.n || '', s: d.s || 'k', g: d.g || 'm', r: d.r || 'member', role: d.r || 'member',
     bd: d.bd || '', phone: d.phone || '', join: d.join || '',
     dad: d.dad || '', dadPh: d.dadPh || '', mom: d.mom || '', momPh: d.momPh || '',
     addr: d.addr || '', notes: d.notes || '', photo: d.photo || '',

@@ -596,7 +596,6 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <div class="field"><label>كلمة السر</label><div class="input"><input id="login-pass" type="password" value="" autocomplete="current-password" placeholder="كلمة السر"><button class="ic" id="toggle-pass" type="button"><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
 <button class="btn pri" id="login-btn">دخول</button>
 </div>
-<div class="sub" id="demo-acc-wrap" style="display:none"></div><div class="chipsd" id="demo-acc" style="display:none"></div>
 <div class="link" data-go="qr">معايا كارت</div>
 </div>
 </div></section>
@@ -654,7 +653,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <div class="card stack">
 <div class="field"><label>الاسم</label><div class="input"><input id="cr-name" value="مينا جرجس"></div></div>
 <div class="field"><label>المرحلة</label><div class="input"><input id="cr-stage-val" value="كشافة" readonly></div></div></div>
-<div class="field"><label>كلمة السر</label><div class="input"><input id="cr-pass" value="scout123" readonly><button class="ic" id="gen-pass" type="button" style="font-size:12.5px;font-weight:700;color:var(--navy2);opacity:1">توليد</button></div></div>
+<div class="field"><label>كلمة السر</label><div class="input"><input id="cr-pass" readonly placeholder="اتولّد تلقائي"><button class="ic" id="gen-pass" type="button" style="font-size:12.5px;font-weight:700;color:var(--navy2);opacity:1">توليد</button></div></div>
 </div>
 <div class="id-card"><div class="hd"><img data-l width="24" height="24" alt=""> كارت العضوية</div><div class="qrbox" id="cr-qr"></div><h3 id="cr-card-name">مينا جرجس</h3><div class="meta" id="cr-card-stage">كشافة</div></div>
 <div style="display:flex;gap:10px;margin-top:auto"><button class="btn pri" id="print-btn"><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>طباعة</button><button class="btn sec" id="new-card" style="width:42%">كارت جديد</button></div>
@@ -919,9 +918,9 @@ function stopScan(keepMsg){scanOn=false;if(stream){stream.getTracks().forEach(t=
 $('#imgbtn').addEventListener('click',()=>$('#qr-img').click());
 $('#qr-img').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cx.drawImage(im,0,0,cv.width,cv.height);const t=decodeCanvas();URL.revokeObjectURL(im.src);if(!t){msg('مفيش QR في الصورة',1);return}accept(t)};im.onerror=()=>msg('الصورة مش بتفتح',1);im.src=URL.createObjectURL(f)});
 $('#toggle-pass').addEventListener('click',()=>{const i=$('#login-pass'),sh=i.type==='password';i.type=sh?'text':'password';$('#toggle-pass').innerHTML=sh?'<svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19C6 19 2 12 2 12a18.5 18.5 0 0 1 4.06-5.06M9.9 4.24A9.1 9.1 0 0 1 12 4c6 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>':'<svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'});
-const DEMO={n:'مينا جرجس',p:'scout123'};
 let me={n:'مينا جرجس',s:'كشافة',i:'AD-003',r:'captain'};
-$('#login-btn').addEventListener('click',()=>{const n=$('#login-name').value.trim(),p=$('#login-pass').value;if(!n||!p){toast('اكتب الاسم وكلمة السر');return}const ad=ADMINS.find(a=>a.n===n);if(ad){if(p!==(ad.pw||'scout123')){toast('كلمة السر غلط');return}setMe(adminMe(ad))}else setMe({n:n,s:'كشافة',i:rid()});toast('تم الدخول بنجاح');go('home')});
+$('#login-btn').addEventListener('click',()=>cloudLogin());
+$('#login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')cloudLogin()});
 var PH={};try{PH=JSON.parse(localStorage.getItem('scouts-ph')||'{}')}catch(e){}
 function admOf(m){return m&&typeof ADMINS!=='undefined'?ADMINS.find(a=>a.id===m.i):null}
 function gOf(a){return a&&a.g==='f'?'f':'m'}
@@ -1218,19 +1217,11 @@ $d('#rec-replace').addEventListener('click',()=>$d('#post-file').click());
 $d('#rec-clear').addEventListener('click',recReset);
 
 /* ===== roles & admins ===== */
-const ADMINS=[
- {id:'AD-001',g:'m',n:'المالك',role:'owner',s:'all',phone:'01000000001',bd:'1998-04-10',photo:''},
- {id:'AD-002',g:'m',n:'الأدمن الكبير',role:'super',s:'all',phone:'01011112222',bd:'1990-05-12',photo:''},
- {id:'AD-003',g:'m',n:'مينا جرجس',role:'stage',s:'k',phone:'01012345678',bd:'2006-03-14',photo:''},
- {id:'AD-004',g:'m',n:'جورج ميلاد',role:'stage',s:'a',phone:'01022223333',bd:'1998-02-03',photo:''},
- {id:'AD-005',g:'m',n:'بولا نادر',role:'stage',s:'m',phone:'01033334444',bd:'1996-08-21',photo:''},
- {id:'AD-006',g:'f',n:'مارينا سمير',role:'stage',s:'a',phone:'01044445555',bd:'1999-11-02',photo:''}];
+const ADMINS=[]; /* filled from Firestore by cloud.js */
 function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?DST[a.s]:'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
 function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك'):(g==='f'?'أدمن كبيرة':'أدمن كبير')}
 function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]):bigRole(a.role,gOf(a))}
 function pho(a,cls){const st=a.photo?`style="background-image:url(${a.photo})"`:'';return `<div class="pho ${cls||''}" ${st}>${a.photo?'':(a.n.trim()[0]||'')}</div>`}
-$('#demo-acc').innerHTML=[['المالك','المالك'],['الأدمن الكبير','أدمن كبير'],['مينا جرجس','قائد كشافة'],['جورج ميلاد','قائد أشبال'],['بولا نادر','قائد متقدم'],['مارينا سمير','شفتان أشبال']].map(([n,t])=>`<button type="button" data-fill="${n}">${t}</button>`).join('');
-$('#demo-acc').addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(!b)return;$('#login-name').value=b.dataset.fill;$('#login-pass').value='scout123'});
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
 function applyRole(){
  const sup=isSup(),r=me&&me.r;
@@ -1268,7 +1259,7 @@ function openAdm(a){
  admEdit=a||null;$d('#adm-title').textContent=a?'تعديل الأدمن':'أدمن جديد';
  $d('#adm-name').value=a?a.n:'';segSet('adm-g',a?a.g:'');syncBY('adm');$d('#adm-bd').value=a?a.bd||'':'';$d('#adm-phone').value=a?a.phone||'':'';
  $d('#adm-role').value=a&&a.role!=='stage'?'super':'stage';$d('#adm-stage').value=a&&a.role==='stage'?a.s:(dSF!=='all'?dSF:'k');
- $d('#adm-pass').value=a?(a.pw||'scout123'):genPw();
+ $d('#adm-pass').value=a?(a.pw||genPw()):genPw();
  const own=a&&a.role==='owner';$d('#adm-role').disabled=!!own||(a&&a.id===(me&&me.i));
  $d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none';
  setAdmPhoto(a?a.photo:'');syncBY('adm');openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
@@ -1284,7 +1275,7 @@ $d('#adm-save').addEventListener('click',()=>{
  const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن');$d('#adm-name').focus();return}
  if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود');return}
  const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان');return}
- const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||'scout123'};
+ const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
  else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
  closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
