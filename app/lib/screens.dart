@@ -109,13 +109,21 @@ class LibGrid extends StatelessWidget {
       });
 }
 
+/// opens the real file in whatever app the phone uses, so a tap always does something
+Future<void> openItem(LibItem l) async {
+  if (l.url.isEmpty) return;
+  try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) {}
+}
+
 class LibTile extends StatelessWidget {
   final LibItem l;
   const LibTile(this.l, {super.key});
   @override
   Widget build(BuildContext c) {
     final isPdf = l.kind == 'pdf', isVid = l.kind == 'video';
-    return Container(
+    return GestureDetector(
+      onTap: () => openItem(l),
+      child: Container(
       decoration: cardDeco(),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -138,6 +146,7 @@ class LibTile extends StatelessWidget {
           ]),
         ),
       ]),
+      ),
     );
   }
 }

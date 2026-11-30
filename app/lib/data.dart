@@ -131,7 +131,7 @@ class AppData extends ChangeNotifier {
   }
 
   bool vis(Post n) => n.adm == 1 ? isAdm : (stageKey == 'all' || n.stage == 'all' || n.stage == stageKey);
-  bool visLib(LibItem l) => stageKey == 'all' || l.stage == 'all' || l.stage == stageKey;
+  bool visLib(LibItem l) => l.stage == 'admins' ? isAdm : (stageKey == 'all' || l.stage == 'all' || l.stage == stageKey);
 
   List<Post> get posts {
     final m = <String, Post>{};

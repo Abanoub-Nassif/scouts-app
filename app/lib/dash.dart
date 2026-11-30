@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
 import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
@@ -170,6 +171,7 @@ class _DashPageState extends State<DashPage> {
                 items: [
                   if (isSup) const DropdownMenuItem(value: 'all', child: Text('الكل')),
                   DropdownMenuItem(value: ownStage, child: Text('مرحلة ${widget.data.stageLabel(ownStage)}')),
+                  const DropdownMenuItem(value: 'admins', child: Text('للأدمنز بس')),
                 ],
                 onChanged: (v) => set(() => aud = v ?? ownStage),
               ),
@@ -189,7 +191,7 @@ class _DashPageState extends State<DashPage> {
     if (uu.isNotEmpty && !uu.startsWith('https://res.cloudinary.com/btzuhvgh/')) { toast('اللينك لازم يكون من Cloudinary بتاعنا', true); return; }
     try {
       await FirebaseFirestore.instance.collection('library').add({
-        'kind': kind, 's': aud, 't': t.text.trim(), 'url': u.text.trim(),
+        'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': t.text.trim(), 'url': u.text.trim(),
         'sz': sz.text.trim(), 'dur': dur.text.trim(), if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
         'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
       });
@@ -536,7 +538,7 @@ class _DashPageState extends State<DashPage> {
 
   String get sf => isSup ? stageFilter : widget.data.stageKey;
   List<Post> get fPosts => widget.data.posts.where((p) => sf == 'all' || p.stage == sf || p.adm == 1 || p.stage == 'admins').toList();
-  List<LibItem> get fLib => widget.data.library.where((l) => sf == 'all' || l.stage == sf).toList();
+  List<LibItem> get fLib => widget.data.library.where((l) => sf == 'all' ? (l.stage != 'admins' || widget.data.isAdm) : (l.stage == sf || (l.stage == 'admins' && widget.data.isAdm))).toList();
   List<Map<String, dynamic>> get fMembers => members.where((m) => sf == 'all' || m['s'] == sf).toList();
 
   Widget card(Widget child, {EdgeInsets pad = const EdgeInsets.fromLTRB(16, 15, 16, 15), double? w}) => Container(
@@ -846,14 +848,60 @@ class _DashPageState extends State<DashPage> {
       panelHead('ملفات وصوتيات المرحلة', 'اللي بيظهر لأعضاء ${sf == 'all' ? 'المراحل' : d.stageLabel(sf)} في المكتبة', dbtn('رفع ملف', newLib)),
       const SizedBox(height: 12),
       if (ls.isEmpty) card(empty('لسه مفيش ملفات')),
-      for (final l in ls)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: card(lineRow(iconBox(kindIcon(l.kind)), l.title, '${l.kind == 'pdf' ? 'PDF' : (l.kind == 'audio' ? 'صوتية' : (l.kind == 'video' ? 'فيديو' : l.kind))} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}',
-              trailing: canTouch(l.stage) ? GestureDetector(onTap: () => removeLib(l), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 19))) : null, last: true), pad: const EdgeInsets.fromLTRB(14, 4, 14, 4)),
-        ),
+      for (final l in ls) Padding(padding: const EdgeInsets.only(bottom: 12), child: libCard(l, d)),
       const SizedBox(height: 84),
     ]);
+  }
+
+  /* a library item shows what it is: a poster when the upload produced one,
+     and a drawn preview otherwise, so nothing looks like a bare name row */
+  Widget libCard(LibItem l, AppData d) {
+    final audio = l.kind == 'audio', vid = l.kind == 'video';
+    return GestureDetector(
+      onTap: () async {
+        if (l.url.isEmpty) { toast('الملف ده مش متاح', true); return; }
+        try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) { toast('مش قادر أفتح الملف', true); }
+      },
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: const Color(0xD6FFFFFF), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xEBFFFFFF)), boxShadow: const [BoxShadow(color: Color(0x17785A1E), blurRadius: 24, offset: Offset(0, 10))]),
+        child: Row(children: [
+          SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => libArt(l)) : libArt(l)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy, height: 1.4)),
+            const SizedBox(height: 4),
+            Text('${l.kind == 'pdf' ? 'PDF' : audio ? 'صوتية' : vid ? 'فيديو' : l.kind}${l.size.isEmpty ? '' : ' · ${l.size}'} · ${d.stageLabel(l.stage)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
+            if (audio) const Padding(padding: EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.play_circle_fill_rounded, size: 22, color: navy), SizedBox(width: 6), Text('شغّل الصوت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy))])),
+          ])),
+          if (canTouch(l.stage))
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: GestureDetector(onTap: () => removeLib(l), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 19)))),
+        ]),
+      ),
+    );
+  }
+
+  Widget libArt(LibItem l) {
+    if (l.kind == 'audio') {
+      return Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), Color(0xFF2D2563)])),
+        child: Center(child: Row(mainAxisSize: MainAxisSize.min, children: [for (final h in [12.0, 26.0, 18.0, 34.0, 22.0, 30.0, 14.0]) Container(width: 3, height: h, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: const Color(0xFFF8ECD0), borderRadius: BorderRadius.circular(2)))])),
+      );
+    }
+    if (l.kind == 'video') {
+      return Container(color: const Color(0xFF1D1745), child: const Center(child: Icon(Icons.play_circle_outline, size: 40, color: Color(0xFFF8ECD0))));
+    }
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 34, height: 5, color: const Color(0xFF2D2563)),
+        const SizedBox(height: 8),
+        for (final w in [0.9, 0.7, 0.82, 0.6]) Padding(padding: const EdgeInsets.only(bottom: 5), child: FractionallySizedBox(widthFactor: w, child: Container(height: 4, color: const Color(0x332D2563)))),
+        const Spacer(),
+        const Align(alignment: Alignment.bottomLeft, child: Text('PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF7D5D14), letterSpacing: 1))),
+      ]),
+    );
   }
 
   Widget membersPanel() {

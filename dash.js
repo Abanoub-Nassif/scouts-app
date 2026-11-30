@@ -14,7 +14,7 @@ let dSF='all';
 function dKey(){return isSup()?dSF:skey(me&&me.s)}
 function dMy(){const k=dKey();return MEMBERS.filter(m=>k==='all'||m.s===k)}
 function dPosts(){const k=dKey();return NEWS.filter(x=>k==='all'||x.s===k||x.s==='admins')}
-function dLibs(){const k=dKey();return LIB.filter(x=>k==='all'||x.s===k)}
+function dLibs(){const k=dKey();return LIB.filter(x=>k==='all'?(x.s!=='admins'||isSup()):(x.s===k||(x.s==='admins'&&isAdm())))}
 const DIC={
  ov:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
  mem:'<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-5.6 6.5-5.6s6.5 2 6.5 5.6"/><path d="M17 5.5a3 3 0 010 5.6"/>',
@@ -79,7 +79,7 @@ function setAud(a){postAud=a;try{const ps=$d('#post-sub');if(ps)ps.textContent=a
 function syncPostStage(){const w=$d('#post-stage-wrap');if(w)w.style.display=(postType!=='news'||postAud==='stage')?'flex':'none'}
 function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${safeUrl(m.url)}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${esc(m.name)}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}
 function segIndPos(){const ind=$d('#post-type-ind');if(!ind)return;const i=$$d('#post-type button').findIndex(b=>b.classList.contains('on'));ind.style.setProperty('--i',Math.max(i,0))}
-function setPostType(t){postType=t;$$d('#post-type button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));segIndPos();$d('#post-file-wrap').style.display=(t==='news'||t==='audio')?'none':'flex';$d('#post-rec-wrap').style.display=t==='audio'?'block':'none';recReset();$d('#post-file-name').textContent=t==='audio'?'اختار ملف صوتي':(t==='video'?'اختار فيديو':'اختار ملف PDF');const fh=$d('#post-file-hint');if(fh)fh.textContent=t==='video'?'فيديو بس':'PDF بس';$d('#post-file').accept=t==='audio'?'audio/*':(t==='video'?'video/*':'application/pdf');$d('#post-title').placeholder=t==='news'?'اكتب عنوان الخبر':'اسم الملف';$d('#post-desc').placeholder=t==='news'?'اكتب المنشور هنا…':'تفاصيل قصيرة تظهر تحت العنوان';$d('#post-media-wrap').style.display=t==='news'?'flex':'none';$d('#post-aud-wrap').style.display=t==='news'?'flex':'none';postMedia=[];renderPostMedia();syncPostStage();postFile=null;postObj=null}
+function setPostType(t){postType=t;$$d('#post-type button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));segIndPos();$d('#post-file-wrap').style.display=(t==='news'||t==='audio')?'none':'flex';$d('#post-rec-wrap').style.display=t==='audio'?'block':'none';recReset();$d('#post-file-name').textContent=t==='audio'?'اختار ملف صوتي':(t==='video'?'اختار فيديو':'اختار ملف PDF');const fh=$d('#post-file-hint');if(fh)fh.textContent=t==='video'?'فيديو بس':'PDF بس';$d('#post-file').accept=t==='audio'?'audio/*':(t==='video'?'video/*':'application/pdf');$d('#post-title').placeholder=t==='news'?'اكتب عنوان الخبر':'اسم الملف';$d('#post-desc').placeholder=t==='news'?'اكتب المنشور هنا…':'تفاصيل قصيرة تظهر تحت العنوان';$d('#post-media-wrap').style.display=t==='news'?'flex':'none';$d('#post-aud-wrap').style.display='flex';postMedia=[];renderPostMedia();syncPostStage();postFile=null;postObj=null}
 function fsz(n){return n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو'}
 function sendPost(){
  const t=$d('#post-title').value.trim();
@@ -87,13 +87,13 @@ function sendPost(){
  if(postType==='audio'&&!postObj){toast('سجّل صوت أو ارفع ملف الأول',1);return}
  let item;
  const ps=$d('#post-stage').value||'k';if(postType==='news'){
-  item={id:uid('n'),s:postAud==='stage'?ps:'all',adm:postAud==='admins'?1:0,t,w:'دلوقتي',by:me&&me.n,ic:'star',pin:$d('#post-pin').checked,body:$d('#post-desc').value.trim()};
+  item={id:uid('n'),s:postAud==='admins'?'admins':(postAud==='stage'?ps:'all'),adm:postAud==='admins'?1:0,t,w:'دلوقتي',by:me&&me.n,ic:'star',pin:$d('#post-pin').checked,body:$d('#post-desc').value.trim()};
   const fin=ms=>{if(ms.length)item.media=ms;NEWS.unshift(item);closeM('modal-post');renderAll();renderDash();setPanel('posts');toast('اتنشر ✓')};
   if(postMedia.length){Promise.all(postMedia.map(m=>new Promise(res=>{const r=new FileReader();r.onload=()=>res({k:m.k,src:r.result});r.onerror=()=>res(null);r.readAsDataURL(m.f)}))).then(ms=>fin(ms.filter(Boolean)))}else fin([]);
   return;
  }
  else{const k=postType==='audio'?'audio':(postType==='video'?'video':'pdf');
-  item={id:uid('l'),s:ps,t,k,pin:$d('#post-pin').checked,col:Math.floor(Math.random()*4),sz:'1.2 ميجا',dur:k==='pdf'?'':'0:10',pg:k==='pdf'?10:0};
+  item={id:uid('l'),s:postAud==='admins'?'admins':(postAud==='all'?'all':ps),adm:postAud==='admins'?1:0,t,k,pin:$d('#post-pin').checked,col:Math.floor(Math.random()*4),sz:'1.2 ميجا',dur:k==='pdf'?'':'0:10',pg:k==='pdf'?10:0};
   if(postObj){item.blob=postObj;item.sz=fsz(postObj.size);item.real=1;if(k==='video')mkPoster(item);if(k==='audio'&&recDur)item.dur=fmt(recDur)}
   LIB.unshift(item)}
  closeM('modal-post');renderAll();renderDash();setPanel(postType==='news'?'posts':'library');toast('اتنشر ✓');
