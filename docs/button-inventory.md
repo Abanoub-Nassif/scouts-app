@@ -1,6 +1,6 @@
 # Button inventory — كشافة مارمينا وأبي سيفين
 
-Built 30 Nov 2026 from the branch `web-reader` (commit ac35289, stamp -49, sw v70).
+Built 30 Nov 2026 from the branch `web-reader`. The enumeration ran at commit ac35289 (stamp -49, sw v70); the document itself was committed at 2a38e13 and the branch HEAD is f68434d after the plan docs. Code is unchanged since ac35289.
 Method: every visible control was enumerated from the live DOM at 390px (owner account and
 test accounts), then each one's behaviour was checked against the code and against the
 automated tests in `~/w/test` that ran today.
@@ -72,8 +72,11 @@ Status legend
 | بطاقة المنشور (نص) | Opens the post with the full text and every image stacked | VERIFIED |
 | صورة داخل المنشور | Opens the viewer at that image | VERIFIED |
 | تشغيل الفيديو داخل المنشور | Native controls, poster frame | PARTIAL |
-| تكبير / تصغير (المشاهد) | Buttons, pinch, double-tap, ctrl+wheel; 100–400% | VERIFIED |
-| سحب الصورة | Pans when zoomed | VERIFIED |
+| زرا + و − (المشاهد) | Toolbar zoom, 100–400% in steps | VERIFIED (100%→196%) |
+| قرصة بإصبعين (المشاهد) | Pinch zoom | UNEXERCISED (no touch gesture in the test) |
+| ضغطة مزدوجة (المشاهد) | Double-tap toggles zoom | UNEXERCISED |
+| عجلة الماوس مع Ctrl (المشاهد) | Wheel zoom on desktop | UNEXERCISED |
+| سحب الصورة | Pans when zoomed | VERIFIED (drag moved the image at 140%) |
 | تحميل (المشاهد) | Saves that image; refuses non-image responses | VERIFIED (111,839-byte JPEG) |
 | إغلاق | Closes and keeps the post and its scroll position | VERIFIED |
 | رجوع من المنشور | Returns to the feed at the previous scroll | VERIFIED |
@@ -102,18 +105,27 @@ Status legend
 | تثبيت / مسح (منشور وملف) | Pin or delete an item | UNEXERCISED today |
 | بطاقة العضو | Opens the member card with its QR | UNEXERCISED |
 
-## 8. Native app (Flutter)
+## 8. Native app (Flutter) — what exists today
 
 No device or emulator was available, so **every native control is UNTESTED (device)**.
-The list below is what exists in the source, not a claim that it works.
+This is the current implementation, not the target: the app on this branch has 2,935 lines across
+10 files (`main`, `screens`, `dash`, `data`, `qr`, `photo`, `crop`, `card_export`, `age`, `netnote`).
 
-- Splash → login (name + password, QR scan, gallery QR) → home / news / library / profile tabs
-- Post cards, post detail, image viewer (zoom, pan, download), video cards with poster, inline audio
-- Item page: open in the in-app PDF viewer (pdfx), play, download, remove download
-- PDF viewer: page navigation, zoom, download, cover rendering on-device
-- Profile: photo pick with crop, membership card save/share, dashboard entry (admins), sign out
-- Dashboard: overview, members (add/edit/delete, card QR), posts, library (upload, pin, delete), admins
-- Offline: saved items open without a network, unsaved items say they need one
+What exists now:
+
+- Splash, then login: name + password, QR scan, and QR from the gallery
+- Four tabs — home, news, library, profile — with a bottom nav bar and the "Made with" footer
+- News: cards with text and `Image.network` media (no post page, no image viewer, no video playback)
+- Library: grid with covers/posters, item actions, download to the device
+- Profile: membership card with QR, photo change with crop, save/share card, dashboard entry for admins, sign out
+- Dashboard page (`dash.dart`): the panels it currently has
+- No in-app PDF reader on this branch (the pdfx viewer lives on branch `v101-pdf-viewer`)
+- No audio playback and no video player package at all: inline audio and video are **not implemented**
+- No image viewer with zoom/pan, and no separate post page
+
+What the rebuild must add to reach parity with the website: post page, image viewer, video cards
+with poster and playback, inline audio, the in-app PDF reader, the reader controls, the
+data-driven skeletons, the storage-hydration state and the offline availability wording.
 
 ---
 
