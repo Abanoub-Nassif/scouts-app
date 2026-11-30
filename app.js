@@ -163,7 +163,7 @@ function wireCopy(scope){
   });
 }
 
-function toast(m,err){if(!err&&/مش |مقدر|فشل|اكتب|لازم|الاسم ده|مشكلة|مرفوض|مفيش|موجود|اختار|سجّل|بس$|اتلغى|جرب تاني|مش شغال/.test(String(m))&&!/✓/.test(String(m)))err=1;const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span></span>';t.querySelector('span').textContent=m;try{const pm=String(m).match(/كلمة السر\s*([A-Za-z0-9]{6,})/);const old=t.querySelector('.cpbtn');if(old)old.remove();if(pm){const b=copyBtn(pm[1],'mini');b.style.marginInlineStart='8px';t.appendChild(b)}}catch(e){}t.classList.toggle('err',!!err);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),err?4000:3200)}
+function toast(m,err){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span></span>';t.querySelector('span').textContent=m;try{const pm=String(m).match(/كلمة السر\s*([A-Za-z0-9]{6,})/);const old=t.querySelector('.cpbtn');if(old)old.remove();if(pm){const b=copyBtn(pm[1],'mini');b.style.marginInlineStart='8px';t.appendChild(b)}}catch(e){}t.classList.toggle('err',!!err);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),err?4000:3200)}
 /* ---- service worker: install now, activate now, reload once on update ---- */
 /* ---- offline / online notice (glass, same look as the app toasts) ----
    rules: it shows while the connection is down, hides itself when it comes
@@ -188,7 +188,7 @@ function netNote(kind,force){
 }
 async function netProbe(){
   try{
-    const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
     const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});
     clearTimeout(t);
     return r.status<500;
@@ -202,11 +202,11 @@ async function netSync(){
 }
 window.addEventListener('offline',()=>netNote('off'));
 window.addEventListener('online',()=>netNote('on'));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')netSync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){netTick=0;netSync()}});
 /* first check right away, then keep checking: covers opening the page while
    offline, and a reconnect whose event never arrives */
 setTimeout(netSync,600);
-setInterval(netSync,6000);
+let netTick=0;setInterval(()=>{netTick+=1;if(netTick>=(netState==='off'?8:60)){netTick=0;netSync()}},1000);/* poll ~60s online, ~8s offline */
 /* swipe the notice away in any direction, like a notification */
 if(NETN){
   let sx=null,sy=null;
@@ -259,7 +259,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-19',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-20',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};

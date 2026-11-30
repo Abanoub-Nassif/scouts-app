@@ -140,7 +140,7 @@ async function boot() {
     }
     try {
       const snap = await fdb.collection('members').doc(user.uid).get();
-      if (!snap.exists) { toast('الحساب مش متسجل كعضو'); await fauth.signOut(); return; }
+      if (!snap.exists) { toast('الحساب مش متسجل كعضو',1); await fauth.signOut(); return; }
       CUR = Object.assign({ uid: user.uid }, snap.data());
       afterLogin();
       watchAll();
@@ -157,7 +157,7 @@ async function boot() {
       if (typeof applyHash === 'function') applyHash();
       setTimeout(hideSplash, 900);
     } catch (e) {
-      toast('مشكلة في النت، جرب تاني');
+      toast('مشكلة في النت، جرب تاني',1);
     }
   });
 }
@@ -271,14 +271,14 @@ function loginErrorText(code) {
 }
 async function cloudLogin() {
   const n = $('#login-name').value.trim(), p = $('#login-pass').value.trim();
-  if (!n || !p) { toast('اكتب الاسم وكلمة السر'); return; }
+  if (!n || !p) { toast('اكتب الاسم وكلمة السر',1); return; }
   try {
     const l = await fdb.collection('logins').doc(await loginKey(n)).get();
-    if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن'); return; }
+    if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن',1); return; }
     await fauth.signInWithEmailAndPassword(l.data().e, p);
     toast('تم الدخول بنجاح');
   } catch (e) {
-    toast(loginErrorText(e && e.code));
+    toast(loginErrorText(e && e.code),1);
   }
 }
 
@@ -328,8 +328,8 @@ document.addEventListener('click', e => {
 /* ------------------------------------------------------------- publishing */
 sendPost = async function () {
   const t = document.querySelector('#post-title').value.trim();
-  if (!t) { toast('اكتب العنوان الأول'); document.querySelector('#post-title').focus(); return; }
-  if (postType === 'audio' && !postObj) { toast('سجّل صوت أو ارفع ملف الأول'); return; }
+  if (!t) { toast('اكتب العنوان الأول',1); document.querySelector('#post-title').focus(); return; }
+  if (postType === 'audio' && !postObj) { toast('سجّل صوت أو ارفع ملف الأول',1); return; }
   const btn = document.querySelector('#post-send'); const old = btn.textContent;
   btn.disabled = true; btn.textContent = 'بيرفع…';
   try {
@@ -368,7 +368,7 @@ sendPost = async function () {
       closeM('modal-post'); if(window.setPanel)setPanel('library'); toast('اتنشر ✓');
     }
   } catch (e) {
-    toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني'));
+    toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني',1));
   } finally {
     btn.disabled = false; btn.textContent = old;
   }
@@ -401,11 +401,11 @@ async function nextCode() {
 
 saveMember = async function () {
   const n = document.querySelector('#mf-name').value.trim();
-  if (!n) { toast('اكتب اسم العضو'); document.querySelector('#mf-name').focus(); return; }
+  if (!n) { toast('اكتب اسم العضو',1); document.querySelector('#mf-name').focus(); return; }
   const dph = document.querySelector('#mf-dadph').value.trim(), mph = document.querySelector('#mf-momph').value.trim();
-  if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); document.querySelector('#mf-dadph').focus(); return; }
+  if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور',1); document.querySelector('#mf-dadph').focus(); return; }
   const st = stageKey(document.querySelector('#mf-stage').value) || 'k';
-  if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس'); return; }
+  if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس',1); return; }
   const data = {
     n, key: nameKey(n), s: st, g: segGet('mf-g') || 'm',
     bd: document.querySelector('#mf-bd').value, phone: document.querySelector('#mf-phone').value.trim(), join: document.querySelector('#mf-join').value,
@@ -449,7 +449,7 @@ saveMember = async function () {
     closeM('modal-form'); if(window.setPanel)setPanel('members');
   } catch (e) {
     const m = e && e.code === 'auth/email-already-in-use' ? 'الإيميل مستخدم' : (e && e.message ? e.message : 'حصلت مشكلة');
-    toast(m);
+    toast(m,1);
   } finally { btn.disabled = false; }
 };
 
@@ -487,7 +487,7 @@ document.addEventListener('click', async e => {
       if (row && row.pid) queueDelete({ provider: row.provider, pid: row.pid });
     }
     toast('اتمسح ✓');
-  } catch (err) { toast('مقدرش يمسح، جرب تاني'); }
+  } catch (err) { toast('مقدرش يمسح، جرب تاني',1); }
 }, true);
 
 function queueDelete(m) {
@@ -510,21 +510,21 @@ document.addEventListener('click', async e => {
   try {
     await fdb.collection(col).doc(id).update({ pin: row.pin ? 0 : 1 });
     toast(row.pin ? 'اتشال التثبيت' : 'اتثبت ✓');
-  } catch (err) { toast('مقدرش، جرب تاني'); }
+  } catch (err) { toast('مقدرش، جرب تاني',1); }
 }, true);
 
 /* ------------------------------------------------------------- downloads */
 doDownload = async function (l) {
   try {
     toast('بنزّل…');
-    if (!l.url) { toast('الملف مش مرفوع'); return; }
+    if (!l.url) { toast('الملف مش مرفوع',1); return; }
     const r = await fetch(l.url);
     const b = await r.blob();
     await dbPut(l.id, b);
     DL.add(l.id);
     renderAll(); if (VIEW) renderView();
     toast('اتحفظ على الجهاز ✓');
-  } catch (e) { toast('التحميل فشل، جرب تاني'); }
+  } catch (e) { toast('التحميل فشل، جرب تاني',1); }
 };
 
 /* the item page needs the real URL for pdf/video/audio */
@@ -603,7 +603,7 @@ function qrLinkLogin() {
       }
       if (i < 1) await new Promise(r => setTimeout(r, 1400));
     }
-    toast('الكارت مش شغال، جرب تاني');
+    toast('الكارت مش شغال، جرب تاني',1);
   };
   let started = false;
   const once = () => { if (started) return; started = true; setTimeout(start, 1200); };

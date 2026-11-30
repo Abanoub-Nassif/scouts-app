@@ -83,8 +83,8 @@ function setPostType(t){postType=t;$$d('#post-type button').forEach(b=>b.classLi
 function fsz(n){return n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو'}
 function sendPost(){
  const t=$d('#post-title').value.trim();
- if(!t){toast('اكتب العنوان الأول');$d('#post-title').focus();return}
- if(postType==='audio'&&!postObj){toast('سجّل صوت أو ارفع ملف الأول');return}
+ if(!t){toast('اكتب العنوان الأول',1);$d('#post-title').focus();return}
+ if(postType==='audio'&&!postObj){toast('سجّل صوت أو ارفع ملف الأول',1);return}
  let item;
  const ps=$d('#post-stage').value||'k';if(postType==='news'){
   item={id:uid('n'),s:postAud==='stage'?ps:'all',adm:postAud==='admins'?1:0,t,w:'دلوقتي',by:me&&me.n,ic:'star',pin:$d('#post-pin').checked,body:$d('#post-desc').value.trim()};
@@ -123,9 +123,9 @@ function openForm(m){
 function syncPhoneNote(){const el=$d('#mf-phone-note'),st=$d('#mf-stage');if(!el||!st)return;el.textContent=st.value==='a'?'(اختياري للأشبال)':''}
 function saveMember(){
  const n=$d('#mf-name').value.trim();
- if(!n){toast('اكتب اسم العضو');$d('#mf-name').focus();return}
+ if(!n){toast('اكتب اسم العضو',1);$d('#mf-name').focus();return}
  const ph=$d('#mf-phone').value.trim(),dph=$d('#mf-dadph').value.trim(),mph=$d('#mf-momph').value.trim();
- if(!dph&&!mph){toast('لازم رقم واحد على الأقل من أولياء الأمور: الأب أو الأم');$d('#mf-dadph').focus();return}
+ if(!dph&&!mph){toast('لازم رقم واحد على الأقل من أولياء الأمور: الأب أو الأم',1);$d('#mf-dadph').focus();return}
  const v={n:n,g:segGet('mf-g')||'m',bd:$d('#mf-bd').value,phone:$d('#mf-phone').value.trim(),join:$d('#mf-join').value,dad:$d('#mf-dad').value.trim(),dadPh:$d('#mf-dadph').value.trim(),mom:$d('#mf-mom').value.trim(),momPh:$d('#mf-momph').value.trim(),addr:$d('#mf-addr').value.trim(),notes:$d('#mf-notes').value.trim()};
  if(editId){const m=MEMBERS.find(x=>x.id===editId);if(m&&!m.uid){toast('العضو ده مش متسجل على السيرفر، مفيش حفظ',1);return}if(m){Object.assign(m,v);if(isSup())m.s=$d('#mf-stage').value||m.s}toast('اتحفظ ✓')}
  else{MEMBERS.push(Object.assign({id:'SC-'+(1048+MEMBERS.length),s:$d('#mf-stage').value||'k'},v));toast('العضو اتضاف ✓')}
@@ -171,7 +171,7 @@ D2('#post-aud','click',e=>{const b=e.target.closest('button[data-a]');if(b)setAu
 D2('#post-media-drop','click',()=>$d('#post-media').click());
 D2('#post-media','change',e=>{[...e.target.files].forEach(f=>{const k=f.type.indexOf('video/')===0?'video':(f.type.indexOf('image/')===0?'image':null);if(!k)return;postMedia.push({k,f,name:f.name,url:k==='image'?URL.createObjectURL(f):''})});e.target.value='';renderPostMedia()});
 D2('#post-media-thumbs','click',e=>{const b=e.target.closest('button[data-pm]');if(!b)return;const m=postMedia[+b.dataset.pm];if(m&&m.url)URL.revokeObjectURL(m.url);postMedia.splice(+b.dataset.pm,1);renderPostMedia()});
-D2('#post-file','change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس');e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس');e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس');e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'');return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'')});
+D2('#post-file','change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس',1);e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس',1);e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس',1);e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'');return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'')});
 D2('#mem-search','input',renderMembers);
 if($d('#mf-stage'))D2('#mf-stage','change',syncPhoneNote);
 D2('#mem-list','click',e=>{const r=e.target.closest('[data-mid]');if(r)openMember(r.dataset.mid)});
@@ -266,7 +266,7 @@ function recState(x){['idle','live','done'].forEach(k=>$d('#rec-'+k).style.displ
 function recReset(){try{if(recMR&&recMR.state!=='inactive'){recMR.onstop=null;recMR.stop()}}catch(e){}if(recStm){recStm.getTracks().forEach(t=>t.stop());recStm=null}clearInterval(recTm);if(recUrl){URL.revokeObjectURL(recUrl);recUrl=null}recDur=0;postObj=null;if($d('#rec-audio'))$d('#rec-audio').removeAttribute('src');if($d('#rec-idle'))recState('idle')}
 function recShow(f){if(recUrl)URL.revokeObjectURL(recUrl);recUrl=URL.createObjectURL(f);const a=$d('#rec-audio');a.src=recUrl;$d('#rec-info').textContent=(f.name||'تسجيل')+' · '+fsz(f.size)+' · اسمعه قبل ما تنشر';recState('done')}
 async function recStart(){
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){toast('المتصفح ده مش بيسجّل، ارفع ملف');return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){toast('المتصفح ده مش بيسجّل، ارفع ملف',1);return}
  try{recStm=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e&&e.name==='NotAllowedError'?'المايك مرفوض':'مفيش مايك');return}
  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
  recCh=[];recMR=mt?new MediaRecorder(recStm,{mimeType:mt}):new MediaRecorder(recStm);
@@ -276,7 +276,7 @@ async function recStart(){
  recTm=setInterval(()=>{recSec++;$d('#rec-time').textContent=fmt(recSec)},1000)}
 D2('#rec-start','click',recStart);
 D2('#rec-stop','click',()=>{if(recMR&&recMR.state!=='inactive')recMR.stop()});
-D2('#rec-cancel','click',()=>{recReset();toast('اتلغى التسجيل')});
+D2('#rec-cancel','click',()=>{recReset();toast('اتلغى التسجيل',1)});
 D2('#rec-again','click',()=>{recReset();recStart()});
 D2('#rec-upload','click',()=>$d('#post-file').click());
 D2('#rec-replace','click',()=>$d('#post-file').click());
@@ -338,9 +338,9 @@ D2('#adm-photo-file','change',e=>{const f=e.target.files[0];e.target.value='';if
 D2('#adm-name','input',()=>{if(!admPhoto)$d('#adm-photo').textContent=$d('#adm-name').value.trim()[0]||'+'});
 D2('#adm-new','click',()=>openAdm(null));
 D2('#adm-save','click',()=>{
- const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن');$d('#adm-name').focus();return}
- if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود');return}
- const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان');return}
+ const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن',1);$d('#adm-name').focus();return}
+ if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود',1);return}
+ const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان',1);return}
  const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
  else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
@@ -436,7 +436,7 @@ async function makeQrPdf(list,bw,fname,cardFn){
   }
   doc.save(fname);
   toast('اتحمّل الـPDF ✓');
- }catch(e){toast('مقدرتش أعمل الـPDF، اتأكد من النت وحاول تاني')}
+ }catch(e){toast('مقدرتش أعمل الـPDF، اتأكد من النت وحاول تاني',1)}
 }
 function openQrPdf(kind,id){
  qrfCtx={kind:kind,id:id};
@@ -451,7 +451,7 @@ function qrfGo(bw){
  else if(kind==='admins'){list=admScope();cardFn=adminCardURL;fname='QR-الأدمنز'+(isSup()&&dSF!=='all'?'-'+DST[dSF]:'')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
  else if(kind==='admin'){const a=ADMINS.find(x=>x.id===id);list=a?[a]:[];cardFn=adminCardURL;fname='QR-'+(a?a.n:'أدمن')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
  else{const m=MEMBERS.find(x=>x.id===id);list=m?[m]:[];fname='QR-'+(m?m.n:'عضو')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
- if(!list.length){toast('مفيش حد في الاختيار ده');return}
+ if(!list.length){toast('مفيش حد في الاختيار ده',1);return}
  makeQrPdf(list,bw,fname,cardFn);
 }
 D2('#mem-qr-pdf','click',()=>openQrPdf('all'));
