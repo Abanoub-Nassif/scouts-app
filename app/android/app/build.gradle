@@ -1,9 +1,17 @@
 plugins {
     id "com.android.application"
     id "kotlin-android"
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id "dev.flutter.flutter-gradle-plugin"
 }
+
+def keyProps = new Properties()
+def keyFile = file("key.properties")
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+def ksPath = System.getenv("KEYSTORE_PATH") ?: keyProps.getProperty("storeFile")
+def ksPass = System.getenv("KEYSTORE_PASSWORD") ?: keyProps.getProperty("storePassword")
+def kAlias = System.getenv("KEY_ALIAS") ?: keyProps.getProperty("keyAlias")
+def kPass = System.getenv("KEY_PASSWORD") ?: keyProps.getProperty("keyPassword")
+def hasReleaseKey = ksPath != null && file(ksPath).exists()
 
 android {
     namespace = "com.scouts.scouts_app"
@@ -14,31 +22,35 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_1_8
-    }
+    kotlinOptions { jvmTarget = JavaVersion.VERSION_1_8 }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.scouts.scouts_app"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        ndk { abiFilters "armeabi-v7a", "arm64-v8a" }
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile = file(ksPath)
+                storePassword = ksPass
+                keyAlias = kAlias
+                keyPassword = kPass
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled = false
+            shrinkResources = false
         }
     }
 }
 
-flutter {
-    source = "../.."
-}
+flutter { source = "../.." }

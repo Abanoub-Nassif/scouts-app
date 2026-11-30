@@ -1,0 +1,4 @@
+storeFile=/absolute/path/to/scouts-release.jks
+storePassword=CHANGE_ME
+keyAlias=scouts
+keyPassword=CHANGE_ME

@@ -53,22 +53,46 @@ class _GateState extends State<Gate> {
   bool ready = false;
   User? user;
   Map<String, dynamic>? me;
+  String notice = '';
   StreamSubscription? sub;
+
   @override
   void initState() {
     super.initState();
     final t0 = DateTime.now();
     sub = FirebaseAuth.instance.authStateChanges().listen((u) async {
       Map<String, dynamic>? d;
+      var note = '';
+      var who = u;
       if (u != null) {
-        try {
-          d = (await FirebaseFirestore.instance.collection('members').doc(u.uid).get()).data();
-        } catch (_) {}
+        final r = await _loadMe(u);
+        if (r is Map<String, dynamic>) {
+          d = r;
+        } else {
+          // missing member doc or an unreadable one: drop the session like the site does
+          note = r as String;
+          try { await FirebaseAuth.instance.signOut(); } catch (_) {}
+          who = null;
+        }
       }
       final wait = 900 - DateTime.now().difference(t0).inMilliseconds;
       if (wait > 0) await Future.delayed(Duration(milliseconds: wait));
-      if (mounted) setState(() { user = u; me = d; ready = true; });
+      if (mounted) setState(() { user = who; me = d; notice = note; ready = true; });
     });
+  }
+
+  /// one retry after a token refresh, per the account-isolation rule.
+  Future<Object> _loadMe(User u) async {
+    for (var i = 0; i < 2; i++) {
+      try {
+        final snap = await FirebaseFirestore.instance.collection('members').doc(u.uid).get();
+        if (!snap.exists) return 'الحساب مش متسجل كعضو';
+        return snap.data() ?? <String, dynamic>{};
+      } catch (_) {
+        if (i == 0) { try { await u.getIdToken(true); } catch (_) {} }
+      }
+    }
+    return 'مشكلة في النت، جرب تاني';
   }
 
   @override
@@ -78,8 +102,8 @@ class _GateState extends State<Gate> {
   Widget build(BuildContext c) {
     Widget child;
     if (!ready) child = const Splash(key: ValueKey('s'));
-    else if (user == null) child = const LoginHome(key: ValueKey('l'));
-    else child = Shell(key: ValueKey('h'), me: me ?? {});
+    else if (user == null) child = LoginHome(key: const ValueKey('l'), notice: notice);
+    else child = Shell(key: const ValueKey('h'), me: me ?? {});
     return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
   }
 }
@@ -140,7 +164,8 @@ class PriBtn extends StatelessWidget {
 }
 
 class LoginHome extends StatelessWidget {
-  const LoginHome({super.key});
+  final String notice;
+  const LoginHome({super.key, this.notice = ''});
   @override
   Widget build(BuildContext c) => Scaffold(
         body: Container(
@@ -151,6 +176,14 @@ class LoginHome extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Brand(),
                 const Spacer(),
+                if (notice.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x33C9A24A))),
+                    child: Text(notice, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: ink)),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 const Text('تسجيل دخول', textAlign: TextAlign.center, style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: navy)),
                 const SizedBox(height: 22),
                 PriBtn('امسح الكارت', () => ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('الكارت في المرحلة الجاية')))),
