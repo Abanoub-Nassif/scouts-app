@@ -520,3 +520,6 @@ window.__scoutsRoute=function(){if(window.__scoutsRouted)return;window.__scoutsR
  if(!history.state)history.replaceState({d:0},'',location.pathname.indexOf('/dash/')>-1?(location.hash||''):(location.hash||'#login'))};
 setTimeout(function(){window.__scoutsRoute()},2500);
 
+
+/* the + button would cover the quick-publish buttons on the overview: hide it while they are on screen */
+(function(){const q=document.querySelector('.dquick');if(!q||!('IntersectionObserver' in window))return;new IntersectionObserver(es=>{document.body.classList.toggle('fabhide',es.some(e=>e.isIntersecting))},{threshold:0.01}).observe(q)})();
