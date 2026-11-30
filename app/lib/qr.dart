@@ -6,9 +6,9 @@ import 'main.dart' show navy, muted, bgDeco;
 
 String? cardToken(String? text) {
   final t = (text ?? '').trim();
-  final m = RegExp(r'[?&#]q=([A-Za-z0-9_-]{6,})').firstMatch(t);
+  final m = RegExp(r'[?&#]q=([A-Za-z0-9]{24})(?![A-Za-z0-9])').firstMatch(t);
   if (m != null) return m.group(1);
-  if (RegExp(r'^[A-Za-z0-9_-]{16,}$').hasMatch(t)) return t;
+  if (RegExp(r'^[A-Za-z0-9]{24}$').hasMatch(t)) return t;
   return null;
 }
 

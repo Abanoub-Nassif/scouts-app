@@ -5,10 +5,11 @@ import 'package:scouts_app/dash.dart' show siteLink, randToken, randDigits;
 
 void main() {
   test('card token from a card URL and from a bare token', () {
-    expect(cardToken('https://abanoub-nassif.github.io/scouts-app/#q=AbC123xyz'), 'AbC123xyz');
-    expect(cardToken('SCOUTS1.whatever&q=token_123456'), 'token_123456');
-    expect(cardToken('AbCdEfGh12345678'), 'AbCdEfGh12345678');
+    expect(cardToken('https://abanoub-nassif.github.io/scouts-app/#q=AbCdEfGhJkMnPqRsTuVwXy23'), 'AbCdEfGhJkMnPqRsTuVwXy23');
+    expect(cardToken('SCOUTS1.whatever&q=AbCdEfGhJkMnPqRsTuVwXy23'), 'AbCdEfGhJkMnPqRsTuVwXy23');
+    expect(cardToken('AbCdEfGhJkMnPqRsTuVwXy23'), 'AbCdEfGhJkMnPqRsTuVwXy23');
     expect(cardToken('hello world'), isNull);
+    expect(cardToken('short1234'), isNull);
     expect(cardToken(''), isNull);
     expect(cardToken(null), isNull);
   });

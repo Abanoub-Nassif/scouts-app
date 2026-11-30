@@ -95,12 +95,12 @@ const codeOf = uid => 'SC-' + String(uid).slice(-6).toUpperCase();
 /* map a member document into the shape the prototype's screens expect */
 function toRow(d) {
   return {
-    id: d.code || codeOf(d.uid), uid: d.uid,
-    n: d.n || '', s: d.s || 'k', g: d.g || 'm', r: d.r || 'member', role: d.r || 'member',
-    bd: d.bd || '', phone: d.phone || '', join: d.join || '',
-    dad: d.dad || '', dadPh: d.dadPh || '', mom: d.mom || '', momPh: d.momPh || '',
-    addr: d.addr || '', notes: d.notes || '', photo: d.photo || '',
-    pw: d.pin || '', e: d.e || '', tok: d.tok || ''
+    id: esc(d.code || codeOf(d.uid)), uid: d.uid,
+    n: esc(d.n || ''), s: esc(d.s || 'k'), g: d.g === 'f' ? 'f' : 'm', r: esc(d.r || 'member'), role: esc(d.r || 'member'),
+    bd: esc(d.bd || ''), phone: esc(d.phone || ''), join: esc(d.join || ''),
+    dad: esc(d.dad || ''), dadPh: esc(d.dadPh || ''), mom: esc(d.mom || ''), momPh: esc(d.momPh || ''),
+    addr: esc(d.addr || ''), notes: esc(d.notes || ''), photo: safePhoto(d.photo),
+    pw: esc(d.pin || ''), e: d.e || '', tok: safeTok(d.tok)
   };
 }
 
@@ -164,7 +164,7 @@ async function boot() {
 
 function afterLogin() {
   const m = CUR;
-  setMe({ n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g || 'm', photo: m.photo || '' });
+  setMe({ n: esc(m.n), s: stageLabel(m.s, m.g), i: esc(m.code || codeOf(m.uid)), r: esc(m.r || 'member'), g: m.g === 'f' ? 'f' : 'm', photo: safePhoto(m.photo) });
   loadMyToken();
 }
 
@@ -218,18 +218,18 @@ function watchAll() {
 
 function postRow(id, d) {
   return {
-    id, _kind: d.kind || 'news', s: d.s || 'all', adm: d.adm ? 1 : 0,
-    t: d.t || '', body: d.body || '', by: d.by || '', ic: d.ic || 'star',
+    id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,
+    t: esc(d.t || ''), body: esc(d.body || ''), by: esc(d.by || ''), ic: /^[a-z]{2,12}$/.test(d.ic || '') ? d.ic : 'star',
     pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0,
-    media: (d.media || []).map(m => ({ k: m.k, src: m.url }))
+    media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url) })).filter(m => m.src)
   };
 }
 function libRow(id, d) {
   return {
-    id, s: d.s || 'all', t: d.t || '', k: d.kind || 'pdf', pin: d.pin ? 1 : 0,
-    col: d.col || 0, sz: d.sz || '', dur: d.dur || '', pg: d.pg || 0,
-    url: d.url || '', poster: d.poster || '', by: d.by || '', ts: d.ts || 0,
-    pid: d.pid || '', provider: d.provider || ''
+    id, s: esc(d.s || 'all'), t: esc(d.t || ''), k: ['pdf', 'video', 'audio'].includes(d.kind) ? d.kind : 'pdf', pin: d.pin ? 1 : 0,
+    col: parseInt(d.col, 10) || 0, sz: esc(d.sz || ''), dur: esc(d.dur || ''), pg: parseInt(d.pg, 10) || 0,
+    url: safeUrl(d.url), poster: safeUrl(d.poster), by: esc(d.by || ''), ts: +d.ts || 0,
+    pid: String(d.pid || ''), provider: String(d.provider || '')
   };
 }
 function ago(ts) {
@@ -300,8 +300,8 @@ async function cloudLoginToken(token) {
 
 /* the prototype calls accept(text) with whatever the scanner read */
 function cardToken(text) {
-  const m = String(text || '').match(/[?&#]q=([A-Za-z0-9_-]{6,})/);
-  return m ? m[1] : (String(text || '').match(/^[A-Za-z0-9_-]{16,}$/) ? String(text).trim() : null);
+  const m = String(text || '').match(/[?&#]q=([A-Za-z0-9]{24})(?![A-Za-z0-9])/);
+  return m ? m[1] : (String(text || '').match(/^[A-Za-z0-9]{24}$/) ? String(text).trim() : null);
 }
 accept = function (text) {
   const tok = cardToken(text);
@@ -340,7 +340,7 @@ sendPost = async function () {
     if (!(typeof isSup === 'function' ? isSup() : false)) { if (scope === 'all') scope = (CUR && CUR.s) || 'k'; if (scope === 'admins') scope = 'admins'; }
     const base = {
       s: scope, adm: postAud === 'admins' ? 1 : 0, pin: document.querySelector('#post-pin').checked ? 1 : 0,
-      by: (me && me.n) || '', byCode: (me && me.i) || '', ts: Date.now(),
+      by: unesc((me && me.n) || ''), byCode: unesc((me && me.i) || ''), ts: Date.now(),
       uid: fauth.currentUser ? fauth.currentUser.uid : ''
     };
     if (postType === 'news') {
@@ -423,7 +423,7 @@ saveMember = async function () {
       await fdb.collection('members').doc(row.uid).update(data);
       if (row.n && data.n && row.n !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
-        await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
+        await fdb.collection('logins').doc(await loginKey(unesc(row.n))).delete().catch(() => {});
       }
       toast('اتحفظ ✓');
     } else {
@@ -473,7 +473,7 @@ document.addEventListener('click', async e => {
           } catch (e) {}
         }
         await fdb.collection('members').doc(row.uid).delete();
-        if (row.n) await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
+        if (row.n) await fdb.collection('logins').doc(await loginKey(unesc(row.n))).delete().catch(() => {});
         if (cardTok) await fdb.collection('qr').doc(cardTok).delete().catch(() => {});
         await fdb.collection('deletions').add({ kind: 'auth', uid: row.uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => {});
       }

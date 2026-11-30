@@ -76,7 +76,7 @@ class AppData extends ChangeNotifier {
 
   String get stageKey => (me['s'] ?? 'k') as String;
   String get gender => (me['g'] ?? 'm') as String;
-  bool get isAdm => ['stage', 'captain', 'super', 'owner'].contains(me['r']);
+  bool get isAdm => ['stage', 'super', 'owner'].contains(me['r']);
 
   String stageLabel(String k) {
     if (k == 'all') return 'كل المراحل';

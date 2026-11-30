@@ -12,6 +12,7 @@ service cloud.firestore {
        whose role or stage it would change - never by themselves */
     function notSelf(uid) { return request.auth.uid != uid; }
     function roleLocked() { return request.resource.data.r == resource.data.r; }
+    function sameStageUid(u) { return get(/databases/$(db)/documents/members/$(u)).data.s == myStage(); }
     function stageLocked() { return request.resource.data.s == resource.data.s; }
     function secretsLocked() {
       return request.resource.data.e == resource.data.e
@@ -30,7 +31,8 @@ service cloud.firestore {
     match /logins/{k} {
       allow get: if true;
       allow list: if false;
-      allow create: if isAdm();
+      /* a stage admin may only create the login of a member in their own stage */
+      allow create: if isSup() || (isAdm() && sameStageUid(request.resource.data.uid));
       allow update, delete: if isSup();
     }
 
@@ -41,12 +43,13 @@ service cloud.firestore {
       allow get: if true;
       /* a signed-in member may look up the one card document that is theirs */
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create: if isAdm();
+      allow create: if isSup() || (isAdm() && sameStageUid(request.resource.data.uid));
       allow update, delete: if isSup();
     }
 
     match /members/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isAdm());
+      /* the card token lives on this document: a stage admin reads only their own stage */
+      allow get: if signedIn() && (request.auth.uid == uid || isSup() || (isAdm() && resource.data.s == myStage()));
       /* a stage admin may only list their own stage; the query must carry that filter */
       allow list: if isAdm() && (isSup() || resource.data.s == myStage());
       allow create: if isSup()
@@ -55,7 +58,7 @@ service cloud.firestore {
             && request.resource.data.s == myStage());
       allow update: if isSup()
         || (isAdm() && notSelf(uid)
-            && resource.data.s == myStage()
+            && resource.data.s == myStage() && resource.data.r == 'member'
             && roleLocked() && stageLocked() && secretsLocked())
         /* a member may change one thing on their own record: the photo */
         || (request.auth.uid == uid
@@ -74,14 +77,17 @@ service cloud.firestore {
                  || request.resource.data.s == 'admins');
       /* admins-only posts are super-admin territory: a stage admin may publish
          them but not pin or delete them */
-      allow update, delete: if isSup()
+      allow update: if isSup()
+                 || (isAdm() && resource.data.s == myStage() && request.resource.data.s == resource.data.s);
+      allow delete: if isSup()
                  || (isAdm() && resource.data.s == myStage());
     }
 
     match /library/{id} {
       allow read: if signedIn() && (resource.data.s == 'all' || resource.data.s == myStage());
       allow create: if isAdm() && (isSup() ? true : request.resource.data.s == myStage());
-      allow update, delete: if isAdm() && (isSup() || resource.data.s == myStage());
+      allow update: if isAdm() && (isSup() || (resource.data.s == myStage() && request.resource.data.s == resource.data.s));
+      allow delete: if isAdm() && (isSup() || resource.data.s == myStage());
     }
 
     /* the sweeper (GitHub Actions) drains this queue; it re-checks the

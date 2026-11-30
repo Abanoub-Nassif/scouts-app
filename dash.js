@@ -49,8 +49,8 @@ function renderDash(){
  $d('#ov-members-count').textContent=my.length+' عضو';
  $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${m.phone||'—'}</small></div></div>`).join('');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
- $d('#dash-avatar').textContent=(me&&me.n?me.n.trim()[0]:'م');
- $d('#dash-avatar-m').textContent=(me&&me.n?me.n.trim()[0]:'م');
+ $d('#dash-avatar').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
+ $d('#dash-avatar-m').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
 }
 function renderMembers(){
  const q=($d('#mem-search').value||'').trim();
@@ -77,7 +77,7 @@ function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').che
  setAud(isSup()?'all':'stage');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
 function setAud(a){postAud=a;$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
 function syncPostStage(){const w=$d('#post-stage-wrap');if(w)w.style.display=(postType!=='news'||postAud==='stage')?'flex':'none'}
-function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${m.url}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${m.name}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}
+function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${safeUrl(m.url)}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${esc(m.name)}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}
 function segIndPos(){const ind=$d('#post-type-ind');if(!ind)return;const i=$$d('#post-type button').findIndex(b=>b.classList.contains('on'));ind.style.setProperty('--i',Math.max(i,0))}
 function setPostType(t){postType=t;$$d('#post-type button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));segIndPos();$d('#post-file-wrap').style.display=(t==='news'||t==='audio')?'none':'flex';$d('#post-rec-wrap').style.display=t==='audio'?'block':'none';recReset();$d('#post-file-name').textContent=t==='audio'?'اختار ملف صوتي':(t==='video'?'اختار فيديو':'اختار ملف PDF');const fh=$d('#post-file-hint');if(fh)fh.textContent=t==='video'?'فيديو بس':'PDF بس';$d('#post-file').accept=t==='audio'?'audio/*':(t==='video'?'video/*':'application/pdf');$d('#post-title').placeholder=t==='news'?'اكتب عنوان الخبر':'اسم الملف';$d('#post-desc').placeholder=t==='news'?'اكتب المنشور هنا…':'تفاصيل قصيرة تظهر تحت العنوان';$d('#post-media-wrap').style.display=t==='news'?'flex':'none';$d('#post-aud-wrap').style.display=t==='news'?'flex':'none';postMedia=[];renderPostMedia();syncPostStage();postFile=null;postObj=null}
 function fsz(n){return n>=1048576?(n/1048576).toFixed(1).replace('.0','')+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو'}
@@ -154,7 +154,7 @@ D2('#md-del','click',()=>{
  openM('modal-del');
 });
 D2('#md-edit','click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
- setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=v};
+ setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=unesc(v)};
   f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
   f('#mf-dad',m.dad);f('#mf-dadph',m.dadPh);f('#mf-mom',m.mom);f('#mf-momph',m.momPh);
   f('#mf-addr',m.addr);f('#mf-notes',m.notes);
@@ -323,7 +323,7 @@ let admEdit=null,admPhoto='';
 function setAdmPhoto(u){admPhoto=u||'';const e=$d('#adm-photo');e.style.backgroundImage=u?`url(${u})`:'';e.textContent=u?'':(($d('#adm-name').value.trim()[0])||'+')}
 function openAdm(a){
  admEdit=a||null;$d('#adm-title').textContent=a?'تعديل الأدمن':'أدمن جديد';
- $d('#adm-name').value=a?a.n:'';segSet('adm-g',a?a.g:'');syncBY('adm');$d('#adm-bd').value=a?a.bd||'':'';$d('#adm-phone').value=a?a.phone||'':'';
+ $d('#adm-name').value=a?unesc(a.n):'';segSet('adm-g',a?a.g:'');syncBY('adm');$d('#adm-bd').value=a?a.bd||'':'';$d('#adm-phone').value=a?unesc(a.phone||''):'';
  $d('#adm-role').value=a&&a.role!=='stage'?'super':'stage';$d('#adm-stage').value=a&&a.role==='stage'?a.s:(dSF!=='all'?dSF:'k');
  $d('#adm-pass').value=a?(a.pw||genPw()):genPw();
  const own=a&&a.role==='owner';$d('#adm-role').disabled=!!own||(a&&a.id===(me&&me.i));

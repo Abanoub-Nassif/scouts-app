@@ -1,7 +1,7 @@
-const C='scouts-v41';
+const C='scouts-v42';
 const A=['./','index.html','manifest.webmanifest','cloud.js','app.js','assets/app.css','assets/sheets.css','qrcode-lib.js','lock.js','dash/','dash/index.html','dash.css','dash.js','ui.js','assets/icons/logo-tile-256.webp','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-180.png'];
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(C).then(c=>c.addAll(A).catch(()=>{})).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(u).catch(()=>console.warn('precache miss',u))))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(
@@ -22,10 +22,10 @@ self.addEventListener('fetch',e=>{
     e.respondWith(
       fetch(req.url,{cache:'no-store',credentials:'same-origin'})
         .then(r=>{
-          if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put('index.html',c)).catch(()=>{});}
+          if(r&&r.ok){const c=r.clone();const k=url.pathname.replace(/\/$/,'/index.html');caches.open(C).then(x=>x.put(new Request(url.origin+k),c)).catch(()=>{});}
           return r;
         })
-        .catch(()=>caches.match('index.html',{ignoreSearch:true}).then(r=>r||Response.error()))
+        .catch(()=>{const k=url.pathname.replace(/\/$/,'/index.html');return caches.match(url.origin+k,{ignoreSearch:true}).then(r=>r||caches.match(url.pathname.indexOf('/dash')>-1?'dash/index.html':'index.html',{ignoreSearch:true})).then(r=>r||Response.error())})
     );
     return;
   }
