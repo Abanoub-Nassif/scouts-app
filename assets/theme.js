@@ -23,6 +23,7 @@
     list=document.querySelectorAll('.dhead-actions>.avatar,.dtopm>.avatar');
     for(i=0;i<list.length;i++){a=list[i];a.parentNode.insertBefore(mk(),a)}
     var l=document.querySelector('#pg-login .screen');if(l)l.appendChild(mk('tg-float'));
+    else if(document.querySelector('main .hero')&&!document.querySelector('.theme-tg'))document.body.appendChild(mk('tg-float tg-page'));
     apply(h.getAttribute('data-theme'));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
