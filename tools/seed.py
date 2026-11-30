@@ -13,6 +13,7 @@ PROJ = subprocess.check_output(["gcloud", "config", "get-value", "project"], tex
 TOKEN = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
 FS = f"https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents"
 IT = f"https://identitytoolkit.googleapis.com/v1/projects/{PROJ}"
+KEY = "AIzaSyDNSEom4RpU_pvW_Xw4E9qktCdtPG4PDIo"  # public web API key, already in cloud.js
 
 
 def call(method, url, body=None):
@@ -49,8 +50,8 @@ def iv(v):
 def make_user(name, role, stage, gender, num):
     password = pw()
     email = "u%d@scouts.local" % random.randrange(10**9, 10**10)
-    acc = call("POST", IT + "/accounts",
-               {"email": email, "password": password, "emailVerified": True})
+    acc = call("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + KEY,
+               {"email": email, "password": password, "returnSecureToken": True})
     uid = acc["localId"]
     code = "SC-" + uid[-6:].upper()
     card = tok()
