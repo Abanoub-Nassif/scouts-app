@@ -386,7 +386,7 @@ function cardPNG(a){return new Promise((res,rej)=>{
   x.fillStyle='#4b5470';x.font='600 26px "Noto Kufi Arabic",sans-serif';x.fillText('ميلاده: '+dDate(a.bd),W/2,oy+Q+60);x.direction='ltr';x.fillText(a.phone||'',W/2,oy+Q+104);
   try{c.toBlob(b=>b?res(b):rej(new Error('empty image')),'image/png')}catch(e){rej(e)}};
  x.save();x.beginPath();x.arc(W/2,250,80,0,7);x.closePath();x.fillStyle='#fff';x.fill();x.clip();
- if(a.photo){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok)x.drawImage(im,W/2-76,174,152,152);x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=a.photo}
+ if(a.photo){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(160/iw,160/ih),dw=iw*s,dh=ih*s;x.drawImage(im,W/2-dw/2,250-dh/2,dw,dh)}x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=a.photo}
  else{x.fillStyle='#4a3d99';x.fillRect(W/2-80,170,160,160);x.fillStyle='#fff';x.font='800 70px "Noto Kufi Arabic",sans-serif';x.fillText(a.n.trim()[0]||'',W/2,275);x.restore();done()}})}
 async function cardFile(){const b=await cardPNG(acardA);return new File([b],'كارت-'+acardA.n+'.png',{type:'image/png'})}
 /* ===== QR cards PDF export ===== */
@@ -576,7 +576,8 @@ function rdBoxes(){return $$('#rd-pages .rdp')}
 function rdBox(p){return document.querySelector('#rd-pages .rdp[data-p="'+p+'"]')}
 function rdScale(){return rdBase*rdZ}
 function rdWidth(){const st=$('#rd-stage');return Math.max(200,(st?st.clientWidth:360)-18)}
-function rdClearEmbed(){const fr=$('#rd-frame');if(fr){try{fr.removeAttribute('src')}catch(e){}}if(rdEmbedURL){try{URL.revokeObjectURL(rdEmbedURL)}catch(e){}rdEmbedURL=''}}
+function rdFsReset(fr){if(!fr)return;try{const dd=fr.contentDocument;if(dd&&(dd.fullscreenElement||dd.webkitFullscreenElement))(dd.exitFullscreen||dd.webkitExitFullscreen).call(dd)}catch(e){}try{fr.style.cssText='';if(fr.parentElement)fr.parentElement.style.cssText=''}catch(e){}try{document.body.style.overflow=''}catch(e){}}
+function rdClearEmbed(){const fr=$('#rd-frame');rdFsReset(fr);if(fr){try{fr.removeAttribute('src')}catch(e){}}if(rdEmbedURL){try{URL.revokeObjectURL(rdEmbedURL)}catch(e){}rdEmbedURL=''}}
 function rdNote(on,txt){const n=$('#rd-note');if(!n)return;const sp=n.querySelector('span');if(sp)sp.textContent=txt||'العارض الكامل مش راضي يفتح.';n.hidden=!on}
 function readerStop(){rdTok++;rdClearEmbed();rdNote(false);if(rdObs){rdObs.disconnect();rdObs=null}if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}const pg=$('#rd-pages');if(pg)pg.innerHTML=''}
 function rdMsg(html){const m=$('#rd-msg'),pg=$('#rd-pages');if(pg)pg.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
@@ -679,7 +680,7 @@ function rdTryEmbed(blob,tok){
   const tm=setTimeout(()=>finish(false),45000);
   const wt=setTimeout(()=>{if(!done&&tok===rdTok)rdNote(true,'العارض بياخد وقت على موبايلك، مستنيينه… أو جرّب تاني.')},7000);
   fr.onerror=()=>finish(false);
-  fr.setAttribute('allow','fullscreen');fr.setAttribute('allowfullscreen','');fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
+  fr.setAttribute('allow','fullscreen');fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
  });
 }
 /* the viewer is Google-like once the extra panels are out of the way: keep the
