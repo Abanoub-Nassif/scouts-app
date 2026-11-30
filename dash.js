@@ -153,7 +153,7 @@ D2('#md-del','click',()=>{
  const nm=$d('#del-name');if(nm)nm.textContent=m.n||'';
  openM('modal-del');
 });
-D2('#md-edit','click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
+D2('#md-edit','click',()=>{const m=mdCur;closeM('modal-member',true);if(!m)return;openForm(m);
  setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=unesc(v)};
   f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
   f('#mf-dad',m.dad);f('#mf-dadph',m.dadPh);f('#mf-mom',m.mom);f('#mf-momph',m.momPh);

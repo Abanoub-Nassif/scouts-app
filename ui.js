@@ -10,7 +10,14 @@ function ageFromBirth(bd, now=new Date()){
  let a=now.getFullYear()-y;if(now.getMonth()+1<mo||(now.getMonth()+1===mo&&now.getDate()<d))a--;
  return a<0?null:a;
 }
-function openM(id){const m=document.querySelector('#'+id);if(!m)return;window.__modalOpenedAt=Date.now();m.classList.add('show');document.body.style.overflow='hidden';try{history.pushState({d:((history.state&&history.state.d)||0)+1,m:id},'',location.hash)}catch(e){}}
+function openM(id){const m=document.querySelector('#'+id);if(!m)return;m.classList.add('show');document.body.style.overflow='hidden';
+ /* if the top history entry belongs to a sheet that is no longer showing, this
+    sheet replaces it; pushing would leave a stale entry for the back button */
+ const prev=history.state&&history.state.m;
+ const prevEl=prev?document.getElementById(prev):null;
+ const prevShown=!!(prevEl&&prevEl.classList.contains('show'));
+ try{if(prev&&!prevShown)history.replaceState({d:(history.state&&history.state.d)||0,m:id},'',location.hash);
+     else history.pushState({d:((history.state&&history.state.d)||0)+1,m:id},'',location.hash)}catch(e){}}
 function closeM(id,fromPop){const m=document.querySelector('#'+id);if(!m)return;
  const back=!fromPop&&history.state&&history.state.m===id;
  m.classList.remove('show');document.body.style.overflow='';if(back)history.back();
