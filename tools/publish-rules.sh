@@ -6,8 +6,11 @@ set -euo pipefail
 PROJ="${1:-scouts-marmina}"
 BASE="https://firebaserules.googleapis.com/v1/projects/$PROJ"
 TOKEN="$(gcloud auth print-access-token)"
-curl -fsSL -o /tmp/firestore.rules https://raw.githubusercontent.com/Abanoub-Nassif/scouts-app/main/firestore.rules
+# pull through the contents API: raw.githubusercontent serves a stale copy for minutes
+curl -fsSL -o /tmp/firestore.rules.json "https://api.github.com/repos/Abanoub-Nassif/scouts-app/contents/firestore.rules?ref=main"
+python3 -c "import json,base64;d=json.load(open('/tmp/firestore.rules.json'));open('/tmp/firestore.rules','w',encoding='utf-8').write(base64.b64decode(d['content']).decode())"
 echo "rules bytes: $(wc -c < /tmp/firestore.rules)"
+echo "rules sha256: $(sha256sum /tmp/firestore.rules | cut -c1-16)"
 python3 - "$TOKEN" "$BASE" <<'PY'
 import json,sys,urllib.request,urllib.error
 token,base=sys.argv[1],sys.argv[2]
