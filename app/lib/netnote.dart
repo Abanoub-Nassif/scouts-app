@@ -108,10 +108,10 @@ class _NetNoticeState extends State<NetNotice> {
                     else { setState(() => drag = Offset.zero); }
                   },
                   child: Container(
-                    margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                    margin: const EdgeInsets.fromLTRB(14, 62, 14, 0),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0x9E141228),
+                      color: offline ? const Color(0xB3141228) : const Color(0xE6165434),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: const Color(0x24FFFFFF)),
                       boxShadow: const [BoxShadow(color: Color(0x570A081E), blurRadius: 40, offset: Offset(0, 16))],
