@@ -242,7 +242,8 @@ function retryBoot() {
   try { watchAll(); bootWatchdog(); } catch (e) {}
 }
 function watchAll() {
-  const st = (CUR && CUR.s) || 'k';
+  const st = stageKey((CUR && CUR.s) || 'k') || 'k';
+  const sup = (typeof isSup === 'function' && isSup());
   const SRC = { posts: {}, library: {} };
   const mergeAll = kind => { const m = new Map(); Object.values(SRC[kind]).forEach(rows => rows.forEach(r => m.set(r.id, r))); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
   const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); bootArrived('posts'); renderAll(); if(window.renderDash)renderDash(); };
@@ -252,11 +253,14 @@ function watchAll() {
     if (kind === 'library') addL(val, rows); else addP(val, rows);
     if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
   }, () => { bootFailed(kind); });
-  unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
+  /* which scopes this account may read: the rules let the owner and the super
+     admins read every stage, a stage admin their own stage plus admins-only,
+     a member only 'all' and their own stage */
+  let scopes = sup ? ['all'].concat(STAGES.map(x => x.k), ['admins'])
+                   : ['all', st].concat(isAdm() ? ['admins'] : []);
+  scopes = scopes.filter((v, i, a) => v && a.indexOf(v) === i);
+  scopes.forEach(v => { unsub.push(pq(v, 'posts')); unsub.push(pq(v, 'library')); });
   if (isAdm()) {
-    unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
-      addP('admins', sn.docs.map(d => postRow(d.id, d.data())));
-    }, () => {}));
     /* a stage admin may only list their own stage (the rules require the filter) */
     const mq = (typeof isSup === 'function' && isSup()) ? fdb.collection('members') : fdb.collection('members').where('s', '==', (CUR && CUR.s) || 'k');
     unsub.push(mq.onSnapshot(sn => {
@@ -284,7 +288,7 @@ function libRow(id, d) {
     id, s: esc(d.s || 'all'), t: esc(d.t || ''), k: ['pdf', 'video', 'audio'].includes(d.kind) ? d.kind : 'pdf', pin: d.pin ? 1 : 0,
     col: parseInt(d.col, 10) || 0, sz: esc(d.sz || ''), dur: esc(d.dur || ''), pg: parseInt(d.pg, 10) || 0,
     url: safeUrl(d.url), poster: safeUrl(d.poster), by: esc(d.by || ''), ts: +d.ts || 0,
-    pid: String(d.pid || ''), provider: String(d.provider || '')
+    pid: String(d.pid || ''), provider: String(d.provider || ''), uid: String(d.uid || '')
   };
 }
 function ago(ts) {
@@ -397,7 +401,7 @@ sendPost = async function () {
     const stage = document.querySelector('#post-stage').value || (me && stageKey(me.s)) || 'k';
     /* the rules decide what is allowed: a stage admin can publish to their own
        stage or to admins only, so never send 'all' from a non-super account */
-    let scope = postType === 'news' ? (postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all')) : stage;
+    let scope = postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all');
     if (!(typeof isSup === 'function' ? isSup() : false)) { if (scope === 'all') scope = (CUR && CUR.s) || 'k'; if (scope === 'admins') scope = 'admins'; }
     const base = {
       s: scope, adm: postAud === 'admins' ? 1 : 0, pin: document.querySelector('#post-pin').checked ? 1 : 0,

@@ -128,9 +128,12 @@ function cover(l){
  else inner=wave()+`<span class="bd">صوت</span><span class="dur">${l.dur||''}</span>`;
  const dl=DL.has(l.id)?'<span class="dlb">✓ محمّل</span>':(dlReady?'':'<span class="dlb wait">…</span>');
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
-function libCard(l,adm){return `<div class="lit" data-lid="${l.id}">${cover(l)}${adm?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
+function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr.filter(x=>x.s!=='admins'||isAdm()):arr.filter(x=>x.s===k||x.s==='all'||(x.s==='admins'&&isAdm()));
 const isAdm=()=>!!me&&(['stage','captain','super','owner'].includes(me.r));
+const isSupA=()=>!!me&&(['super','owner'].includes(me.r));
+const uidOf=()=>{try{return (typeof fauth!=='undefined'&&fauth.currentUser)?fauth.currentUser.uid:''}catch(e){return ''}};
+const canMod=(l)=>!!l&&(isSupA()||(isAdm()&&(l.s===skey(me&&me.s)||(l.s==='admins'&&!!l.uid&&l.uid===uidOf()))));
 const nVis=(n,k)=>n.adm?isAdm():(k==='all'||n.s==='all'||n.s===k);
 function stagger(el){[...el.children].forEach((c,i)=>{c.classList.add('item');c.style.animationDelay=Math.min(i*55,330)+'ms'})}
 let libF='all',DL=new Set(),dlReady=false;
@@ -334,7 +337,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-49',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-50',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};

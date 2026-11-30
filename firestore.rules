@@ -88,17 +88,21 @@ service cloud.firestore {
     }
 
     match /posts/{id} {
-      allow read: if signedIn() && (resource.data.s == 'all'
+      /* the owner and the super admins see every stage and every admins-only post */
+      allow read: if isSup() || (signedIn() && (resource.data.s == 'all'
                  || resource.data.s == myStage()
-                 || (resource.data.s == 'admins' && isAdm()));
+                 || (resource.data.s == 'admins' && isAdm())));
       allow create: if isAdm() && okPost(request.resource.data) && request.resource.data.kind == 'news'
                  && (isSup()
                  || request.resource.data.s == myStage()
                  || request.resource.data.s == 'admins');
       /* admins-only posts are super-admin territory: a stage admin may publish
-         them but not pin or delete them */
+         them but only pin or delete the ones they published themselves */
       allow update: if isSup()
                  || (isAdm() && resource.data.s == myStage()
+                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']))
+                 || (isAdm() && resource.data.s == 'admins'
+                     && resource.data.get('uid', '') == request.auth.uid
                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']));
       allow delete: if isSup()
                  || (isAdm() && resource.data.s == myStage())
@@ -107,14 +111,23 @@ service cloud.firestore {
     }
 
     match /library/{id} {
-      /* admins-only items are visible to admins, like admins-only posts */
-      allow read: if signedIn() && (resource.data.s == 'all' || resource.data.s == myStage()
-                 || (resource.data.s == 'admins' && isAdm()));
+      /* admins-only items are visible to admins, like admins-only posts;
+         the owner and super admins see everything */
+      allow read: if isSup() || (signedIn() && (resource.data.s == 'all' || resource.data.s == myStage()
+                 || (resource.data.s == 'admins' && isAdm())));
       allow create: if isAdm() && okLib(request.resource.data)
                  && (isSup() || request.resource.data.s == myStage() || request.resource.data.s == 'admins');
-      allow update: if isAdm() && (isSup() || ((resource.data.s == myStage() || resource.data.s == 'admins')
-                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])));
-      allow delete: if isAdm() && (isSup() || resource.data.s == myStage() || resource.data.s == 'admins');
+      /* a stage admin may pin or delete items in their own stage; admins-only items
+         are only theirs to touch if they published them (a super admin may touch anything) */
+      allow update: if isSup()
+                 || (isAdm() && resource.data.s == myStage()
+                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']))
+                 || (isAdm() && resource.data.s == 'admins'
+                     && resource.data.get('uid', '') == request.auth.uid
+                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']));
+      allow delete: if isSup()
+                 || (isAdm() && resource.data.s == myStage())
+                 || (isAdm() && resource.data.s == 'admins' && resource.data.get('uid', '') == request.auth.uid);
     }
 
     /* the sweeper (GitHub Actions) drains this queue; it re-checks the
