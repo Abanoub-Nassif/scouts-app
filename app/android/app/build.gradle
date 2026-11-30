@@ -14,7 +14,7 @@ def kPass = System.getenv("KEY_PASSWORD") ?: keyProps.getProperty("keyPassword")
 def hasReleaseKey = ksPath != null && file(ksPath).exists()
 
 android {
-    namespace = "com.scouts.scouts_app"
+    namespace = "com.marmina.scouts"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,7 +25,7 @@ android {
     kotlinOptions { jvmTarget = JavaVersion.VERSION_1_8 }
 
     defaultConfig {
-        applicationId = "com.scouts.scouts_app"
+        applicationId = "com.marmina.scouts"
         minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
