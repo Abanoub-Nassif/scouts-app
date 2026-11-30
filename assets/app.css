@@ -362,7 +362,9 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .rd-pg{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--navy);font-weight:700}
 .rd-pg input{width:44px;height:40px;text-align:center;border-radius:12px;border:1px solid var(--line);font-family:inherit;font-size:15px;font-weight:700;color:var(--navy);background:#fff}
 .rd-stage{flex:1;overflow:auto;background:rgba(45,37,99,.06);border-radius:16px;padding:8px;min-height:60vh;max-height:calc(100dvh - 150px);-webkit-overflow-scrolling:touch;text-align:center}
-.rd-stage canvas{background:#fff;box-shadow:0 6px 22px rgba(45,37,99,.16);border-radius:4px;display:inline-block;max-width:none}
+.rd-stage canvas{direction:ltr;unicode-bidi:isolate;letter-spacing:0;background:#fff;box-shadow:0 6px 22px rgba(45,37,99,.16);border-radius:4px;display:inline-block;max-width:none}
 .rd-msg{padding:40px 16px;color:var(--muted);font-size:15px;line-height:1.9}
 .rd-msg .btn{margin-top:12px;height:48px;font-size:14.5px;max-width:260px;margin-inline:auto}
 .rd-stage canvas[hidden],.rd-msg[hidden]{display:none}
+
+#pg-read .screen{max-width:1080px}.rd-pg{direction:rtl;display:inline-flex;align-items:center;gap:6px}.rd-pg i{font-style:normal}

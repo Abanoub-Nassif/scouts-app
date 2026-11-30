@@ -487,7 +487,7 @@ function renderHomePlayer(){
 }
 /* ===== PDF first-page covers (pdf.js) ===== */
 var pdfjsP=null;
-function loadPdfJs(){if(pdfjsP)return pdfjsP;pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res()};s.onerror=()=>rej(new Error('cdn'));document.head.appendChild(s)});return pdfjsP}
+function loadPdfJs(){if(pdfjsP)return pdfjsP;pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib)return res();const s=document.createElement('script');s.src=ASSET+'vendor/pdfjs/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=ASSET+'vendor/pdfjs/pdf.worker.min.js';res()};s.onerror=()=>rej(new Error('cdn'));document.head.appendChild(s)});return pdfjsP}
 async function pdfCoverURL(l){
  if(l.coverURL!==undefined)return l.coverURL;
  try{

@@ -1,5 +1,5 @@
-const C='scouts-v67';
-const A=['./','index.html','manifest.webmanifest','cloud.js','app.js','assets/app.css','assets/sheets.css','qrcode-lib.js','lock.js','dash/','dash/index.html','dash.css','dash.js','ui.js','assets/icons/logo-tile-256.webp','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-180.png'];
+const C='scouts-v68';
+const A=['./','index.html','manifest.webmanifest','cloud.js','app.js','assets/app.css','assets/sheets.css','qrcode-lib.js','lock.js','dash/','dash/index.html','dash.css','dash.js','vendor/pdfjs/pdf.min.js','vendor/pdfjs/pdf.worker.min.js','ui.js','assets/icons/logo-tile-256.webp','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-180.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(u).catch(()=>console.warn('precache miss',u))))).then(()=>self.skipWaiting()));
 });
