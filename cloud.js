@@ -99,7 +99,7 @@ function toRow(d) {
     bd: d.bd || '', phone: d.phone || '', join: d.join || '',
     dad: d.dad || '', dadPh: d.dadPh || '', mom: d.mom || '', momPh: d.momPh || '',
     addr: d.addr || '', notes: d.notes || '', photo: d.photo || '',
-    pw: d.pin || '', e: d.e || ''
+    pw: d.pin || '', e: d.e || '', tok: d.tok || ''
   };
 }
 
