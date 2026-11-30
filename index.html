@@ -106,9 +106,13 @@ h3{font-size:14.5px;font-weight:700;color:var(--navy);line-height:1.5}.meta{font
 .opt{padding:11px 12px;border-radius:11px;font-size:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:background .2s}
 .opt:active{background:rgba(45,37,99,.06)}
 .opt.on{background:rgba(45,37,99,.07);font-weight:700;color:var(--navy)}
-.foot{margin-top:auto;padding:20px 0 calc(12px + env(safe-area-inset-bottom,0px));text-align:center;font-size:11.5px;color:var(--muted)}
-.foot a{color:var(--navy);font-weight:800;text-decoration:none}
-.foot .hrt{color:#c9a24a}
+.madeby{direction:ltr;text-align:center;font-size:10.5px;font-weight:600;color:var(--muted);padding:10px 0 2px;margin-top:auto;opacity:.8;letter-spacing:.2px}
+.madeby .hb{display:inline-block;color:#e5484d;font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35));animation:hbeat 2.6s var(--e) infinite;transform-origin:center}
+.madeby a{color:inherit;text-decoration:none}
+.dmadeby{direction:ltr;text-align:center;font-size:10.5px;font-weight:600;color:var(--muted);padding:18px 0 4px;opacity:.75;letter-spacing:.2px}
+.dmadeby .hb{display:inline-block;color:#e5484d;font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35));animation:hbeat 2.6s var(--e) infinite;transform-origin:center}
+.dmadeby a{color:inherit;text-decoration:none}
+@keyframes hbeat{0%,100%{transform:scale(1)}10%{transform:scale(1.22)}20%{transform:scale(1)}30%{transform:scale(1.14)}40%{transform:scale(1)}}
 .id-card{position:relative;overflow:hidden;background:linear-gradient(160deg,#fff,#fbf1da);border-radius:22px;border:1px solid rgba(185,138,62,.35);padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(120,90,30,.16)}
 .id-card .hd{display:flex;align-items:center;gap:8px;color:var(--navy);font-weight:800;font-size:13px;justify-content:center;border-bottom:1px solid var(--line);padding-bottom:9px;width:100%}
 img[data-l]{object-fit:contain;object-position:center}
@@ -586,7 +590,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <button class="btn sec" data-go="name">دخول بالاسم</button>
 </div>
 </div>
-<div class="foot">Made with <span class="hrt">❤</span> by <a href="https://github.com/Abanoub-Nassif" target="_blank" rel="noopener">Abanoub Nassif</a></div></div></section>
+</div></section>
 <!-- 02 qr scan -->
 <section class="page" id="pg-qr"><div class="screen">
 <div class="top"><button class="backbtn" data-back><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h1>امسح الكارت</h1><span style="width:40px"></span></div>
@@ -646,7 +650,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 <div class="capblock" id="cap-block" style="display:none"><div class="caprow"><div class="capav">★</div><div><b id="cap-title">قائد مرحلة كشافة</b><small id="cap-sub">عندك صلاحية النشر وإدارة الأعضاء</small></div></div><button class="btn pri" id="open-dash">فتح الداشبورد</button></div>
 <button class="btn sec" id="logout-btn">خروج</button>
 </div>
-<div class="foot">Made with <span class="hrt">❤</span> by <a href="https://github.com/Abanoub-Nassif" target="_blank" rel="noopener">Abanoub Nassif</a></div><div class="tabbar" data-tabs="profile"></div></section>
+<div class="tabbar" data-tabs="profile"></div></section>
 <!-- 08 admin upload -->
 <section class="page" id="pg-upload"><div class="screen">
 <div class="top"><button class="backbtn" data-back><svg class="i" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h1>رفع ملف</h1><span style="width:40px"></span></div>
@@ -960,6 +964,14 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     });
   }).catch(()=>{});
 }
+/* ---- footer, same as the prototype: injected into every screen and the dashboard ---- */
+function addMadeby(){
+  const html='Made with <span class="hb">\u2764\uFE0F</span> by <a href="https://github.com/Abanoub-Nassif" target="_blank" rel="noopener">Abanoub Nassif</a>';
+  $$('.screen').forEach(sc=>{if(!sc.querySelector('.madeby')){const f=document.createElement('div');f.className='madeby';f.innerHTML=html;sc.appendChild(f)}});
+  const dm=document.querySelector('.dmain');
+  if(dm&&!dm.querySelector('.dmadeby')){const f=document.createElement('div');f.className='dmadeby';f.innerHTML=html;dm.appendChild(f)}
+}
+addMadeby();
 drawQRs();renderAll();
 
 
