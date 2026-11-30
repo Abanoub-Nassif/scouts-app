@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data.dart';
+import 'qr.dart';
 import 'screens.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF7B8194), gold = Color(0xFFC9A24A);
@@ -197,7 +198,7 @@ class LoginHome extends StatelessWidget {
                 ],
                 const Text('تسجيل دخول', textAlign: TextAlign.center, style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: navy)),
                 const SizedBox(height: 22),
-                PriBtn('امسح الكارت', () => ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('الكارت في المرحلة الجاية')))),
+                PriBtn('امسح الكارت', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const QrScanPage()))),
                 const SizedBox(height: 12),
                 PriBtn('دخول بالاسم', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const NameLogin())), sec: true),
                 const Spacer(),

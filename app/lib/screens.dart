@@ -1,4 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'photo.dart';
 import 'data.dart';
 import 'main.dart' show navy, ink, muted;
 
@@ -219,11 +223,51 @@ class _LibraryTabState extends State<LibraryTab> {
   }
 }
 
-class ProfileTab extends StatelessWidget {
+class ProfileTab extends StatefulWidget {
   final AppData d; final VoidCallback onLogout;
   const ProfileTab(this.d, this.onLogout, {super.key});
   @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  bool busy = false;
+
+  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+
+  Future<void> changePhoto() async {
+    if (busy) return;
+    try {
+      final f = await pickPhoto();
+      if (f == null) return;
+      setState(() => busy = true);
+      final up = await uploadImage(f);
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) { toast('مش قادر أحفظ الصورة'); return; }
+      try {
+        await FirebaseFirestore.instance.collection('members').doc(uid).update({'photo': up['url']});
+        widget.d.updateMe('photo', up['url']!);
+        toast('اتحفظت صورتك ✓');
+      } on FirebaseException catch (e) {
+        // rules decide whether a member may save their own photo
+        toast(e.code == 'permission-denied' ? 'الأدمن لازم يسمح بتغيير الصورة' : 'مش قادر أحفظ الصورة');
+      }
+    } catch (_) {
+      toast('مش قادر أرفع الصورة');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void copy(String v) {
+    if (v.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: v));
+    toast('اتنسخ ✓');
+  }
+
+  @override
   Widget build(BuildContext c) {
+    final d = widget.d;
     final n = (d.me['n'] ?? '') as String;
     final code = (d.me['code'] ?? '') as String;
     final photo = (d.me['photo'] ?? '') as String;
@@ -232,25 +276,46 @@ class ProfileTab extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: cardDeco(),
         child: Column(children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: navy,
-            backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
-            child: photo.isEmpty ? Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.w800)) : null,
-          ),
+          Stack(children: [
+            CircleAvatar(
+              radius: 40,
+              backgroundColor: navy,
+              backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
+              child: photo.isEmpty ? Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.w800)) : null,
+            ),
+            Positioned(
+              left: -2, bottom: -2,
+              child: GestureDetector(
+                onTap: changePhoto,
+                child: Container(
+                  width: 30, height: 30,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), blurRadius: 8)]),
+                  child: busy ? const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2, color: navy)) : const Icon(Icons.photo_camera_outlined, size: 16, color: navy),
+                ),
+              ),
+            ),
+          ]),
           const SizedBox(height: 12),
-          Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+            const SizedBox(width: 6),
+            GestureDetector(onTap: () => copy(n), child: const Icon(Icons.copy_rounded, size: 15, color: muted)),
+          ]),
           const SizedBox(height: 6),
           Tag('مرحلة ${d.stageLabel(d.stageKey)}'),
           if (code.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(code, style: const TextStyle(fontSize: 12.5, color: muted, letterSpacing: 1)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(code, style: const TextStyle(fontSize: 12.5, color: muted, letterSpacing: 1)),
+              const SizedBox(width: 6),
+              GestureDetector(onTap: () => copy(code), child: const Icon(Icons.copy_rounded, size: 14, color: muted)),
+            ]),
           ],
         ]),
       ),
       const SizedBox(height: 14),
       GestureDetector(
-        onTap: onLogout,
+        onTap: widget.onLogout,
         child: Container(
           height: 54,
           alignment: Alignment.center,

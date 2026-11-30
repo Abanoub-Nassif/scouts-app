@@ -1,0 +1,36 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scouts_app/data.dart';
+import 'package:scouts_app/qr.dart';
+
+void main() {
+  test('card token from a card URL and from a bare token', () {
+    expect(cardToken('https://abanoub-nassif.github.io/scouts-app/#q=AbC123xyz'), 'AbC123xyz');
+    expect(cardToken('SCOUTS1.whatever&q=token_123456'), 'token_123456');
+    expect(cardToken('AbCdEfGh12345678'), 'AbCdEfGh12345678');
+    expect(cardToken('hello world'), isNull);
+    expect(cardToken(''), isNull);
+    expect(cardToken(null), isNull);
+  });
+
+  test('time ago never throws and reads in Arabic', () {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    expect(ago(0), 'دلوقتي');
+    expect(ago(now - 5000), 'دلوقتي');
+    expect(ago(now - 120000), 'منذ 2 دقيقة');
+    expect(ago(now - 7200000), 'منذ 2 ساعة');
+    expect(ago(now - 90000000), 'أمس');
+    expect(ago(now - 300000000), 'منذ 3 يوم');
+    expect(ago(now - 900000000), 'منذ 10 يوم');
+    expect(ago(now - 5000000000), 'منذ 1 شهر');
+    expect(ago(now + 500000), 'دلوقتي'); // future timestamp is clamped, not thrown
+  });
+
+  test('stage labels follow the member gender', () {
+    final d = AppData();
+    d.me = {'s': 'k', 'g': 'f'};
+    expect(d.stageLabel('k'), 'مرشدات');
+    d.me = {'s': 'k', 'g': 'm'};
+    expect(d.stageLabel('k'), 'كشافة');
+    expect(d.stageLabel('all'), 'كل المراحل');
+  });
+}

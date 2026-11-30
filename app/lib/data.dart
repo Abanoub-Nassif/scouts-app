@@ -105,6 +105,8 @@ class AppData extends ChangeNotifier {
     return out.where(visLib).toList();
   }
 
+  void updateMe(String k, dynamic v) { me[k] = v; notifyListeners(); }
+
   Future<void> load(Map<String, dynamic> member) async {
     me = member;
     try {
