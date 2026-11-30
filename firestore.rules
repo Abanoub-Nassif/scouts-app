@@ -65,7 +65,9 @@ service cloud.firestore {
       allow create: if isAdm() && (isSup()
                  || request.resource.data.s == myStage()
                  || request.resource.data.s == 'admins');
-      allow update, delete: if isAdm() && (isSup() || resource.data.s == myStage());
+      allow update, delete: if isAdm() && (isSup()
+                 || resource.data.s == myStage()
+                 || resource.data.s == 'admins');
     }
 
     match /library/{id} {

@@ -803,26 +803,10 @@ var HP_PLAY='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" 
 const SNAME={all:'للكل',a:'أشبال',k:'كشافة',m:'متقدم'};
 function skey(s){s=String(s||'');if(s.indexOf('كل')>-1)return'all';if(s.indexOf('أشبال')>-1)return'a';if(s.indexOf('متقدم')>-1)return'm';return'k'}
 const POSTIMG='data:image/svg+xml;utf8,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8fbdea'/><stop offset='.55' stop-color='#bcd8f2'/><stop offset='.56' stop-color='#33648c'/><stop offset='1' stop-color='#22486b'/></linearGradient></defs><rect width='640' height='360' fill='url(#g)'/><circle cx='516' cy='72' r='34' fill='#ffe9b0'/><path d='M0 202 Q160 186 320 202 T640 202 V360 H0 Z' fill='#2d5f8a' opacity='.55'/><path d='M320 118 v112' stroke='#3a2f16' stroke-width='6'/><path d='M333 130 L333 226 L248 226 Z' fill='#fffdf8'/><path d='M309 140 L309 226 L386 226 Z' fill='#c9a24a'/><path d='M238 234 q82 26 164 0 l-14 24 q-68 20 -136 0 Z' fill='#4a3d99'/><text x='320' y='332' font-family='sans-serif' font-size='26' fill='#eaf2fb' text-anchor='middle'>رحلة الشراع يوم الجمعة</text></svg>");
-const NEWS=[
- {s:'k',t:'رحلة الشراع يوم الجمعة',w:'منذ ساعتين',ic:'sail',by:'القائد مينا',body:'ياريت الكل يجهز بدري، التحرك الساعة ٧ الصبح من أمام الكنيسة. متنسوش زي الرحلات وشنطة الإسعافات.',media:[{k:'image',src:POSTIMG}]},
- {s:'all',t:'اجتماع القادة',w:'أمس',ic:'compass',adm:1,by:'القائد العام',body:'اجتماع القادة يوم الخميس الساعة ٧ مساءً لمناقشة خطة المخيم الشتوي. الحضور ضروري لكل قادة المراحل.'},
- {s:'a',t:'تسليم البادجات',w:'منذ يومين',ic:'star',by:'القائدة مريم',body:'هيتم تسليم بادجات الأشبال الجديدة يوم السبت الجاي بعد الاجتماع العام.'},
- {s:'m',t:'تدريب الإبحار المتقدم',w:'منذ 3 أيام',ic:'sail',by:'القائد أندرو',body:'فيديو قصير من تدريب الإبحار الأسبوع اللي فات. شغل حلو من المرحلة المتقدمة.',vid:1},
- {s:'k',t:'امتحان العقد البحرية',w:'الأسبوع اللي فات',ic:'book',by:'القائد مينا',body:'تم امتحان العقد البحرية ونسبة النجاح ٩٠٪. اللي فاته الامتحان يعيد الأسبوع الجاي.'},
- {s:'all',t:'عيد الكنيسة',w:'الأسبوع اللي فات',ic:'star',by:'إدارة المجموعة',body:'احتفال عيد الكنيسة يوم الجمعة، على كل المراحل التواجد من الساعة ٥ مساءً.'}];
+const NEWS=[]; /* live from Firestore */
 const SAMPLE={pdf:{t:'application/pdf',e:'pdf',d:''},video:{t:'video/mp4',e:'mp4',d:''},audio:{t:'audio/mpeg',e:'mp3',d:''},image:{t:'image/png',e:'png',d:''}};
 let UID=100;const uid=p=>p+(++UID);
-const LIB=[
- {id:'l1',pin:1,s:'k',t:'دليل العقد البحرية',k:'pdf',pg:24,sz:'2.4 ميجا',col:0},
- {id:'l7',pin:1,s:'k',t:'شرح عقدة الحبل المربعة',k:'video',dur:'0:20',sz:'18 ميجا',col:1},
- {id:'l2',s:'a',t:'ألعاب ساحة للأشبال',k:'pdf',pg:12,sz:'1.1 ميجا',col:1},
- {id:'l3',pin:1,s:'all',t:'نشيد الكشافة البحرية',k:'audio',dur:'0:13',sz:'3.2 ميجا',col:2},
- {id:'l8',s:'k',t:'رحلة الشراع، أجمل اللحظات',k:'video',dur:'0:20',sz:'42 ميجا',col:3},
- {id:'l4',s:'m',t:'خرايط الملاحة الساحلية',k:'pdf',pg:40,sz:'5.8 ميجا',col:3},
- {id:'l5',s:'k',t:'ترنيمة الرحلات',k:'audio',dur:'0:13',sz:'2.6 ميجا',col:0},
- {id:'l6',s:'all',t:'لائحة النظام الداخلي',k:'pdf',pg:8,sz:'900 كيلو',col:2},
- {id:'l9',s:'all',t:'تحية العلم والطابور',k:'video',dur:'0:20',sz:'12 ميجا',col:2},
- {id:'l10',s:'k',t:'ورقة تدريب الإسعافات الأولية',k:'pdf',pg:6,sz:'1.6 ميجا',col:0}];
+const LIB=[]; /* live from Firestore */
 const ICONS={
  sail:'<path d="M12 3v14M12 3l7 12H12M4 19h16l-2 2H6z"/>',
  compass:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 6-4 0 2-6z"/>',
