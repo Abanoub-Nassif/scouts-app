@@ -198,7 +198,7 @@ function watchAll() {
   }, () => {});
   unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {
-    unsub.push(fdb.collection('posts').where('adm', '==', 1).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
+    unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
       addP(sn.docs.map(d => postRow(d.id, d.data())));
     }, () => {}));
     unsub.push(fdb.collection('members').onSnapshot(sn => {
