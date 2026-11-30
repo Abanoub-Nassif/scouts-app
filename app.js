@@ -168,9 +168,12 @@ function toast(m){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill
 /* ---- offline / online notice (glass, same look as the app toasts) ---- */
 const NETN=$('#netnote');let netT=null;
 const NETSIG='<path d="M2 8.8A16 16 0 0122 8.8M5 12.2a11 11 0 0114 0M8.5 15.6a6 6 0 017 0"/><path d="M12 19.5h.01"/>';
+let netDismissed=false;
 function netNote(kind){
   if(!NETN)return;
   const off=kind==='off';
+  if(off&&netDismissed)return;      /* he swiped it away; stay quiet until the connection comes back */
+  if(!off)netDismissed=false;
   NETN.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+NETSIG+(off?'<path d="M3 3l18 18"/>':'')+'</svg><span></span>';
   NETN.querySelector('span').textContent=off?'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك':'انت أونلاين تاني';
   NETN.className='netnote show '+(off?'off':'on');
@@ -179,6 +182,24 @@ function netNote(kind){
 }
 window.addEventListener('offline',()=>netNote('off'));
 window.addEventListener('online',()=>netNote('on'));
+/* swipe the notice up to dismiss it, like a notification */
+if(NETN){
+  let sy=null;
+  const reset=()=>{NETN.style.transform='';NETN.style.opacity='';};
+  NETN.addEventListener('pointerdown',e=>{sy=e.clientY;try{NETN.setPointerCapture(e.pointerId)}catch(err){}});
+  NETN.addEventListener('pointermove',e=>{
+    if(sy==null)return;
+    const dy=Math.min(0,e.clientY-sy);
+    if(dy<0){NETN.style.transform='translate(-50%,'+dy+'px)';NETN.style.opacity=String(Math.max(0,1+dy/70))}
+  });
+  const end=e=>{
+    if(sy==null)return;
+    const dy=(e&&typeof e.clientY==='number'?e.clientY:sy)-sy;sy=null;reset();
+    if(dy<-36){netDismissed=true;NETN.classList.remove('show')}
+  };
+  NETN.addEventListener('pointerup',end);
+  NETN.addEventListener('pointercancel',end);
+}
 if(navigator.onLine===false)setTimeout(()=>netNote('off'),800);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   let hadCtl=!!navigator.serviceWorker.controller,claimed=false,didReload=false;
@@ -209,7 +230,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-13',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-14',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
