@@ -1131,8 +1131,8 @@ $d('#dash-back').addEventListener('click',()=>go('profile'));
 const od=$('#open-dash');if(od)od.addEventListener('click',()=>go('dash'));
 $d('#dash-new-member').addEventListener('click',()=>openForm(null));
 $d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member');if(m)openForm(m)});
-$d('#mf-save').addEventListener('click',saveMember);
-$d('#post-send').addEventListener('click',sendPost);
+$d('#mf-save').addEventListener('click',()=>saveMember());
+$d('#post-send').addEventListener('click',()=>sendPost());
 $d('#post-type').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setPostType(b.dataset.t)});
 window.addEventListener('resize',()=>{const mp=$d('#modal-post');if(mp&&mp.classList.contains('show'))segIndPos()});
 
