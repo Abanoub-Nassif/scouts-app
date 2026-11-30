@@ -368,7 +368,7 @@ sendPost = async function () {
       closeM('modal-post'); if(window.setPanel)setPanel('library'); toast('اتنشر ✓');
     }
   } catch (e) {
-    toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني',1));
+    toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني'), 1);
   } finally {
     btn.disabled = false; btn.textContent = old;
   }

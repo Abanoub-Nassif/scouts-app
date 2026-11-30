@@ -13,6 +13,20 @@ service cloud.firestore {
     function notSelf(uid) { return request.auth.uid != uid; }
     function roleLocked() { return request.resource.data.r == resource.data.r; }
     function sameStageUid(u) { return get(/databases/$(db)/documents/members/$(u)).data.s == myStage(); }
+    /* field checks */
+    function okStr(v, n) { return v is string && v.size() <= n; }
+    function cloudUrl(v) { return v is string && (v == '' || v.matches('https://res[.]cloudinary[.]com/btzuhvgh/.*')); }
+    function okPhoto(v) { return v is string && v.size() < 400000 && (v == '' || v.matches('data:image/(png|jpeg|webp);base64,.*') || v.matches('https://res[.]cloudinary[.]com/btzuhvgh/.*')); }
+    function okPost(d) {
+      return okStr(d.t, 300) && (!('body' in d) || okStr(d.body, 6000))
+          && okStr(d.by, 120) && d.ts is number
+          && (!('media' in d) || (d.media is list && d.media.size() <= 10));
+    }
+    function okLib(d) {
+      return okStr(d.t, 300) && okStr(d.by, 120) && d.ts is number
+          && d.kind in ['pdf','video','audio'] && cloudUrl(d.get('url','')) && cloudUrl(d.get('poster',''));
+    }
+    function memberKeys() { return ['n','key','s','g','bd','phone','join','dad','dadPh','mom','momPh','addr','notes']; }
     function stageLocked() { return request.resource.data.s == resource.data.s; }
     function secretsLocked() {
       return request.resource.data.e == resource.data.e
@@ -55,16 +69,18 @@ service cloud.firestore {
       allow create: if isSup()
         || (isAdm() && notSelf(uid)
             && request.resource.data.r == 'member'
-            && request.resource.data.s == myStage());
+            && request.resource.data.s == myStage()
+            && request.resource.data.createdBy == request.auth.uid
+            && okStr(request.resource.data.n, 120));
       allow update: if isSup()
         || (isAdm() && notSelf(uid)
             && resource.data.s == myStage() && resource.data.r == 'member'
-            && roleLocked() && stageLocked() && secretsLocked())
+            && roleLocked() && stageLocked() && secretsLocked()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(memberKeys()))
         /* a member may change one thing on their own record: the photo */
         || (request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
-            && request.resource.data.photo is string
-            && request.resource.data.photo.size() < 400000);
+            && okPhoto(request.resource.data.photo));
       allow delete: if isSup();
     }
 
@@ -72,21 +88,24 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.s == 'all'
                  || resource.data.s == myStage()
                  || (resource.data.s == 'admins' && isAdm()));
-      allow create: if isAdm() && (isSup()
+      allow create: if isAdm() && okPost(request.resource.data) && request.resource.data.kind == 'news'
+                 && (isSup()
                  || request.resource.data.s == myStage()
                  || request.resource.data.s == 'admins');
       /* admins-only posts are super-admin territory: a stage admin may publish
          them but not pin or delete them */
       allow update: if isSup()
-                 || (isAdm() && resource.data.s == myStage() && request.resource.data.s == resource.data.s);
+                 || (isAdm() && resource.data.s == myStage()
+                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']));
       allow delete: if isSup()
                  || (isAdm() && resource.data.s == myStage());
     }
 
     match /library/{id} {
       allow read: if signedIn() && (resource.data.s == 'all' || resource.data.s == myStage());
-      allow create: if isAdm() && (isSup() ? true : request.resource.data.s == myStage());
-      allow update: if isAdm() && (isSup() || (resource.data.s == myStage() && request.resource.data.s == resource.data.s));
+      allow create: if isAdm() && okLib(request.resource.data) && (isSup() ? true : request.resource.data.s == myStage());
+      allow update: if isAdm() && (isSup() || (resource.data.s == myStage()
+                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])));
       allow delete: if isAdm() && (isSup() || resource.data.s == myStage());
     }
 
@@ -94,7 +113,11 @@ service cloud.firestore {
        requester's role and stage before touching the provider */
     match /deletions/{id} {
       allow read: if isAdm();
-      allow create: if isAdm() && request.resource.data.by == request.auth.uid;
+      allow create: if isAdm() && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['kind','uid','by','ts','tries','done','provider','pid','url','stage'])
+        && request.resource.data.get('done', false) == false && request.resource.data.get('tries', 0) == 0
+        && cloudUrl(request.resource.data.get('url', ''))
+        && okStr(request.resource.data.get('pid', ''), 300);
       allow update, delete: if false;
     }
   }

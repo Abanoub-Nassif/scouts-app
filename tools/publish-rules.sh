@@ -29,7 +29,11 @@ rels=call('GET',base+'/releases').get('releases',[])
 names=[r['name'] for r in rels if r['name'].endswith('/releases/cloud.firestore')]
 if not names:
     print('no cloud.firestore release; found:',[r['name'] for r in rels]); raise SystemExit(1)
-rs=call('POST',base+'/rulesets',{'source':{'files':[{'name':'firestore.rules','content':rules}]}})
+import os
+if os.environ.get('RULESET'):
+    rs={'name':base+'/rulesets/'+os.environ['RULESET']}
+else:
+    rs=call('POST',base+'/rulesets',{'source':{'files':[{'name':'firestore.rules','content':rules}]}})
 print('ruleset:',rs['name'])
 call('PATCH',base+'/releases/cloud.firestore?updateMask=rulesetName',
      {'release':{'name':names[0],'rulesetName':rs['name']},'updateMask':'rulesetName'})
