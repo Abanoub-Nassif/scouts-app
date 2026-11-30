@@ -246,8 +246,17 @@ function watchAll() {
   const sup = (typeof isSup === 'function' && isSup());
   const SRC = { posts: {}, library: {} };
   const mergeAll = kind => { const m = new Map(); Object.values(SRC[kind]).forEach(rows => rows.forEach(r => m.set(r.id, r))); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
-  const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); bootArrived('posts'); renderAll(); if(window.renderDash)renderDash(); };
-  const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); bootArrived('library'); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
+  /* one trailing paint for a burst of snapshots (the owner reads 11 scopes) */
+  let paintT = null;
+  const paint = () => {
+    if (paintT) return;
+    paintT = setTimeout(() => {
+      paintT = null;
+      renderAll(); if (window.renderDash) renderDash(); if (VIEW && typeof renderView === 'function') renderView();
+    }, 120);
+  };
+  const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); bootArrived('posts'); paint(); };
+  const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); bootArrived('library'); paint(); };
   const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(val, rows); else addP(val, rows);

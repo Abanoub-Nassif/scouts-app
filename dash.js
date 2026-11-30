@@ -61,7 +61,7 @@ const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 function renderPostList(){
  const ps=dPosts(),ls=dLibs();
- $d('#posts-list').innerHTML=ps.map((p,i)=>{const mine=!!(p.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&p.uid===fauth.currentUser.uid);const can=isSup()||(p.s!=='admins'&&p.s===skey(me&&me.s));const canDel=can||(p.s==='admins'&&mine);return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button>`:''}${canDel?`<button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
+ $d('#posts-list').innerHTML=ps.map((p,i)=>{const mine=!!(p.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&p.uid===fauth.currentUser.uid);const can=isSup()||(p.s==='admins'?mine:p.s===skey(me&&me.s));const canDel=can||mine;return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button>`:''}${canDel?`<button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||'<div class="dempty">لسه مفيش ملفات</div>';
 }
 function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
@@ -181,7 +181,7 @@ D2('#mem-list','click',e=>{const r=e.target.closest('[data-mid]');if(r)openMembe
 D2('#mem-list','keydown',()=>{});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$d('.modal.show').forEach(m=>closeM(m.id))});
 function syncCaptain(){
- const cap=!!(me&&(['stage','captain','super','owner'].includes(me.r)));
+ const cap=!!(me&&(['stage','super','owner'].includes(me.r)));
  const bl=$('#cap-block');if(bl)bl.style.display=cap?'flex':'none';
  const ct=$('#prof-cap');if(ct){ct.style.display=cap?'inline-block':'none';ct.textContent=me.r==='owner'?bigRole('owner',gOf(me)):(me.r==='super'?bigRole('super',gOf(me)):lw(gOf(me)))}
  const t=$('#cap-title');if(t)t.textContent=me.r==='owner'?bigRole('owner',gOf(me)):(me.r==='super'?(gOf(me)==='f'?'الأدمن الكبيرة':'الأدمن الكبير'):stageRole(gOf(me),me.s||'كشافة'));

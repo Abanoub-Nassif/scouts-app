@@ -50,7 +50,7 @@ function applyHash(){if(location.pathname.indexOf('/dash/')>-1)return;let h=(loc
  if(h==='view'){VIEW=LIB.find(x=>x.id===id)||null;if(!VIEW)h='library'}
  if(h==='read'){READ=LIB.find(x=>x.id===id&&x.k==='pdf')||null;if(!READ)h='library'}
  if(h==='post'){POST=NEWS.find(x=>x.id===id)||null;if(!POST)h='news'}
- if(h==='dash'&&!(me&&(['stage','captain','super','owner'].includes(me.r))))h='profile';
+ if(h==='dash'&&!(me&&(['stage','super','owner'].includes(me.r))))h='profile';
  if(authed&&PUB.includes(h))h='home';
  go(h,false);if(h==='view')renderView();if(h==='read')renderReader();if(h==='post')renderPost()}
 window.addEventListener('popstate',()=>{if(window.__ivBack){window.__ivBack=false;return}const iv=document.getElementById('imgv');if(iv&&!iv.hidden&&iv.classList.contains('show')){ivClose(true);return}const om=document.querySelector('.modal.show');if(om){const st=history.state;if(!st||st.m!==om.id){closeM(om.id,true);return}}applyHash()});
@@ -70,7 +70,6 @@ function openPost(id,autoplay){POST=NEWS.find(x=>x.id===id)||null;if(!POST)retur
 function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)return;
  const ini=(n.by||'ق').trim().charAt(0);const tt=$('#post-title');if(tt)tt.textContent=n.t||'منشور';
  el.innerHTML=`<div class="p-head"><div class="avatar pav">${ini}</div><div class="p-who"><b>${n.by||'قادة المجموعة'}</b><small>${n.w||''}${n.adm?' · <span class="aud adm">أخبار الأدمنز</span>':(n.s&&SNAME[n.s]?' · <span class="aud">'+SNAME[n.s]+'</span>':'')}</small></div></div>`
-  +(n.t?`<h2 class="pf-t">${n.t}</h2>`:'')
   +(n.body?`<div class="pf-text">${n.body}</div>`:'')
   +(n.media||[]).map((m,i)=>m.k==='video'
     ?`<video class="pf-v" src="${m.src}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`
@@ -130,7 +129,7 @@ function cover(l){
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
 function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr.filter(x=>x.s!=='admins'||isAdm()):arr.filter(x=>x.s===k||x.s==='all'||(x.s==='admins'&&isAdm()));
-const isAdm=()=>!!me&&(['stage','captain','super','owner'].includes(me.r));
+const isAdm=()=>!!me&&(['stage','super','owner'].includes(me.r));
 const isSupA=()=>!!me&&(['super','owner'].includes(me.r));
 const uidOf=()=>{try{return (typeof fauth!=='undefined'&&fauth.currentUser)?fauth.currentUser.uid:''}catch(e){return ''}};
 const canMod=(l)=>!!l&&(isSupA()||(isAdm()&&(l.s===skey(me&&me.s)||(l.s==='admins'&&!!l.uid&&l.uid===uidOf()))));
@@ -147,7 +146,7 @@ function renderAll(){if(!$('#home-news'))return;
  const chk=$('#lib-chk');if(chk)chk.hidden=dlReady;
  const booting=!BOOT.done&&!BOOT.fail, failed=BOOT.fail&&!NEWS.length&&!LIB.length;
  $('#home-news').innerHTML=hn.length?hn.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty">مفيش أخبار مثبّتة</div>'));
- $('#home-lib').innerHTML=hl.length?hl.map(x=>libCard(x)).join(''):(booting?skeletons(2):'<div class="empty" style="grid-column:1/-1">مفيش ملفات مثبّتة</div>');
+ $('#home-lib').innerHTML=hl.length?hl.map(x=>libCard(x)).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty" style="grid-column:1/-1">مفيش ملفات مثبّتة</div>'));
  const nl=NEWS.filter(x=>nVis(x,K));
  $('#news-list').innerHTML=nl.length?nl.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty">مفيش حاجة هنا لسه</div>'));
  $('#lib-chips').innerHTML=LCH.map(([k,t])=>`<button class="${k===libF?'on':''}" data-lf="${k}">${t}</button>`).join('');
@@ -337,7 +336,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-50',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-51',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
