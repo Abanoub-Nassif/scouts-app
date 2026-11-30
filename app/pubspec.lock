@@ -553,10 +553,10 @@ packages:
     dependency: "direct main"
     description:
       name: pdfx
-      sha256: cb3b109a5d3833f7df1b14129c9d9841430fe762dd48dcd3136a7a8cf6961776
+      sha256: "466d8b2ee79f208330698f96b132b07c4a717afc815e5a394f065044cb001607"
       url: "https://pub.dev"
     source: hosted
-    version: "2.9.0"
+    version: "2.9.1"
   petitparser:
     dependency: transitive
     description:
