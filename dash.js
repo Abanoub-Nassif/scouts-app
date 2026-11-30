@@ -199,10 +199,12 @@ async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
-async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(l.url);if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
+/* a refused PDF can stay in the browser's own cache as an error page: always ask for a fresh copy */
+function freshURL(l){const u=l.url;if(!u||l.k!=='pdf')return u;return u+(u.indexOf('?')>-1?'&':'?')+'_='+Date.now()}
+async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(freshURL(l),{cache:'no-store'});if(!r.ok)throw new Error('fetch');const b=await r.blob();if(l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-')throw new Error('notpdf');return b}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
 /* the storage provider answers a blocked file with a JSON error page: check the
    first bytes so that page is never opened or rendered as the document */
-async function pdfOK(l){try{if(l.blob)return (await l.blob.slice(0,5).text())==='%PDF-';if(!l.url)return true;const r=await fetch(l.url);if(!r.ok)return false;const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd)return (await (await r.blob()).slice(0,5).text())==='%PDF-';const c=await rd.read();try{rd.cancel()}catch(e){}const v=c&&c.value;return !!v&&v.length>=5&&String.fromCharCode(v[0],v[1],v[2],v[3],v[4])==='%PDF-'}catch(e){return false}}
+async function pdfOK(l){try{if(l.blob)return (await l.blob.slice(0,5).text())==='%PDF-';if(!l.url)return true;const r=await fetch(freshURL(l),{cache:'no-store'});if(!r.ok)return false;const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd)return (await (await r.blob()).slice(0,5).text())==='%PDF-';const c=await rd.read();try{rd.cancel()}catch(e){}const v=c&&c.value;return !!v&&v.length>=5&&String.fromCharCode(v[0],v[1],v[2],v[3],v[4])==='%PDF-'}catch(e){return false}}
 function extOf(l){if(l.blob&&l.blob.name)return l.blob.name.split('.').pop();if(l.url){const m=/\.([a-z0-9]{2,4})(?:\?|$)/i.exec(l.url);if(m)return m[1]}return SAMPLE[l.k]?SAMPLE[l.k].e:'bin'}
 dbKeys().then(k=>{DL=new Set(k);renderAll();if(VIEW)renderView();renderDash()}).catch(()=>{});
 /* ===== item page ===== */
@@ -211,7 +213,10 @@ const VKIND={pdf:'ملف PDF',video:'فيديو',audio:'صوتية'};
 const IPLAY='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>',IDL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',IOPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
 function posterOf(l){if(l.poster)return l.poster;try{const c=document.createElement('canvas');c.width=480;c.height=270;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,480,270),P=[['#4a3d99','#2d2563'],['#d9b25a','#a97f2a'],['#2f7f86','#1d4e63'],['#c4566a','#7d2f55']][l.col||0];g.addColorStop(0,P[0]);g.addColorStop(1,P[1]);x.fillStyle=g;x.fillRect(0,0,480,270);return c.toDataURL('image/jpeg',.8)}catch(e){return''}}
 function openView(id){const l=LIB.find(x=>x.id===id);if(!l)return;VIEW=l;go('view');renderView()}
-async function mediaUrl(l){if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}if(l.url&&!DL.has(l.id))return l.url;const b=DL.has(l.id)?(await dbGet(l.id))||await srcBlob(l):await srcBlob(l);viewUrl=URL.createObjectURL(b);return viewUrl}
+async function mediaUrl(l){if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}if(l.url&&!DL.has(l.id))return l.k==='pdf'?freshURL(l):l.url;let b=DL.has(l.id)?(await dbGet(l.id)):null;
+ /* a saved copy that is not really a PDF (an old error page) is thrown away and fetched again */
+ if(b&&l.k==='pdf'&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
+ if(!b)b=await srcBlob(l);viewUrl=URL.createObjectURL(b);return viewUrl}
 async function renderView(){
  const l=VIEW;if(!l)return;const tok=++viewTok,dl=DL.has(l.id);
  $('#v-kind').textContent=VKIND[l.k];
