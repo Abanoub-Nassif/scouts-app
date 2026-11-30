@@ -42,7 +42,7 @@ function stageKey(v) {
    Router: providers in order, first one with room wins. v1 ships Cloudinary. */
 const ROUTER = {
   providers: [
-    { id: 'cloudinary', cloud: 'scouts-marmina', preset: 'scouts_unsigned', quotaGB: 25 }
+    { id: 'cloudinary', cloud: 'btzuhvgh', preset: 'scouts_unsigned', quotaGB: 25 }
   ],
   pick() { return this.providers[0]; }
 };

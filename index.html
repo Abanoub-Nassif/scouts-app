@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2d2563"><link rel="preload" as="image" href="assets/icons/logo-emblem-512.webp" type="image/webp" imagesrcset="assets/icons/logo-emblem-512.webp 512w,assets/icons/logo-emblem-768.webp 768w,assets/icons/logo-emblem-1500.webp 1500w" imagesizes="196px" fetchpriority="high"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta charset="utf-8">
-<meta name="scouts-build" content="2026-11-30-footer-sw8">
+<meta name="scouts-build" content="2026-11-30-cloudinary-upbar">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>كشافة مارمينا وأبي سيفين</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -129,6 +129,10 @@ img[data-l]{object-fit:contain;object-position:center}
 .netnote svg{width:18px;height:18px;flex:none}
 .netnote.off svg{color:#ffb4b8}
 .netnote.on svg{color:#8ce5a8}
+.upbar{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom,0px));left:50%;width:calc(100% - 40px);max-width:410px;transform:translate(-50%,14px);display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.4;color:#fff;background:rgba(20,18,40,.72);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(255,255,255,.16);box-shadow:0 16px 40px rgba(10,8,30,.36);opacity:0;pointer-events:none;transition:opacity .28s var(--e),transform .42s var(--e);z-index:75;cursor:pointer}
+.upbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.upbar svg{width:18px;height:18px;flex:none;color:#8ce5a8}
+.upbar span{flex:1;min-width:0}
 .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
 .i{vertical-align:middle;flex:none}
 .tabbar div svg{width:22px;height:22px}
@@ -970,8 +974,29 @@ window.addEventListener('online',()=>netNote('on'));
 if(navigator.onLine===false)setTimeout(()=>netNote('off'),800);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   let hadCtl=!!navigator.serviceWorker.controller,didReload=false;
+  /* busy = a sheet is open, a field is focused, or a save is running.
+     A new version never reloads the page under the user's hands. */
+  function busyNow(){
+    if(window.__saving)return true;
+    const ae=document.activeElement;
+    if(ae&&(ae.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return true;
+    return !!document.querySelector('.modal.show');
+  }
+  function upBar(){
+    let b=document.getElementById('upbar');
+    if(!b){
+      b=document.createElement('div');b.id='upbar';b.className='upbar';
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 3v6h-6"/></svg><span></span>';
+      b.querySelector('span').textContent='فيه تحديث، اضغط للتحديث';
+      b.onclick=()=>{if(didReload)return;didReload=true;location.reload()};
+      document.body.appendChild(b);
+    }
+    requestAnimationFrame(()=>b.classList.add('show'));
+  }
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!hadCtl||didReload)return;didReload=true;location.reload();
+    if(!hadCtl||didReload)return;
+    if(busyNow()){upBar();return;}
+    didReload=true;location.reload();
   });
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
