@@ -99,7 +99,7 @@ function sendPost(){
 function mkPoster(item){try{const u=URL.createObjectURL(item.blob),v=document.createElement('video');v.muted=true;v.preload='auto';v.src=u;v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=320;c.height=Math.round(320*v.videoHeight/v.videoWidth)||180;c.getContext('2d').drawImage(v,0,0,c.width,c.height);item.poster=c.toDataURL('image/jpeg',.7);item.dur=fmt(Math.round(v.duration||0));renderAll();renderDash()}catch(e){}URL.revokeObjectURL(u)}}catch(e){}}
 function df(l,v){return `<div class="df"><span>${l}</span><b>${v||'—'}</b></div>`}
 function openMember(id){
- const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;
+ const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;const delb=$d('#md-del');if(delb)delb.style.display=isSup()?'':'none';
  $d('#md-body').innerHTML=`
  <div class="midcard"><div class="dmav">${m.n.trim()[0]||''}</div><div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
  <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:stageTxt(m),i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${stageTxt(m)}<br>${m.phone||''}</div></div>

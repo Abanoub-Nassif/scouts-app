@@ -25,3 +25,6 @@
 .cropring{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 138px,rgba(0,0,0,.55) 139px)}
 .crop-zoom{width:100%;accent-color:var(--navy2)}
 .modal .msheet{max-width:520px}
+.mhead-acts{display:flex;align-items:center;gap:8px}
+.mx.del{color:#b83227;border-color:rgba(184,50,39,.35)}
+.mx.del svg{width:15px;height:15px}
