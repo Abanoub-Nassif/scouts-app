@@ -312,7 +312,7 @@ const ADMINS=[]; /* filled from Firestore by cloud.js */
 function adminMe(a){return{n:a.n,g:a.g,s:a.role==='stage'?(DST[a.s]||a.s||''):'كل المراحل',i:a.id,r:a.role==='stage'?'captain':a.role}}
 function bigRole(r,g){return r==='owner'?(g==='f'?'المالكة':'المالك'):(g==='f'?'أدمن كبيرة':'أدمن كبير')}
 function admRole(a){return a.role==='stage'?stageRole(gOf(a),DST[a.s]||a.s||''):bigRole(a.role,gOf(a))}
-function pho(a,cls){return avMarkup(a.n,a.photo,'pho '+(cls||''))}
+function pho(a,cls){let u=a.photo;try{u=(typeof PH!=='undefined'&&PH&&(PH[a.id]||PH[a.i]))||(me&&me.i===a.id&&me.photo)||a.photo}catch(e){}return avMarkup(a.n,u,'pho '+(cls||''))}
 function canManage(a){if(!me)return false;if(a.id===me.i)return false;if(a.role==='owner')return false;return isSup()}
 function applyRole(){if(!$d('#d-stage-lbl'))return;
  const sup=isSup(),r=me&&me.r;
