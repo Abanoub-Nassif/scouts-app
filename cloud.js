@@ -82,23 +82,12 @@ function randToken() {
   const c = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return [...rnd(24)].map(x => c[x % c.length]).join('');
 }
-/* the card carries a token; the password is kept only as AES-GCM ciphertext
-   keyed by that token, so no readable password sits in the database. */
-async function sealPassword(token, pass) {
-  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)), 'AES-GCM', false, ['encrypt']);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(pass));
-  const all = new Uint8Array(iv.length + ct.byteLength); all.set(iv); all.set(new Uint8Array(ct), iv.length);
-  return btoa(String.fromCharCode(...all));
-}
-async function openPassword(token, blob) {
-  try {
-    const raw = Uint8Array.from(atob(blob), c => c.charCodeAt(0));
-    const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)), 'AES-GCM', false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
-    return new TextDecoder().decode(pt);
-  } catch (e) { return null; }
-}
+/* The card IS the member's password. There is no server to mint custom
+   tokens on the free plan, so encrypting the password under a key that the
+   same document hands out was theatre: any admin could open it. Instead the
+   card token document holds {e, uid, p} and is readable only by whoever
+   knows the token (24 random chars). The members document never holds a
+   password, and an admin can reset one but the UI never lists them.        */
 const codeOf = uid => 'SC-' + String(uid).slice(-6).toUpperCase();
 
 /* map a member document into the shape the prototype's screens expect */
@@ -174,14 +163,14 @@ function watchAll() {
   const merge = (a, b) => { const m = new Map(); a.forEach(r => m.set(r.id, r)); b.forEach(r => m.set(r.id, r)); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
   const addP = rows => { fillArray(NEWS, merge(NEWS.filter(x => x._kind === 'news'), rows.filter(r => r._kind === 'news'))); renderAll(); renderDash(); };
   const addL = rows => { fillArray(LIB, merge(LIB, rows)); renderAll(); renderDash(); if (VIEW) renderView(); };
-  const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).limit(120).onSnapshot(sn => {
+  const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(rows); else addP(rows);
     if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
   }, () => {});
   unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {
-    unsub.push(fdb.collection('posts').where('adm', '==', 1).limit(120).onSnapshot(sn => {
+    unsub.push(fdb.collection('posts').where('adm', '==', 1).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
       addP(sn.docs.map(d => postRow(d.id, d.data())));
     }, () => {}));
     unsub.push(fdb.collection('members').onSnapshot(sn => {
@@ -265,7 +254,7 @@ async function cloudLoginToken(token) {
     const q = await fdb.collection('qr').doc(String(token).trim()).get();
     if (!q.exists) { msg('الكارت ده مش متسجل', 1); return false; }
     const d = q.data();
-    const pass = await openPassword(String(token).trim(), d.c);
+    const pass = d.p;
     if (!pass) { msg('الكارت ده مش شغال، كلم الأدمن', 1); return false; }
     await fauth.signInWithEmailAndPassword(d.e, pass);
     return true;
@@ -311,7 +300,7 @@ sendPost = async function () {
   btn.disabled = true; btn.textContent = 'بيرفع…';
   try {
     const stage = $d('#post-stage').value || (me && stageKey(me.s)) || 'k';
-    const scope = postType === 'news' ? (postAud === 'stage' ? stage : 'all') : stage;
+    const scope = postType === 'news' ? (postAud === 'stage' ? stage : (postAud === 'admins' ? 'admins' : 'all')) : stage;
     const base = {
       s: scope, adm: postAud === 'admins' ? 1 : 0, pin: $d('#post-pin').checked ? 1 : 0,
       by: (me && me.n) || '', byCode: (me && me.i) || '', ts: Date.now(),
@@ -401,11 +390,15 @@ saveMember = async function () {
       const row = MEMBERS.find(x => x.id === editId || x.uid === editId);
       if (!row) throw new Error('العضو مش موجود');
       await fdb.collection('members').doc(row.uid).update(data);
+      if (row.n && data.n && row.n !== data.n) {
+        await fdb.collection('logins').doc(await loginKey(data.n)).create({ e: row.e || '', uid: row.uid });
+        await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});
+      }
       toast('اتحفظ ✓');
     } else {
       const dup = await fdb.collection('logins').doc(await loginKey(n)).get();
       if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب'); return; }
-      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randDigits(6);
+      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randDigits(8);
       const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
       const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
@@ -413,14 +406,13 @@ saveMember = async function () {
       await second.auth().signOut();
       try { await second.delete(); } catch (e) {}
       const code = await nextCode();
+      const tok = randToken();
       await fdb.collection('members').doc(uid).set(Object.assign({}, data, {
         e: email, code, codeNum: parseInt(code.replace(/\D/g, ''), 10) || 0,
-        r: 'member', photo: '', ts: Date.now(), createdBy: fauth.currentUser.uid
+        r: 'member', photo: '', ts: Date.now(), createdBy: fauth.currentUser.uid, tok
       }));
       await fdb.collection('logins').doc(await loginKey(n)).create({ e: email, uid });
-      const tok = randToken();
-      await fdb.collection('qr').doc(tok).create({ e: email, uid, c: await sealPassword(tok, pass) });
-      await fdb.collection('members').doc(uid).update({ tok });
+      await fdb.collection('qr').doc(tok).create({ e: email, uid, p: pass });
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
     closeM('modal-form'); setPanel('members');

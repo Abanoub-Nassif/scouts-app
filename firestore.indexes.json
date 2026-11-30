@@ -1,0 +1,11 @@
+{
+  "indexes": [
+    { "collectionGroup": "posts", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "s", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" } ] },
+    { "collectionGroup": "posts", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "adm", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" } ] },
+    { "collectionGroup": "library", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "s", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

@@ -34,7 +34,9 @@ service cloud.firestore {
       allow update, delete: if isSup();
     }
 
-    /* a card token -> the sealed password for that card */
+    /* A card token -> that member's password. The token is the credential:
+       whoever holds the 24-char token can read it, exactly like holding the
+       printed card. Nothing readable is stored on the member document. */
     match /qr/{t} {
       allow get: if true;
       allow list: if false;
@@ -59,8 +61,10 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if signedIn() && (resource.data.s == 'all'
                  || resource.data.s == myStage()
-                 || (resource.data.adm == 1 && isAdm()));
-      allow create: if isAdm() && (isSup() ? true : request.resource.data.s == myStage());
+                 || (resource.data.s == 'admins' && isAdm()));
+      allow create: if isAdm() && (isSup()
+                 || request.resource.data.s == myStage()
+                 || request.resource.data.s == 'admins');
       allow update, delete: if isAdm() && (isSup() || resource.data.s == myStage());
     }
 
