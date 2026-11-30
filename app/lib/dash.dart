@@ -640,6 +640,26 @@ class _DashPageState extends State<DashPage> {
     ]);
   }
 
+  bool revoking = false;
+  Future<void> revokeAll() async {
+    if (widget.data.me['r'] != 'owner' || revoking) return;
+    if (!await confirm('كل الكروت القديمة', 'تبطّل')) return;
+    if (!await confirm('كل الكروت؟ العملية دي مينفعش ترجع فيها', 'متأكد إنك هتبطّل')) return;
+    final me = FirebaseAuth.instance.currentUser?.uid;
+    final rows = members.where((m) => '${m['tok'] ?? ''}'.isNotEmpty && '${m['uid'] ?? ''}'.isNotEmpty && m['uid'] != me).toList();
+    setState(() => revoking = true);
+    var ok = 0, bad = 0, streak = 0;
+    var stopped = false;
+    for (final m in rows) {
+      try { if (await reissueOne(m)) { ok++; streak = 0; } else { bad++; streak++; } } catch (_) { bad++; streak++; }
+      if (streak >= 5) { stopped = true; break; }
+      if (mounted) toast('بنبدّل... ${ok + bad}/${rows.length}');
+      await Future.delayed(Duration(milliseconds: (ok + bad) % 15 == 0 ? 4000 : 500));
+    }
+    if (mounted) setState(() => revoking = false);
+    toast(stopped ? 'وقفت بعد $ok كارت. استنى دقيقتين وشغّلها تاني، الإعادة آمنة' : 'اتبدّل $ok كارت${bad > 0 ? ' · فشل $bad، شغّلها تاني للباقي (آمنة)' : ''}', stopped || bad > 0);
+  }
+
   Widget membersList() {
     if (loadingMembers) return const Center(child: CircularProgressIndicator(color: navy));
     final d = widget.data;
@@ -660,8 +680,9 @@ class _DashPageState extends State<DashPage> {
       ]),
     ));
     return ListView(children: [
-      Row(children: [stat('عضو', members.length), stat('خبر', d.posts.length), stat('ملف', d.library.length)]),
+      Row(children: [stat('عضو', members.where((m) => (m['r'] ?? 'member') == 'member').length), stat('خبر', d.posts.length), stat('ملف', d.library.length)]),
       const SizedBox(height: 10),
+      if (widget.data.me['r'] == 'owner') Align(alignment: Alignment.centerRight, child: TextButton(onPressed: revoking ? null : revokeAll, child: Text(revoking ? 'بنبدّل...' : 'إبطال كل الكروت', style: const TextStyle(color: Color(0xFFC0392B), fontSize: 14)))),
       TextField(
         onChanged: (v) => setState(() => query = v),
         decoration: const InputDecoration(hintText: 'دوّر بالاسم أو الكود', prefixIcon: Icon(Icons.search), filled: true, fillColor: Color(0xD9FFFFFF), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide.none)),
