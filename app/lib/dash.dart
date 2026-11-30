@@ -241,7 +241,7 @@ class _DashPageState extends State<DashPage> {
       final key = n.text.trim().replaceAll(RegExp(r'\s+'), ' ');
       final dup = await FirebaseFirestore.instance.collection('logins').doc(loginKey(key)).get();
       if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', true); return; }
-      final pass = randDigits(8);
+      final pass = randDigits(12);
       final email = 'm${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1000)}@scouts.local';
       final second = await Firebase.initializeApp(name: 'creator${DateTime.now().millisecondsSinceEpoch}', options: fbOptions);
       String uid;

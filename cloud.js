@@ -430,7 +430,8 @@ saveMember = async function () {
     } else {
       const dup = await fdb.collection('logins').doc(await loginKey(n)).get();
       if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب'); return; }
-      const pass = (document.querySelector('#mf-pass') && document.querySelector('#mf-pass').value.trim()) || randDigits(8);
+      const pass = (document.querySelector('#mf-pass') && document.querySelector('#mf-pass').value.trim()) || randDigits(12);
+      if (pass.length < 10) { toast('كلمة السر لازم ١٠ حروف أو أرقام على الأقل', true); return; }
       const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
       const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
