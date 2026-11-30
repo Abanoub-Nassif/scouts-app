@@ -46,3 +46,4 @@ jobs:
           path: |
             app/build/app/outputs/flutter-apk/*.apk
             app/build/app/outputs/flutter-apk/SHA256SUMS.txt
+# secrets configured 2026-11-30
