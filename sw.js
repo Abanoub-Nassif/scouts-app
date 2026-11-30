@@ -1,4 +1,4 @@
-const C='scouts-v61';
+const C='scouts-v62';
 const A=['./','index.html','manifest.webmanifest','cloud.js','app.js','assets/app.css','assets/sheets.css','qrcode-lib.js','lock.js','dash/','dash/index.html','dash.css','dash.js','ui.js','assets/icons/logo-tile-256.webp','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-180.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(u).catch(()=>console.warn('precache miss',u))))).then(()=>self.skipWaiting()));
@@ -18,6 +18,7 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET')return;
   const url=new URL(req.url);
   if(url.origin!==location.origin)return;
+  if(url.searchParams.has('__ping'))return; /* reachability is network-only, never cached */
   if(req.mode==='navigate'){
     e.respondWith(
       fetch(req.url,{cache:'no-store',credentials:'same-origin'})

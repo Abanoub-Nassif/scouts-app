@@ -196,7 +196,7 @@ function validReachability(d){return !!d&&d.id==='./'&&d.name==='كشافة ما
 async function netProbe(){
   try{
     const c=new AbortController(),t=setTimeout(()=>c.abort(),2000);
-    const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'GET',cache:'no-store',signal:c.signal});
+    const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?__ping=1&_='+Date.now(),{method:'GET',cache:'no-store',signal:c.signal});
     clearTimeout(t);
     return r.status===200&&!r.redirected&&validReachability(await r.json());
   }catch(e){return false}
@@ -268,7 +268,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-40',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-41',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};

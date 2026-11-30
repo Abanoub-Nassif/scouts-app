@@ -76,7 +76,6 @@ class AppData extends ChangeNotifier {
   AppData();
   /// Preview data for screenshots and tests, no Firebase involved.
   @visibleForTesting
-  @visibleForTesting
   bool demo = false;
   AppData.demo(Map<String, dynamic> member, List<Post> posts, List<LibItem> lib) {
     demo = true;

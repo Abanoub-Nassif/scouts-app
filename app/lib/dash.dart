@@ -224,19 +224,20 @@ class _DashPageState extends State<DashPage> {
   /* the rules: a stage admin may only touch their own stage, never admins-only posts */
   bool canTouch(String stage, {bool admins = false}) => isSup || (!admins && stage == widget.data.stageKey);
 
-  Future<void> newMember() async {
+  Future<void> newMember({bool admin = false}) async {
     final n = TextEditingController(), dad = TextEditingController(), dadPh = TextEditingController();
     final mom = TextEditingController(), momPh = TextEditingController(), bd = TextEditingController(), addr = TextEditingController();
     String st = widget.data.stageKey == 'all' ? 'k' : widget.data.stageKey;
-    String g = 'm';
+    String g = 'm', role = 'stage';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: const Text('عضو جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text(admin?'أدمن جديد':'عضو جديد', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if(admin) DropdownButtonFormField<String>(value:role,decoration:const InputDecoration(labelText:'الصلاحية'),items:const[DropdownMenuItem(value:'stage',child:Text('أدمن مرحلة')),DropdownMenuItem(value:'super',child:Text('أدمن كبير'))],onChanged:(v)=>set(()=>role=v??'stage')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
               TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
               TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
@@ -274,7 +275,7 @@ class _DashPageState extends State<DashPage> {
     );
     if (ok != true) return;
     if (n.text.trim().isEmpty) { toast('اكتب اسم العضو', true); return; }
-    if (dadPh.text.trim().isEmpty && momPh.text.trim().isEmpty) { toast('لازم رقم واحد على الأقل من أولياء الأمور', true); return; }
+    if (!admin && dadPh.text.trim().isEmpty && momPh.text.trim().isEmpty) { toast('لازم رقم واحد على الأقل من أولياء الأمور', true); return; }
     if (!isSup && st != widget.data.stageKey) { toast('تقدر تضيف في مرحلتك بس', true); return; }
     try {
       final key = n.text.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -297,11 +298,11 @@ class _DashPageState extends State<DashPage> {
       final lk = loginKey(key);
       try {
         await db.collection('members').doc(uid).set({
-          'n': key, 'key': key, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': '',
+          'n': key, 'key': key, 's': admin && role=='super'?'all':st, 'g': g, 'bd': bd.text.trim(), 'phone': '',
           'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(),
           'addr': addr.text.trim(), 'notes': '', 'e': email, 'code': code,
           'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
-          'r': 'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
+          'r': admin?role:'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
           'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '', 'tok': tok,
         });
         await db.collection('logins').doc(lk).set({'e': email, 'uid': uid});
@@ -861,6 +862,7 @@ class _DashPageState extends State<DashPage> {
     final d = widget.data;
     return PageScroll(children: [
       stageChips(),
+      Align(alignment:Alignment.centerRight,child:dbtn('تحميل QR الكل PDF',()=>exportQrPdf(context,fMembers,widget.data),ghost:true)),const SizedBox(height:10),
       Row(children: [
         Expanded(child: Container(
           height: 46, padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -955,6 +957,7 @@ class _DashPageState extends State<DashPage> {
         const SizedBox(height: 10),
         Row(children: [
           small('الكارت', () => showMember(m)),
+          const SizedBox(width: 8),small('QR PDF', () => exportQrPdf(context,[m],widget.data)),
           const SizedBox(width: 8),
           if (isSup || m['r'] == 'member') small('تعديل', () => editMember(m)),
           if (isSup && !owner && m['uid'] != myUid) ...[
@@ -986,6 +989,7 @@ class _DashPageState extends State<DashPage> {
         const Text('كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل', style: TextStyle(fontSize: 14.5, color: muted, height: 1.6)),
       ]), pad: const EdgeInsets.fromLTRB(18, 16, 18, 16)),
       const SizedBox(height: 14),
+      Wrap(spacing:8,runSpacing:8,children:[if (isSup) dbtn('أدمن جديد',()=>newMember(admin:true)),dbtn('تحميل QR الأدمنز PDF',()=>exportQrPdf(context,[...big,...st],widget.data),ghost:true)]),
       if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
       sectionTitle('الأدمنز الكبار', big.length),
       for (final m in big) adminCard(m),
@@ -1054,6 +1058,7 @@ class _DashPageState extends State<DashPage> {
               try { toast(await reissueOne(m) ? 'اتعمل كارت جديد ✓' : 'مفيش كارت للعضو ده', false); } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
               if (mounted) { setState(() {}); showMember(m); }
             }, ghost: true),
+            if (link.isNotEmpty) dbtn('QR PDF',()=>exportQrPdf(context,[m],d),ghost:true),
             if (link.isNotEmpty) dbtn('حفظ كصورة', () => exportCard(context, m, d, share: false), ghost: true),
             if (link.isNotEmpty) dbtn('مشاركة', () => exportCard(context, m, d, share: true), ghost: true),
             if (link.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: link)); toast('اتنسخ ✓'); }, ghost: true),

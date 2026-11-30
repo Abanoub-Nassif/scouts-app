@@ -19,7 +19,7 @@ jobs:
         with: { flutter-version: '3.24.5', channel: 'stable', cache: true }
       - name: Calendar regression tests
         working-directory: app
-        run: flutter test test/age_test.dart
+        run: flutter test test/age_test.dart test/pdf_test.dart
       - name: Restore release keystore
         env: { KEYSTORE_BASE64: '${{ secrets.KEYSTORE_BASE64 }}' }
         run: |

@@ -130,7 +130,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                   const Expanded(child: Center(child: Text('امسح الكارت', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)))),
                   const SizedBox(width: 40),
                 ]),
-                const Spacer(),
+                const SizedBox(height: 48),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 400),
                   width: side, height: side,
@@ -167,7 +167,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                 ),
                 const SizedBox(height: 14),
                 Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFB3261E) : muted)),
-                const Spacer(),
+                const SizedBox(height: 40),
                 GestureDetector(
                   onTap: fromImage,
                   child: Container(
@@ -182,6 +182,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                 ),
                 const SizedBox(height: 14),
                 GestureDetector(onTap: () => Navigator.pop(c), child: const Padding(padding: EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 15)))),
+                const Spacer(),
                 const MadeBy(),
               ]),
             ),

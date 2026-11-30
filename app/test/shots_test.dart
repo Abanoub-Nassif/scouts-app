@@ -132,14 +132,16 @@ void main() {
       {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2012-05-05', 'phone': '', 'dadPh': '01000000000', 'tok': 'xB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now - 9},
     ];
     for (final e in [[0, 'ov'], [1, 'members'], [2, 'posts'], [3, 'library'], [4, 'admins']]) {
-      await t.pumpWidget(app(DashPage(demo('super'), key: ValueKey(e[1]), previewMembers: ms, initialTab: e[0] as int)));
+      await t.pumpWidget(app(DashPage((demo('super')..me['g']='m'), key: ValueKey(e[1]), previewMembers: ms, initialTab: e[0] as int)));
       await t.pump(const Duration(milliseconds: 600));
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dash-${e[1]}.png'));
     }
-    await t.pumpWidget(app(DashPage(demo('super'), previewMembers: ms)));
+    await t.pumpWidget(app(DashPage((demo('super')..me['g']='m'), previewMembers: ms)));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byIcon(Icons.menu_rounded));
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
+    expect(find.text('رجوع للتطبيق'),findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dash-drawer.png'));
   });
   testWidgets('crop and card export', (t) async {

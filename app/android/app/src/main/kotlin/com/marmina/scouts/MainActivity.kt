@@ -30,15 +30,17 @@ class MainActivity: FlutterActivity() {
                         val intent=Intent(Intent.ACTION_SEND).apply { type="image/png";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);clipData=android.content.ClipData.newRawUri("card",uri) }
                         startActivity(Intent.createChooser(intent,"مشاركة الكارت"));result.success("opened")
                     }
-                    "saveImage" -> {
+                    "saveImage", "savePdf" -> {
+                        val pdf=call.method=="savePdf"
+                        val mime=if(pdf)"application/pdf" else "image/png"
                         if(Build.VERSION.SDK_INT>=29){
-                            val values=ContentValues().apply {put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,"image/png");put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Scouts");put(MediaStore.Images.Media.IS_PENDING,1)}
-                            val uri=contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: throw Exception("insert failed")
+                            val values=ContentValues().apply {put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,mime);put(MediaStore.Images.Media.RELATIVE_PATH,if(pdf)"Download/Scouts" else "Pictures/Scouts");put(MediaStore.Images.Media.IS_PENDING,1)}
+                            val uri=contentResolver.insert(if(pdf)MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: throw Exception("insert failed")
                             try {contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: throw Exception("write failed");values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);contentResolver.update(uri,values,null,null);result.success("saved")}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
                         }else{
                             if(pendingResult!=null){result.error("busy","Save already open",null);return@setMethodCallHandler}
                             pendingBytes=bytes;pendingResult=result
-                            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="image/png";putExtra(Intent.EXTRA_TITLE,name)},4001)
+                            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type=mime;putExtra(Intent.EXTRA_TITLE,name)},4001)
                         }
                     }
                     else -> result.notImplemented()

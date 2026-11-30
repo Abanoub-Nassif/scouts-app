@@ -1,3 +1,5 @@
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -29,4 +31,22 @@ class MembershipExportCard extends StatelessWidget{
  Text('السن: ${dAge('${m['bd']??''}')} سنة',style:const TextStyle(fontSize:10,color:Color(0xFF4B5470))),
  Text('${m['code']??''}',textDirection:TextDirection.ltr,style:const TextStyle(fontSize:10,color:Color(0xFF4B5470))),
  ]));}
+}
+
+Future<void> exportQrPdf(BuildContext context,List<Map<String,dynamic>> members,AppData data) async {
+ if(members.isEmpty){appToast(context,'مفيش حد في الاختيار ده',true);return;}
+ final bw=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('نسخة الطباعة'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('ملون')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('أبيض وأسود'))]));
+ if(bw==null||!context.mounted)return;
+ try{appToast(context,'بيجهّز الـPDF…');final bytes=await qrPdfBytes(members,data,bw:bw);await _channel.invokeMethod<String>('savePdf',{'bytes':bytes,'name':'scouts-qr-cards.pdf'});if(context.mounted)appToast(context,'ملف الـPDF جاهز');}catch(_){if(context.mounted)appToast(context,'مقدرتش أحفظ الـPDF',true);}
+}
+
+Future<Uint8List> qrPdfBytes(List<Map<String,dynamic>> members,AppData data,{bool bw=false}) async {
+ final font=pw.Font.ttf(await rootBundle.load('assets/fonts/Kufi-400.ttf'));
+ final bold=pw.Font.ttf(await rootBundle.load('assets/fonts/Kufi-700.ttf'));
+ final logo=pw.MemoryImage((await rootBundle.load('assets/icons/logo-emblem-512.webp')).buffer.asUint8List());
+ final doc=pw.Document();
+ for(var i=0;i<members.length;i+=4){final batch=members.skip(i).take(4).toList();doc.addPage(pw.Page(pageFormat:PdfPageFormat.a4,margin:const pw.EdgeInsets.all(28),theme:pw.ThemeData.withFont(base:font,bold:bold),build:(_)=>pw.Wrap(spacing:18,runSpacing:18,children:batch.map((m)=>pw.Container(width:260,height:380,padding:const pw.EdgeInsets.all(12),decoration:pw.BoxDecoration(color:bw?PdfColors.white:PdfColor.fromHex('#FFFAF0'),border:pw.Border.all(color:PdfColor.fromHex('#2D2563'),width:2),borderRadius:pw.BorderRadius.circular(12)),child:pw.Column(children:[
+ pw.Directionality(textDirection:pw.TextDirection.rtl,child:pw.Text('كشافة مارمينا وأبي سيفين',style:pw.TextStyle(fontSize:11,fontWeight:pw.FontWeight.bold))),pw.SizedBox(height:10),pw.Image(logo,width:46,height:46),pw.SizedBox(height:12),pw.BarcodeWidget(barcode:pw.Barcode.qrCode(),data:'https://abanoub-nassif.github.io/scouts-app/#q=${m['tok']??''}',width:170,height:170),pw.SizedBox(height:14),pw.Directionality(textDirection:pw.TextDirection.rtl,child:pw.Text(data.titledName(m),textAlign:pw.TextAlign.center,style:pw.TextStyle(fontSize:14,fontWeight:pw.FontWeight.bold))),pw.Directionality(textDirection:pw.TextDirection.rtl,child:pw.Text(data.roleLabel(m),style:const pw.TextStyle(fontSize:10))),pw.Directionality(textDirection:pw.TextDirection.rtl,child:pw.Text('السن: ${dAge('${m['bd']??''}')} سنة',style:const pw.TextStyle(fontSize:10))),pw.Text('${m['code']??''}',style:const pw.TextStyle(fontSize:10))
+ ]))).toList())));}
+ return doc.save();
 }
