@@ -430,6 +430,7 @@ document.addEventListener('click', async e => {
     const kind = delT.kind, id = delT.id;
     if (kind === 'mem' || kind === 'adm') {
       const row = MEMBERS.find(x => x.id === id || x.uid === id);
+      if (row && !row.uid) { toast('العضو ده مش متسجل على السيرفر', 1); return; }
       if (row) {
         await fdb.collection('members').doc(row.uid).delete();
         if (row.n) await fdb.collection('logins').doc(await loginKey(row.n)).delete().catch(() => {});

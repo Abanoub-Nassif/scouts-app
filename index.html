@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>كشافة مارمينا وأبي سيفين</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap"><link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--navy:#2d2563;--navy2:#4a3d99;--ink:#1c2a44;--muted:#7b8194;--line:rgba(45,37,99,.1);--gold:#c9a24a;--e:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -943,15 +943,7 @@ drawQRs();renderAll();
 /* ================= captain dashboard ================= */
 const DST={a:'أشبال',k:'كشافة',m:'متقدم'};
 const DPT={ov:'نظرة عامة',members:'الأعضاء',posts:'النشر',library:'المكتبة',admins:'الأدمنز'};
-let MEMBERS=[
- {id:'SC-1042',n:'مينا جرجس',s:'k',g:'m',r:'captain',bd:'2006-03-14',phone:'01012345678',dad:'جرجس فؤاد',dadPh:'01234567890',mom:'مارينا سمير',momPh:'01122334455',addr:'شبرا الخيمة – شارع المطرية',join:'2022-09-01',notes:'قائد مرحلة كشافة'},
- {id:'SC-1043',n:'بيشوي عادل فؤاد',s:'k',g:'m',bd:'2009-07-02',phone:'01098765432',dad:'عادل فؤاد',dadPh:'01276543210',mom:'نيفين ماجد',momPh:'01155667788',addr:'شبرا الخيمة – شارع أحمد عرابي',join:'2023-09-05',notes:'قائد طليعة'},
- {id:'SC-1044',n:'كيرلس مجدي صليب',s:'k',g:'m',bd:'2010-01-19',phone:'01144556677',dad:'مجدي صليب',dadPh:'01066778899',mom:'إيريني سمير',momPh:'01233445566',addr:'شبرا الخيمة – بهتيم',join:'2023-09-05',notes:''},
- {id:'SC-1045',n:'فيلوباتير سمير رزق',s:'k',g:'m',bd:'2009-09-30',phone:'01011223344',dad:'سمير رزق',dadPh:'01199887766',mom:'مارتينا نبيل',momPh:'01055443322',addr:'شبرا الخيمة – مسطرد',join:'2024-09-10',notes:''},
- {id:'SC-1046',n:'ستيفن ماجد حنا',s:'k',g:'m',bd:'2008-04-21',phone:'01277889900',dad:'ماجد حنا',dadPh:'01022334455',mom:'سارة جمال',momPh:'01188990011',addr:'شبرا الخيمة – شارع 15 مايو',join:'2024-09-10',notes:'محتاج متابعة في الحضور'},
- {id:'SC-1047',n:'مينا رأفت شكري',s:'k',g:'m',bd:'2011-11-08',phone:'01166778899',dad:'رأفت شكري',dadPh:'01211223344',mom:'دميانة فادي',momPh:'01099887766',addr:'شبرا الخيمة – عزبة عثمان',join:'2025-09-12',notes:''},
- {id:'SC-1031',n:'مارك صفوت لبيب',s:'a',g:'m',bd:'2013-05-08',phone:'01033445566',dad:'صفوت لبيب',dadPh:'01144332211',mom:'مريم عاطف',momPh:'01266554433',addr:'شبرا الخيمة',join:'2024-09-10',notes:''},
- {id:'SC-1021',n:'أندرو جمال حبيب',s:'m',g:'m',bd:'2006-06-17',phone:'01255667788',dad:'جمال حبيب',dadPh:'01077665544',mom:'إيمان رشدي',momPh:'01133221100',addr:'شبرا الخيمة',join:'2021-09-01',notes:''}];
+let MEMBERS=[]; /* filled from Firestore by cloud.js - no demo rows */
 let dPanel='ov',mdCur=null,editId=null,postType='news',postFile=null,postObj=null,postAud='all',postMedia=[];
 const $d=s=>document.querySelector(s), $$d=s=>[...document.querySelectorAll(s)];
 const DMON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -1065,7 +1057,7 @@ function saveMember(){
  const ph=$d('#mf-phone').value.trim(),dph=$d('#mf-dadph').value.trim(),mph=$d('#mf-momph').value.trim();
  if(!dph&&!mph){toast('لازم رقم واحد على الأقل من أولياء الأمور: الأب أو الأم');$d('#mf-dadph').focus();return}
  const v={n:n,g:segGet('mf-g')||'m',bd:$d('#mf-bd').value,phone:$d('#mf-phone').value.trim(),join:$d('#mf-join').value,dad:$d('#mf-dad').value.trim(),dadPh:$d('#mf-dadph').value.trim(),mom:$d('#mf-mom').value.trim(),momPh:$d('#mf-momph').value.trim(),addr:$d('#mf-addr').value.trim(),notes:$d('#mf-notes').value.trim()};
- if(editId){const m=MEMBERS.find(x=>x.id===editId);if(m){Object.assign(m,v);if(isSup())m.s=$d('#mf-stage').value||m.s}toast('اتحفظ ✓')}
+ if(editId){const m=MEMBERS.find(x=>x.id===editId);if(m&&!m.uid){toast('العضو ده مش متسجل على السيرفر، مفيش حفظ',1);return}if(m){Object.assign(m,v);if(isSup())m.s=$d('#mf-stage').value||m.s}toast('اتحفظ ✓')}
  else{MEMBERS.push(Object.assign({id:'SC-'+(1048+MEMBERS.length),s:$d('#mf-stage').value||'k'},v));toast('العضو اتضاف ✓')}
  closeM('modal-form');renderDash();setPanel('members');
 }
@@ -1455,8 +1447,8 @@ renderDash();setPanel('ov');syncCaptain();
  if(sv&&sv.n){setMe(sv)}
  applyHash();if(!history.state)history.replaceState({d:0},'',location.hash||'#login')})();
 
-</script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="cloud.js"></script>
+</script><script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script defer src="cloud.js"></script>
 </body></html>
