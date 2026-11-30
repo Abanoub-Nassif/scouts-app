@@ -43,3 +43,4 @@ h2{font-size:20px;color:var(--navy);margin-bottom:10px}
 footer{text-align:center;padding:22px 12px 34px;color:var(--muted);font-size:14px}
 footer a{color:var(--navy);font-weight:700;text-decoration:none;border-bottom:1.5px solid var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.steps p{flex:1;min-width:0}
