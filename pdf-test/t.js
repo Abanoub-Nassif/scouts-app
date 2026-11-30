@@ -1,12 +1,12 @@
 
-var REMOTE='https://abanoub-nassif.github.io/scouts-app/pdf-test/sample.pdf';
+var REMOTE=new URL('sample.pdf',location.href).href;   /* same host as this page, so every tab works on Pages and Vercel */
 var LOCAL=new URL('sample.pdf',location.href).href;
 var V=[
 ['A','أ) iframe عادي بلينك الملف','iframe',REMOTE,'المتصفح هو اللي يقرر. على كروم أندرويد غالباً بيحمّل الملف أو بيطلع زرار فتح بدل العرض.'],
 ['A2','أ٢) object/embed','object',REMOTE,'نفس فكرة (أ) بس بوسم تاني. على أندرويد كروم غالباً مش بيعرض.'],
 ['B','ب) عارض درايف ١ (gview)','iframe','https://docs.google.com/gview?embedded=1&url='+encodeURIComponent(REMOTE),'عارض درايف/جوجل. محتاج نت، ولينك الملف يكون عام، وجوجل هي اللي بتجيب الملف وتعرضه (يعني الملف بيعدّي على سيرفرات جوجل). مرات بيطلع فاضي أول مرة، جرّب تحديث.'],
 ['C','ج) عارض درايف ٢ (viewerng)','iframe','https://drive.google.com/viewerng/viewer?embedded=true&url='+encodeURIComponent(REMOTE),'نفس عارض درايف بصيغة تانية. نفس الشروط: نت + لينك عام + جوجل بتجيب الملف. ممكن جوجل توقفه في أي وقت.'],
-['E','هـ) قارئ خفيف (pdf.js ٣.١١ legacy)','iframe','light.html','قارئ مكتوب مخصوص للموبايل الضعيف: بيرسم الصفحة اللي قدامك والتي قبلها وبعدها بس، وبيحدّد حجم الرسم، والتكبير بإصبعين، والخلفية رمادي زي درايف، والملف بيتحفظ في الكاش للقراءة من غير نت. محتاج تحميل حوالي ١.٥ ميجا أول مرة.'],
+['E','هـ) قارئ خفيف (pdf.js ٣.١١ legacy)','iframe','light.html','قارئ مكتوب مخصوص للموبايل الضعيف: بيرسم الصفحة اللي قدامك والتي قبلها وبعدها بس، وبيحدّد حجم الرسم، والتكبير بإصبعين، والخلفية رمادي زي درايف، والملف بيتحفظ في كاش المتصفح بعد أول فتح (ده مش معناه إن الصفحة نفسها بتشتغل من غير نت في التجربة دي، لإن الصفحة محتاجة نت). محتاج تحميل حوالي ١.٥ ميجا أول مرة.'],
 ['D','د) عارض pdf.js اللي معانا','iframe','../vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(LOCAL)+'&locale=ar#zoom=page-width&pagemode=none','شغال جوه الموقع، من غير جوجل. أول فتح بيحمّل حوالي ٢ ميجا.']
 ];
 var tabs=document.getElementById('tabs'),box=document.getElementById('box'),note=document.getElementById('note'),st=document.getElementById('st');
