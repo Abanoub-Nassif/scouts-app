@@ -377,7 +377,7 @@ saveMember = async function () {
   const n = $d('#mf-name').value.trim();
   if (!n) { toast('اكتب اسم العضو'); $d('#mf-name').focus(); return; }
   const dph = $d('#mf-dadph').value.trim(), mph = $d('#mf-momph').value.trim();
-  if (!dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); $d('#mf-dadph').focus(); return; }
+  if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); $d('#mf-dadph').focus(); return; }
   const st = stageKey($d('#mf-stage').value) || 'k';
   if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس'); return; }
   const data = {

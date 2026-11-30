@@ -1130,7 +1130,14 @@ $$d('[data-close]').forEach(b=>b.addEventListener('click',()=>closeM(b.dataset.c
 $d('#dash-back').addEventListener('click',()=>go('profile'));
 const od=$('#open-dash');if(od)od.addEventListener('click',()=>go('dash'));
 $d('#dash-new-member').addEventListener('click',()=>openForm(null));
-$d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member');if(m)openForm(m)});
+$d('#md-edit').addEventListener('click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;openForm(m);
+ setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=v};
+  f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
+  f('#mf-dad',m.dad);f('#mf-dadph',m.dadPh);f('#mf-mom',m.mom);f('#mf-momph',m.momPh);
+  f('#mf-addr',m.addr);f('#mf-notes',m.notes);
+  const st=document.querySelector('#mf-stage');if(st&&m.s)st.value=m.s;
+  const g=document.querySelector('#mf-g');if(g&&m.g){g.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===m.g))}
+ },80)});
 $d('#mf-save').addEventListener('click',()=>saveMember());
 $d('#post-send').addEventListener('click',()=>sendPost());
 $d('#post-type').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setPostType(b.dataset.t)});
