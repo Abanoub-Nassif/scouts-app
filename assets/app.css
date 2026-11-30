@@ -430,3 +430,8 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .rdp{position:relative;background:#fff;border-radius:6px;box-shadow:0 6px 22px rgba(45,37,99,.16);overflow:hidden;flex:0 0 auto}
 .rdp canvas{display:block;direction:ltr;unicode-bidi:isolate;letter-spacing:0;background:#fff}
 .rd-stage{text-align:center;touch-action:pan-x pan-y}
+/* the standard pdf.js viewer takes the whole page area */
+.rd-embed{flex:1;min-height:60vh;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 22px rgba(45,37,99,.16)}
+.rd-embed[hidden]{display:none}
+.rd-embed iframe{display:block;width:100%;height:calc(100dvh - 150px);border:0;background:#fff}
+body.rd-embed-on #rd-zr,body.rd-embed-on .rd-pg{display:none}

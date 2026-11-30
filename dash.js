@@ -570,7 +570,7 @@ setTimeout(function(){window.__scoutsRoute()},2500);
    never holds 60 bitmaps. Zoom re-draws at the new scale with a pixel cap for
    low-end phones. Download stays its own button. */
 function openReader(l){READ=l;go('read');renderReader()}
-var rdDoc=null,rdZ=1,rdTok=0,rdObs=null,rdBase=1,rdRatio=1.414,rdCurP=1,rdBusy=false;
+var rdDoc=null,rdZ=1,rdTok=0,rdObs=null,rdBase=1,rdRatio=1.414,rdCurP=1,rdBusy=false,rdEmbed=false,rdEmbedURL='';
 const RD_MAXPIX=4.2e6,RD_CAPDPR=2,RD_MARGIN=900;
 function rdBoxes(){return $$('#rd-pages .rdp')}
 function rdBox(p){return document.querySelector('#rd-pages .rdp[data-p="'+p+'"]')}
@@ -639,25 +639,101 @@ function rdApplyZoom(z){
  st.scrollTop=top*f;st.scrollLeft=left*f;
  rdRerender();
 }
+/* the file itself: a saved copy first (works offline), then the network */
+async function rdFile(l){
+ let b=DL.has(l.id)?await dbGet(l.id):null;
+ if(b&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
+ if(!b)b=await pdfBlob(l);
+ return b;
+}
+function rdShowEmbed(on){
+ rdEmbed=on;
+ const e=$('#rd-embed'),s=$('#rd-stage');
+ if(e)e.hidden=!on;
+ if(s)s.hidden=on;
+ document.body.classList.toggle('rd-embed-on',on);
+}
+/* the standard pdf.js viewer (the one book sites use) inside an iframe: its own
+   toolbar, real pinch and double-tap zoom, Arabic text as it is in the file.
+   If it does not come up in 9 s we go back to our own page below. */
+function rdTryEmbed(blob,tok){
+ return new Promise(res=>{
+  const fr=$('#rd-frame');if(!fr)return res(false);
+  let url='';try{url=URL.createObjectURL(blob)}catch(e){return res(false)}
+  let done=false;
+  const finish=ok=>{
+   if(done)return;done=true;clearInterval(poll);clearTimeout(tm);
+   if(!ok){try{URL.revokeObjectURL(url)}catch(e){}try{fr.removeAttribute('src')}catch(e){}}
+   res(ok);
+  };
+  const poll=setInterval(()=>{
+   if(tok!==rdTok)return finish(false);
+   try{
+    const w=fr.contentWindow,a=w&&w.PDFViewerApplication;
+    if(a&&a.pagesCount>0&&!a.documentLoadFailed){rdEmbedURL=url;rdStyleViewer(fr);rdShowEmbed(true);finish(true)}
+   }catch(e){}
+  },350);
+  const tm=setTimeout(()=>finish(false),9000);
+  fr.onerror=()=>finish(false);
+  fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'#locale=ar&zoom=page-width&pagemode=none';
+ });
+}
+/* the viewer is Google-like once the extra panels are out of the way: keep the
+   page navigation, zoom, download and print, drop the sidebar and the editing tools */
+const RD_VIEWER_CSS='#sidebarToggle,#sidebarContainer,'+
+ '#editorModeButtons,#secondaryToolbarToggle,#viewFind,#presentationMode,#documentProperties{'+
+ 'display:none!important}#outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}'+
+ '#toolbarContainer{background:#fff!important;border-bottom:1px solid #e6e3f2!important;padding:4px 6px!important;overflow:hidden}'+
+ '#toolbarViewer{border:0!important;width:100%!important;min-height:38px!important}'+
+ '#toolbarViewerMiddle{position:static!important;transform:none!important;margin-inline-start:auto!important}'+
+ '#toolbarViewerRight{display:flex!important;gap:2px!important}'+
+ '#toolbarViewer{gap:4px!important}'+
+ '#pageNumber{width:42px!important;min-width:42px!important;height:30px!important;font-size:13px!important}'+
+ '#numPages{font-size:13px!important}'+
+ '.toolbarButton{width:30px!important;height:30px!important}'+
+ '#zoomIn,#zoomOut{width:30px!important;height:30px!important}'+
+ '#scaleSelect{display:none!important}';
+function rdStyleViewer(fr){
+ let n=0;
+ const put=()=>{
+  n++;
+  try{
+   const d=fr.contentDocument;
+   if(d&&d.head&&!d.getElementById('scouts-viewer-css')){
+    const st=d.createElement('style');st.id='scouts-viewer-css';st.textContent=RD_VIEWER_CSS;d.head.appendChild(st);
+   }
+   if(d&&d.getElementById('scouts-viewer-css')){clearInterval(t);return}
+  }catch(e){}
+  if(n>20)clearInterval(t);
+ };
+ const t=setInterval(put,400);put();
+}
 async function renderReader(){
  const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdZ=1;rdCurP=1;
  $('#rd-title').textContent=l.t;
  const cc=$('#rd-cur');if(cc)cc.textContent='1';
  const tt=$('#rd-total');if(tt)tt.textContent='…';
+ rdShowEmbed(false);
  rdMsg('بيجهّز الملف…');
+ let b=null;
+ try{b=await rdFile(l)}catch(e){if(tok===rdTok)rdFail(l);return}
+ if(tok!==rdTok)return;
+ if(await rdTryEmbed(b,tok))return;
+ if(tok!==rdTok)return;
+ await renderReaderFallback(l,b,tok);
+}
+async function renderReaderFallback(l,b,tok){
+ rdShowEmbed(false);
  try{await loadPdfJs()}catch(e){if(tok===rdTok)rdFail(l,'lib');return}
  let doc;
  try{
-  let b=DL.has(l.id)?await dbGet(l.id):null;
-  if(b&&(await b.slice(0,5).text())!=='%PDF-'){await dbDel(l.id);DL.delete(l.id);b=null}
-  if(!b)b=await pdfBlob(l);
   doc=await window.pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
  }catch(e){if(tok===rdTok)rdFail(l);return}
  if(tok!==rdTok){try{doc.destroy()}catch(e){}return}
  rdDoc=doc;
  try{const p1=await doc.getPage(1);const v=p1.getViewport({scale:1});rdRatio=v.height/v.width;rdBase=rdWidth()/v.width}catch(e){rdRatio=1.414;rdBase=1}
  if(tok!==rdTok)return;
- if(tt)tt.textContent=doc.numPages;
+ const tt=$('#rd-total');if(tt)tt.textContent=doc.numPages;
  const m=$('#rd-msg');if(m)m.hidden=true;
  rdLayout();
  const st=$('#rd-stage');if(st)st.scrollTop=0;
