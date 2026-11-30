@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:pdfx/pdfx.dart';
 
+import 'dart:io';
+
 import 'main.dart' show navy, muted, appToast;
-import 'pdfcover.dart' show looksPdf;
+import 'pdfcover.dart' show pdfFile;
 
 const _files = MethodChannel('com.marmina.scouts/files');
 
@@ -22,7 +23,7 @@ class PdfViewerPage extends StatefulWidget {
 }
 
 class _PdfViewerPageState extends State<PdfViewerPage> {
-  Uint8List? _bytes;
+  File? _file;
   PdfControllerPinch? _ctl;
   bool _loading = true;
   bool _failed = false;
@@ -43,11 +44,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   Future<void> _load() async {
     try {
-      final r = await http.get(Uri.parse(widget.url)).timeout(const Duration(seconds: 40));
-      if (r.statusCode != 200 || !looksPdf(r.bodyBytes)) throw 'unusable file';
-      final ctl = PdfControllerPinch(document: PdfDocument.openData(r.bodyBytes));
+      /* streamed to a cache file and checked: the viewer never holds the whole PDF in memory */
+      final f = await pdfFile(widget.url);
+      final ctl = PdfControllerPinch(document: PdfDocument.openFile(f.path));
       if (!mounted) return;
-      setState(() { _bytes = r.bodyBytes; _ctl = ctl; _loading = false; });
+      setState(() { _file = f; _ctl = ctl; _loading = false; });
     } catch (_) {
       if (!mounted) return;
       setState(() { _loading = false; _failed = true; });
@@ -55,12 +56,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   }
 
   Future<void> _save() async {
-    final b = _bytes;
-    if (b == null || _saving) return;
+    final f = _file;
+    if (f == null || _saving) return;
     setState(() => _saving = true);
     try {
       final name = '${widget.title.trim().isEmpty ? 'scouts' : widget.title.trim()}.pdf';
-      await _files.invokeMethod<String>('savePdf', {'bytes': b, 'name': name});
+      await _files.invokeMethod<String>('savePdf', {'bytes': await f.readAsBytes(), 'name': name});
       if (mounted) appToast(context, 'الملف اتحفظ في التنزيلات ✓');
     } catch (_) {
       if (mounted) appToast(context, 'مقدرتش أحفظ الملف', true);
@@ -87,7 +88,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
               ),
             IconButton(
               tooltip: 'تحميل',
-              onPressed: _bytes == null || _saving ? null : _save,
+              onPressed: _file == null || _saving ? null : _save,
               icon: const Icon(Icons.download_rounded),
             ),
           ],
