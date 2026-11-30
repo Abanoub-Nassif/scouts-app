@@ -562,19 +562,19 @@ function qrLinkLogin() {
   const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
   if (!m) return;
   const start = async () => {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) {
       const ok = await cloudLoginToken(m[1]);
       if (ok) {
         try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
         toast('تم الدخول');
         return;
       }
-      if (i === 0) await new Promise(r => setTimeout(r, 900));
+      if (i < 3) await new Promise(r => setTimeout(r, 1200));
     }
     toast('الكارت مش شغال، جرب تاني');
   };
   let started = false;
-  const once = () => { if (started) return; started = true; setTimeout(start, 80); };
+  const once = () => { if (started) return; started = true; setTimeout(start, 1200); };
   try { fauth.onAuthStateChanged(() => once()); } catch (e) {}
   setTimeout(once, 2500);
 }
