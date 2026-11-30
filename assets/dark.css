@@ -87,7 +87,7 @@ html[data-theme=dark] .avatar.ph{background-color:#1b1838}
 /* primary surfaces with white text: purple gradient + glow */
 html[data-theme=dark] .btn.pri,html[data-theme=dark] .dbtn,html[data-theme=dark] .dfab,html[data-theme=dark] .rd-bar .rd-dlb,html[data-theme=dark] .booterr button{background:var(--gl);color:#fff;box-shadow:0 10px 28px rgba(110,90,255,.38),inset 0 1px 0 rgba(255,255,255,.25)}
 html[data-theme=dark] .dbtn.danger,html[data-theme=dark] .recbtn{background:linear-gradient(140deg,#e0584a,#b8301f)!important;box-shadow:0 10px 24px rgba(220,70,50,.28)!important}
-html[data-theme=dark] .avatar,html[data-theme=dark] .dmav,html[data-theme=dark] .pho{background:var(--gl);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 6px 18px rgba(80,60,200,.4)}
+html[data-theme=dark] .avatar,html[data-theme=dark] .dmav,html[data-theme=dark] .pho{background-image:var(--gl);background-size:cover;background-position:center;background-repeat:no-repeat;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 6px 18px rgba(80,60,200,.4)}
 html[data-theme=dark] .pho{border-color:#0d0b22}
 html[data-theme=dark] .avatar.ph,html[data-theme=dark] .dmav.ph{background-size:cover;background-position:center}
 html[data-theme=dark] .btn.sec{background:rgba(255,255,255,.06);color:#d4cfff;border:1.5px solid rgba(170,158,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
