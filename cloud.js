@@ -188,18 +188,19 @@ async function loadMyToken() {
    composite index), sorted here instead. */
 function watchAll() {
   const st = (CUR && CUR.s) || 'k';
-  const merge = (a, b) => { const m = new Map(); a.forEach(r => m.set(r.id, r)); b.forEach(r => m.set(r.id, r)); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
-  const addP = rows => { fillArray(NEWS, merge(NEWS.filter(x => x._kind === 'news'), rows.filter(r => r._kind === 'news'))); renderAll(); if(window.renderDash)renderDash(); };
-  const addL = rows => { fillArray(LIB, merge(LIB, rows)); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
+  const SRC = { posts: {}, library: {} };
+  const mergeAll = kind => { const m = new Map(); Object.values(SRC[kind]).forEach(rows => rows.forEach(r => m.set(r.id, r))); return [...m.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)); };
+  const addP = (key, rows) => { SRC.posts[key] = rows.filter(r => r._kind === 'news'); fillArray(NEWS, mergeAll('posts')); renderAll(); if(window.renderDash)renderDash(); };
+  const addL = (key, rows) => { SRC.library[key] = rows; fillArray(LIB, mergeAll('library')); renderAll(); if(window.renderDash)renderDash(); if (VIEW) renderView(); };
   const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
-    if (kind === 'library') addL(rows); else addP(rows);
+    if (kind === 'library') addL(val, rows); else addP(val, rows);
     if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
   }, () => {});
   unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {
     unsub.push(fdb.collection('posts').where('s', '==', 'admins').orderBy('ts', 'desc').limit(120).onSnapshot(sn => {
-      addP(sn.docs.map(d => postRow(d.id, d.data())));
+      addP('admins', sn.docs.map(d => postRow(d.id, d.data())));
     }, () => {}));
     unsub.push(fdb.collection('members').onSnapshot(sn => {
       const rows = sn.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
