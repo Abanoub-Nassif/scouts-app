@@ -199,13 +199,17 @@ async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
+/* a cover we already built is remembered, so home can show it without loading
+   pdf.js at all (the heavy part only runs on the library page) */
+function coverCacheGet(id){try{const m=JSON.parse(localStorage.getItem('scouts-covers')||'{}');return m[id]||''}catch(e){return ''}}
+function coverCachePut(id,url){try{const m=JSON.parse(localStorage.getItem('scouts-covers')||'{}');m[id]=url;const k=Object.keys(m);while(k.length>6)delete m[k.shift()];localStorage.setItem('scouts-covers',JSON.stringify(m))}catch(e){}}
 /* the cover and the reader both need the same file: keep the last few in memory
    instead of downloading the same PDF twice (capped, oldest goes first) */
 const PDC=new Map();let PDCB=0;
 async function pdfBlob(l){
  if(PDC.has(l.id))return PDC.get(l.id);
  const b=await srcBlob(l);
- try{if(b&&b.size<8e6){while((PDC.size>=4||PDCB+b.size>14e6)&&PDC.size){const k=PDC.keys().next().value;PDCB-=PDC.get(k).size||0;PDC.delete(k)}PDC.set(l.id,b);PDCB+=b.size}}catch(e){}
+ try{if(b&&b.size<8e6){while((PDC.size>=2||PDCB+b.size>8e6)&&PDC.size){const k=PDC.keys().next().value;PDCB-=PDC.get(k).size||0;PDC.delete(k)}PDC.set(l.id,b);PDCB+=b.size}}catch(e){}
  return b;
 }
 /* a refused PDF can stay in the browser's own cache as an error page: always ask for a fresh copy */
@@ -509,6 +513,7 @@ async function pdfCoverURL(l){
   const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
   l.coverURL=c.toDataURL('image/jpeg',.88);
+  coverCachePut(l.id,l.coverURL);
  }catch(e){l.coverTries=(l.coverTries||0)+1;l.coverFail=(e&&e.message==='notpdf')?'notpdf':(l.coverFail||'');if(l.coverTries>=3||l.coverFail==='notpdf')l.coverURL=''}
  return l.coverURL;
 }

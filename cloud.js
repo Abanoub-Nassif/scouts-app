@@ -296,8 +296,9 @@ function watchAll() {
    the original upload (two of them were 1.6 MB each) */
 function thumbUrl(u, w) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/upload/') < 0) return u;
-  if (/\/upload\/[a-z_]+[a-z0-9_,]*\//.test(u)) return u;
-  return u.replace('/upload/', '/upload/f_auto,q_auto,w_' + w + '/');
+  if (u.indexOf('/video/upload/') > -1) return u;              /* video keeps its own URLs */
+  if (/\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;      /* already transformed (f_auto,q_auto,w_640/...) */
+  return u.replace('/upload/', '/upload/f_auto,q_auto,w_' + w + '/');   /* lands before the version segment */
 }
 function postRow(id, d) {
   return {
@@ -312,6 +313,7 @@ function libRow(id, d) {
     id, s: esc(d.s || 'all'), t: esc(d.t || ''), k: ['pdf', 'video', 'audio'].includes(d.kind) ? d.kind : 'pdf', pin: d.pin ? 1 : 0,
     col: parseInt(d.col, 10) || 0, sz: esc(d.sz || ''), dur: esc(d.dur || ''), pg: parseInt(d.pg, 10) || 0,
     url: safeUrl(d.url), poster: safeUrl(d.poster), by: esc(d.by || ''), ts: +d.ts || 0,
+    coverURL: (typeof coverCacheGet === 'function' ? coverCacheGet(id) : '') || undefined,
     pid: String(d.pid || ''), provider: String(d.provider || ''), uid: String(d.uid || '')
   };
 }
