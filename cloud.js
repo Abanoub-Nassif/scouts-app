@@ -1,0 +1,489 @@
+/* =========================================================================
+   cloud.js — the real backend for كشافة مارمينا وأبي سيفين
+   Firebase Auth + Firestore, Cloudinary for media (via the storage router).
+   It sits on top of the approved prototype UI: the design and every screen
+   stay exactly as they were, this file replaces only the data underneath.
+   ========================================================================= */
+
+const FB = {
+  apiKey: "AIzaSyDNSEom4RpU_pvW_Xw4E9qktCdtPG4PDIo",
+  authDomain: "scouts-marmina.firebaseapp.com",
+  projectId: "scouts-marmina",
+  storageBucket: "scouts-marmina.firebasestorage.app",
+  messagingSenderId: "754860431875",
+  appId: "1:754860431875:web:db16620e0d143d38c20c36"
+};
+firebase.initializeApp(FB);
+const fdb = firebase.firestore();
+try { fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+const fauth = firebase.auth();
+
+/* ------------------------------------------------------------------ stages
+   Data-driven: the three stages, each with the boys' and girls' name.
+   Content is per stage; only the label follows the member's gender.        */
+let STAGES = [
+  { k: 'a', m: 'أشبال', f: 'زهرات' },
+  { k: 'k', m: 'كشافة', f: 'مرشدات' },
+  { k: 'm', m: 'متقدم', f: 'متقدم' }
+];
+function stageLabel(k, g) {
+  const s = STAGES.find(x => x.k === k);
+  if (!s) return k || '';
+  return (g === 'f' ? (s.f || s.m) : s.m);
+}
+function stageKey(v) {
+  if (!v) return '';
+  const s = STAGES.find(x => x.k === v || x.m === v || x.f === v);
+  return s ? s.k : v;
+}
+
+/* --------------------------------------------------------------- storage
+   Router: providers in order, first one with room wins. v1 ships Cloudinary. */
+const ROUTER = {
+  providers: [
+    { id: 'cloudinary', cloud: 'scouts-marmina', preset: 'scouts_unsigned', quotaGB: 25 }
+  ],
+  pick() { return this.providers[0]; }
+};
+async function uploadMedia(file, kind) {
+  const p = ROUTER.pick();
+  const type = kind === 'image' ? 'image' : (kind === 'video' ? 'video' : 'raw');
+  const url = 'https://api.cloudinary.com/v1_1/' + p.cloud + '/' + type + '/upload';
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('upload_preset', p.preset);
+  fd.append('folder', 'scouts');
+  const r = await fetch(url, { method: 'POST', body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!j.secure_url) throw new Error((j.error && j.error.message) || 'فشل الرفع');
+  return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind };
+}
+
+/* ---------------------------------------------------------------- state */
+let CUR = null;            // my member document (raw)
+let ready = false;
+/* MEMBERS and ADMINS already exist in the prototype script (same global
+   scope); we only refill them, never redeclare. */
+let unsub = [];
+
+/* the prototype declared these; we replace the contents, never the binding */
+function fillArray(arr, items) { arr.length = 0; items.forEach(x => arr.push(x)); }
+
+const nameKey = n => String(n || '').trim().replace(/\s+/g, ' ');
+const codeOf = uid => 'SC-' + String(uid).slice(-6).toUpperCase();
+
+/* map a member document into the shape the prototype's screens expect */
+function toRow(d) {
+  return {
+    id: d.code || codeOf(d.uid), uid: d.uid,
+    n: d.n || '', s: d.s || 'k', g: d.g || 'm', r: d.r || 'member',
+    bd: d.bd || '', phone: d.phone || '', join: d.join || '',
+    dad: d.dad || '', dadPh: d.dadPh || '', mom: d.mom || '', momPh: d.momPh || '',
+    addr: d.addr || '', notes: d.notes || '', photo: d.photo || '',
+    pw: d.pin || '', e: d.e || ''
+  };
+}
+
+/* ------------------------------------------------------------------ boot */
+async function boot() {
+  // stage list from config (falls back to the built-in three)
+  try {
+    const c = await fdb.collection('config').doc('app').get();
+    if (c.exists && Array.isArray(c.data().stages) && c.data().stages.length) {
+      STAGES = c.data().stages;
+      STAGES.forEach(s => { SNAME[s.k] = s.m; DST[s.k] = s.m; });
+      SNAME.all = 'للكل';
+    }
+  } catch (e) {}
+  fauth.onAuthStateChanged(async user => {
+    unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = [];
+    if (!user) { CUR = null; me = null; authed = false; go('login', false); return; }
+    try {
+      const snap = await fdb.collection('members').doc(user.uid).get();
+      if (!snap.exists) { toast('الحساب مش متسجل كعضو'); await fauth.signOut(); return; }
+      CUR = Object.assign({ uid: user.uid }, snap.data());
+      afterLogin();
+      watchAll();
+    } catch (e) {
+      toast('مشكلة في النت، جرب تاني');
+    }
+  });
+}
+
+function afterLogin() {
+  const m = CUR;
+  setMe({ n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g || 'm', photo: m.photo || '' });
+  try { localStorage.setItem('scouts-me', JSON.stringify({ n: m.n })); } catch (e) {}
+}
+
+/* live data: posts, library, members (admins only) */
+function watchAll() {
+  unsub.push(fdb.collection('posts').orderBy('ts', 'desc').limit(200).onSnapshot(s => {
+    const rows = s.docs.map(d => postRow(d.id, d.data()));
+    fillArray(NEWS, rows.filter(r => r._kind === 'news'));
+    renderAll(); renderDash();
+  }, () => {}));
+
+  unsub.push(fdb.collection('library').orderBy('ts', 'desc').limit(300).onSnapshot(s => {
+    const rows = s.docs.map(d => libRow(d.id, d.data()));
+    fillArray(LIB, rows);
+    renderAll(); renderDash(); if (VIEW) renderView();
+  }, () => {}));
+
+  if (isAdm()) {
+    unsub.push(fdb.collection('members').onSnapshot(s => {
+      const rows = s.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
+      fillArray(MEMBERS, rows);
+      fillArray(ADMINS, rows.filter(r => r.r === 'stage' || r.r === 'super' || r.r === 'owner'));
+      renderDash(); renderAdmins(); renderAll();
+    }, () => {}));
+  }
+}
+
+function postRow(id, d) {
+  return {
+    id, _kind: d.kind || 'news', s: d.s || 'all', adm: d.adm ? 1 : 0,
+    t: d.t || '', body: d.body || '', by: d.by || '', ic: d.ic || 'star',
+    pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0,
+    media: (d.media || []).map(m => ({ k: m.k, src: m.url }))
+  };
+}
+function libRow(id, d) {
+  return {
+    id, s: d.s || 'all', t: d.t || '', k: d.kind || 'pdf', pin: d.pin ? 1 : 0,
+    col: d.col || 0, sz: d.sz || '', dur: d.dur || '', pg: d.pg || 0,
+    url: d.url || '', poster: d.poster || '', by: d.by || '', ts: d.ts || 0,
+    pid: d.pid || '', provider: d.provider || ''
+  };
+}
+function ago(ts) {
+  if (!ts) return 'دلوقتي';
+  const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return 'دلوقتي';
+  if (s < 3600) return 'منذ ' + Math.floor(s / 60) + ' دقيقة';
+  if (s < 86400) return 'منذ ' + Math.floor(s / 3600) + ' ساعة';
+  if (s < 172800) return 'أمس';
+  if (s < 2592000) return 'منذ ' + Math.floor(s / 86400) + ' يوم';
+  return new Date(ts).toLocaleDateString('ar-EG');
+}
+
+/* ------------------------------------------------------------ identities */
+function dispName(m) {
+  if (!m) return '';
+  const a = admOf(m);
+  if (a) return ttl(a) + a.n;
+  const mem = MEMBERS.find(x => x.n === m.n || (m.i && x.id === m.i));
+  if (mem && mem.r === 'stage') return lw(mem.g) + ' ' + mem.n;
+  return m.n || '';
+}
+function admOf(m) {
+  if (!m) return null;
+  return ADMINS.find(a => (m.i && a.id === m.i) || (m.n && a.n === m.n)) || null;
+}
+function phOf(m) {
+  const a = m && admOf(m);
+  return (m && (m.photo || (a && a.photo))) || '';
+}
+
+/* ------------------------------------------------------------------ login */
+function loginErrorText(code) {
+  if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') return 'كلمة السر غلط';
+  if (code === 'auth/user-not-found') return 'الاسم ده مش موجود';
+  if (code === 'auth/too-many-requests') return 'محاولات كتير، استنى شوية وجرب';
+  if (code === 'auth/network-request-failed') return 'النت واقع، جرب تاني';
+  return 'مش قادر أدخلك، جرب تاني';
+}
+async function cloudLogin() {
+  const n = $('#login-name').value.trim(), p = $('#login-pass').value.trim();
+  if (!n || !p) { toast('اكتب الاسم وكلمة السر'); return; }
+  try {
+    const l = await fdb.collection('logins').doc(nameKey(n)).get();
+    if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن'); return; }
+    await fauth.signInWithEmailAndPassword(l.data().e, p);
+    toast('تم الدخول بنجاح');
+  } catch (e) {
+    toast(loginErrorText(e && e.code));
+  }
+}
+
+/* QR: the card carries a token; the token document holds the credentials. */
+async function cloudLoginToken(token) {
+  try {
+    const q = await fdb.collection('qr').doc(String(token).trim()).get();
+    if (!q.exists) { msg('الكارت ده مش متسجل', 1); return false; }
+    const d = q.data();
+    await fauth.signInWithEmailAndPassword(d.e, d.p);
+    return true;
+  } catch (e) {
+    msg('الكارت ده مش شغال، كلم الأدمن', 1);
+    return false;
+  }
+}
+
+/* the prototype calls accept(text) with whatever the scanner read */
+function cardToken(text) {
+  const m = String(text || '').match(/[?&#]q=([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : (String(text || '').match(/^[A-Za-z0-9_-]{16,}$/) ? String(text).trim() : null);
+}
+accept = function (text) {
+  const tok = cardToken(text);
+  if (!tok) { msg('الكود ده مش كارت', 1); return false; }
+  msg('بندخلك…');
+  cloudLoginToken(tok).then(ok => {
+    if (!ok) return;
+    $('#scanner').classList.add('done');
+    toast('تم الدخول');
+    stopScan(true);
+    setTimeout(() => { $('#scanner').classList.remove('done'); if (cur() === 'qr') go('home'); }, 600);
+  });
+  return true;
+};
+
+/* ----------------------------------------------------------------- logout */
+document.addEventListener('click', e => {
+  if (e.target.closest('#logout-btn')) {
+    e.preventDefault(); e.stopPropagation();
+    fauth.signOut().then(() => { toast('تم تسجيل الخروج'); });
+  }
+}, true);
+
+/* ------------------------------------------------------------- publishing */
+sendPost = async function () {
+  const t = $d('#post-title').value.trim();
+  if (!t) { toast('اكتب العنوان الأول'); $d('#post-title').focus(); return; }
+  if (postType === 'audio' && !postObj) { toast('سجّل صوت أو ارفع ملف الأول'); return; }
+  const btn = $d('#post-send'); const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'بيرفع…';
+  try {
+    const stage = $d('#post-stage').value || (me && stageKey(me.s)) || 'k';
+    const scope = postType === 'news' ? (postAud === 'stage' ? stage : 'all') : stage;
+    const base = {
+      s: scope, adm: postAud === 'admins' ? 1 : 0, pin: $d('#post-pin').checked ? 1 : 0,
+      by: (me && me.n) || '', byCode: (me && me.i) || '', ts: Date.now(),
+      uid: fauth.currentUser ? fauth.currentUser.uid : ''
+    };
+    if (postType === 'news') {
+      const media = [];
+      for (const m of postMedia) {
+        if (!m.f) continue;
+        const up = await uploadMedia(m.f, m.k === 'video' ? 'video' : 'image');
+        media.push({ k: m.k, url: up.url, pid: up.pid, provider: up.provider });
+      }
+      await fdb.collection('posts').add(Object.assign({}, base, {
+        kind: 'news', t, body: $d('#post-desc').value.trim(), ic: 'star', media
+      }));
+      postMedia = []; renderPostMedia();
+      closeM('modal-post'); setPanel('posts'); toast('اتنشر ✓');
+    } else {
+      const kind = postType === 'audio' ? 'audio' : (postType === 'video' ? 'video' : 'pdf');
+      let media = { url: '', pid: '', provider: '', bytes: 0 };
+      if (postObj) media = await uploadMedia(postObj, kind === 'video' ? 'video' : 'raw');
+      await fdb.collection('library').add(Object.assign({}, base, {
+        kind, t, url: media.url, pid: media.pid, provider: media.provider,
+        sz: postObj ? fsz(postObj.size) : '', dur: (kind === 'audio' && typeof recDur !== 'undefined' && recDur) ? fmt(recDur) : '',
+        pg: 0, col: Math.floor(Math.random() * 4)
+      }));
+      postObj = null; postFile = null;
+      closeM('modal-post'); setPanel('library'); toast('اتنشر ✓');
+    }
+  } catch (e) {
+    toast('الرفع فشل: ' + (e && e.message ? e.message : 'جرب تاني'));
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+};
+
+/* keep the picked files, the prototype only kept names */
+$d('#post-media').addEventListener('change', e => {
+  [...e.target.files].forEach(f => {
+    const k = f.type.indexOf('video/') === 0 ? 'video' : (f.type.indexOf('image/') === 0 ? 'image' : null);
+    if (!k) return;
+    postMedia.push({ k, f, name: f.name, url: k === 'image' ? URL.createObjectURL(f) : '' });
+  });
+  e.target.value = ''; renderPostMedia();
+});
+$d('#post-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  postObj = f; postFile = f;
+  $d('#post-file-name').textContent = f.name + ' · ' + fsz(f.size);
+  if (!$d('#post-title').value.trim()) $d('#post-title').value = f.name.replace(/\.[^.]+$/, '');
+});
+
+/* --------------------------------------------------------------- members */
+async function nextCode() {
+  try {
+    const s = await fdb.collection('members').orderBy('code', 'desc').limit(1).get();
+    const last = s.empty ? 1000 : parseInt(String(s.docs[0].data().code || 'SC-1000').replace(/\D/g, ''), 10);
+    return 'SC-' + ((isNaN(last) ? 1000 : last) + 1);
+  } catch (e) { return 'SC-' + Math.floor(1000 + Math.random() * 8999); }
+}
+function randPass() {
+  let p = ''; for (let i = 0; i < 6; i++) p += Math.floor(Math.random() * 10);
+  return p;
+}
+function randToken() {
+  const c = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let r = ''; for (let i = 0; i < 24; i++) r += c[Math.floor(Math.random() * c.length)];
+  return r;
+}
+
+saveMember = async function () {
+  const n = $d('#mf-name').value.trim();
+  if (!n) { toast('اكتب اسم العضو'); $d('#mf-name').focus(); return; }
+  const dph = $d('#mf-dadph').value.trim(), mph = $d('#mf-momph').value.trim();
+  if (!dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور'); $d('#mf-dadph').focus(); return; }
+  const st = stageKey($d('#mf-stage').value) || 'k';
+  if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس'); return; }
+  const data = {
+    n, key: nameKey(n), s: st, g: segGet('mf-g') || 'm',
+    bd: $d('#mf-bd').value, phone: $d('#mf-phone').value.trim(), join: $d('#mf-join').value,
+    dad: $d('#mf-dad').value.trim(), dadPh: dph, mom: $d('#mf-mom').value.trim(), momPh: mph,
+    addr: $d('#mf-addr').value.trim(), notes: $d('#mf-notes').value.trim()
+  };
+  const btn = $d('#mf-save'); btn.disabled = true;
+  try {
+    if (editId) {
+      const row = MEMBERS.find(x => x.id === editId || x.uid === editId);
+      if (!row) throw new Error('العضو مش موجود');
+      await fdb.collection('members').doc(row.uid).update(data);
+      toast('اتحفظ ✓');
+    } else {
+      const pass = ($d('#mf-pass') && $d('#mf-pass').value.trim()) || randPass();
+      const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
+      const second = firebase.initializeApp(FB, 'creator' + Date.now());
+      const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
+      const uid = cred.user.uid;
+      await second.auth().signOut();
+      try { await second.delete(); } catch (e) {}
+      const code = await nextCode();
+      await fdb.collection('members').doc(uid).set(Object.assign({}, data, {
+        e: email, pin: pass, code, r: 'member', photo: '', ts: Date.now(),
+        createdBy: fauth.currentUser.uid
+      }));
+      await fdb.collection('logins').doc(nameKey(n)).set({ e: email, uid });
+      const tok = randToken();
+      await fdb.collection('qr').doc(tok).set({ e: email, p: pass, uid });
+      await fdb.collection('members').doc(uid).update({ tok });
+      toast('العضو اتضاف ✓ · كلمة السر ' + pass);
+    }
+    closeM('modal-form'); setPanel('members');
+  } catch (e) {
+    const m = e && e.code === 'auth/email-already-in-use' ? 'الإيميل مستخدم' : (e && e.message ? e.message : 'حصلت مشكلة');
+    toast(m);
+  } finally { btn.disabled = false; }
+};
+
+/* delete (the prototype's confirm button) */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#del-ok');
+  if (!b || !delT) return;
+  try {
+    const kind = delT.kind, id = delT.id;
+    if (kind === 'mem' || kind === 'adm') {
+      const row = MEMBERS.find(x => x.id === id || x.uid === id);
+      if (row) {
+        await fdb.collection('members').doc(row.uid).delete();
+        if (row.n) await fdb.collection('logins').doc(nameKey(row.n)).delete().catch(() => {});
+      }
+    } else if (kind === 'news') {
+      const row = NEWS.find(x => x.id === id);
+      await fdb.collection('posts').doc(id).delete();
+      (row && row.media || []).forEach(m => queueDelete(m));
+    } else {
+      const row = LIB.find(x => x.id === id);
+      await fdb.collection('library').doc(id).delete();
+      if (row && row.pid) queueDelete({ provider: row.provider, pid: row.pid });
+    }
+    toast('اتمسح ✓');
+  } catch (err) { toast('مقدرش يمسح، جرب تاني'); }
+}, true);
+
+function queueDelete(m) {
+  if (!m || !m.pid) return;
+  fdb.collection('deletions').add({
+    provider: m.provider || 'cloudinary', pid: m.pid, url: m.url || '',
+    by: fauth.currentUser ? fauth.currentUser.uid : '', ts: Date.now(), tries: 0, done: false
+  }).catch(() => {});
+}
+
+/* pin / unpin from the dashboard */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pin]');
+  if (!b) return;
+  const [kind, id] = b.dataset.pin.split(':');
+  const col = kind === 'lib' ? 'library' : 'posts';
+  const arr = kind === 'lib' ? LIB : NEWS;
+  const row = arr.find(x => x.id === id);
+  if (!row) return;
+  try {
+    await fdb.collection(col).doc(id).update({ pin: row.pin ? 0 : 1 });
+    toast(row.pin ? 'اتشال التثبيت' : 'اتثبت ✓');
+  } catch (err) { toast('مقدرش، جرب تاني'); }
+}, true);
+
+/* ------------------------------------------------------------- downloads */
+doDownload = async function (l) {
+  try {
+    toast('بنزّل…');
+    if (!l.url) { toast('الملف مش مرفوع'); return; }
+    const r = await fetch(l.url);
+    const b = await r.blob();
+    await dbPut(l.id, b);
+    DL.add(l.id);
+    renderAll(); if (VIEW) renderView();
+    toast('اتحفظ على الجهاز ✓');
+  } catch (e) { toast('التحميل فشل، جرب تاني'); }
+};
+
+/* the item page needs the real URL for pdf/video/audio */
+const _renderView = renderView;
+renderView = function () {
+  if (VIEW && VIEW.url) { VIEW.blob = null; }
+  _renderView();
+  if (VIEW && VIEW.url) {
+    const v = $('#v-el');
+    if (v && !v.src) { v.src = VIEW.url; }
+  }
+};
+
+/* keep the stage chips honest for a member */
+const _fillStageSel = fillStageSel;
+fillStageSel = function (sel, withAll, cur) {
+  const o = STAGES.map(s => [s.k, s.m]);
+  if (withAll) o.push(['all', 'للكل']);
+  if (isSup()) { sel.innerHTML = o.map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); sel.disabled = false; sel.value = cur && o.some(x => x[0] === cur) ? cur : 'all'; }
+  else { sel.innerHTML = `<option value="${stageKey(me.s)}">${stageLabel(stageKey(me.s), me.g)}</option>`; sel.disabled = true; sel.value = stageKey(me.s); }
+};
+
+/* --------------------------------------------------------------- startup */
+boot();
+
+
+/* ------------------------------------------------------- the card QR code
+   Encodes a link the app can open: <site>#q=<token>. The token document
+   holds the credentials, so a card can be re-issued without touching the
+   password, and the QR itself never prints a password.                    */
+enc = function (m) {
+  const row = MEMBERS.find(x => x.id === m.i || x.n === m.n) ||
+              (CUR && (CUR.code === m.i || CUR.n === m.n) ? toRow(CUR) : null);
+  const tok = (row && row.tok) || (CUR && (CUR.code === m.i || CUR.n === m.n) ? CUR.tok : '');
+  return tok ? site() + '#q=' + tok : site() + '#m=' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: m.n }))));
+};
+qrSVG = function (m) {
+  const q = qrcode(0, 'M');
+  q.addData(enc(m));
+  q.make();
+  const n = q.getModuleCount();
+  let r = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) r += `<rect x="${x + 2}" y="${y + 2}" width="1" height="1" fill="#14274a"/>`;
+  const z = n + 4;
+  return `<svg width="200" height="200" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/>${r}</svg>`;
+};
+
+/* open a scanned link: #q=<token> logs the member straight in */
+(async function () {
+  const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
+  if (!m) return;
+  const ok = await cloudLoginToken(m[1]);
+  if (ok) { history.replaceState({ d: 0 }, '', site()); toast('تم الدخول'); }
+})();
