@@ -122,10 +122,6 @@ html[data-theme=dark] .cropbox{background:#000}
 html[data-theme=dark] .toast{background:#1d1a35;border-color:rgba(255,255,255,.14)}
 
 /* loading screens */
-html[data-theme=dark] #boot{background:radial-gradient(120% 90% at 50% 38%,#17123a 0%,#0a0818 50%,#05050a 100%)}
-html[data-theme=dark] .dload{background:linear-gradient(180deg,#05050a,#0a0818 50%,#0d0b22)}
-html[data-theme=dark] .dload-in span{color:#9a98b5}
-html[data-theme=dark] .dspin{border-color:rgba(255,255,255,.14);border-top-color:#8b7dff}
 html[data-theme=dark] .libchk:before{border-color:rgba(255,255,255,.18);border-top-color:#8b7dff}
 
 /* dashboard side menu: darker, same purple family */
@@ -133,8 +129,21 @@ html[data-theme=dark] .dside,html[data-theme=dark] .dnavm{background:linear-grad
 html[data-theme=dark] .dtopm{background:linear-gradient(150deg,rgba(24,19,60,.92),rgba(10,8,26,.92))}
 html[data-theme=dark] .dnav-btn.on{background:rgba(139,125,255,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(170,158,255,.25)}
 html[data-theme=dark] .dmain{background:transparent}
-html[data-theme=dark] .logo,html[data-theme=dark] .dload-in img{filter:drop-shadow(0 8px 18px rgba(110,90,255,.35))}
+html[data-theme=dark] .logo{filter:drop-shadow(0 8px 18px rgba(110,90,255,.35))}
 html[data-theme=dark] .madeby a,html[data-theme=dark] .dmadeby a{color:#b9b4e6}
 html.tswitch body,html.tswitch .post,html.tswitch .card,html.tswitch .lit,html.tswitch .tabbar,html.tswitch .top,html.tswitch .btn,html.tswitch .input,html.tswitch .dcard,html.tswitch .dstat{transition:background .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease}
 html[data-theme=dark] .theme-tg{background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4)}
 html[data-theme=dark] .dtopm .theme-tg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18)}
+
+/* loading screens (dark is the default look) */
+html[data-theme=dark] #boot,html[data-theme=dark] #dload{background:radial-gradient(120% 90% at 50% 38%,#1a1445 0%,#0b0920 50%,#05050a 100%)}
+html[data-theme=dark] #boot .sp-glow,html[data-theme=dark] #dload .sp-glow{background:radial-gradient(circle at 50% 42%,rgba(139,125,255,.22),transparent 58%)}
+html[data-theme=dark] #boot .g-sh,html[data-theme=dark] #dload .g-sh{stroke:rgba(0,0,12,.6)}
+html[data-theme=dark] #boot .g-rim,html[data-theme=dark] #dload .g-rim{stroke:rgba(255,255,255,.55)}
+html[data-theme=dark] #boot .sg1,html[data-theme=dark] #dload .sg1{stop-color:#fff;stop-opacity:.75}
+html[data-theme=dark] #boot .sg2,html[data-theme=dark] #dload .sg2{stop-color:#8b7dff;stop-opacity:.28}
+html[data-theme=dark] #boot .sg3,html[data-theme=dark] #dload .sg3{stop-color:#6ec9ff;stop-opacity:.5}
+html[data-theme=dark] #boot .g-gold,html[data-theme=dark] #dload .g-gold{stroke:rgba(240,205,120,.9)}
+html[data-theme=dark] #boot .sp-name,html[data-theme=dark] #dload .sp-name{color:#fffaf0}
+html[data-theme=dark] #boot .sp-sub,html[data-theme=dark] #dload .sp-sub{color:#e3dcff}
+html[data-theme=dark] #boot .sp-bar,html[data-theme=dark] #dload .sp-bar{background:rgba(255,250,240,.16)}

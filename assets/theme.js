@@ -1,7 +1,7 @@
 /* dark / light theme: runs in <head> so the right colours show on first paint */
 (function(){
   var K='scouts-theme',h=document.documentElement;
-  function get(){try{return localStorage.getItem(K)==='dark'?'dark':'light'}catch(e){return 'light'}}
+  function get(){try{return localStorage.getItem(K)==='light'?'light':'dark'}catch(e){return 'dark'}}
   function put(t){try{localStorage.setItem(K,t)}catch(e){}}
   function apply(t){
     h.setAttribute('data-theme',t);

@@ -161,27 +161,34 @@ img[data-l]{object-fit:contain;object-position:center}
  .seg button svg{width:12px;height:12px}
 }
 
-#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 38%,#3b3183 0%,#2d2563 45%,#14103a 100%);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}
-#boot.gone,#boot.out{opacity:0;pointer-events:none}
-/* ---- splash from bob-elhaker.vercel.app (#splash): same timings (sppulse 2.2s, spbar 1.2s, fade .45s),
-        rings replaced by a line traced around the emblem's own silhouette ---- */
-#boot .sp-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(201,162,74,.08),transparent 55%)}
-#boot .sp-box{position:relative;text-align:center}
-#boot .sp-ring{position:relative;width:196px;height:196px;margin:0 auto 20px}
-#boot .sp-logo{position:absolute;inset:0;animation:sppulse 2.2s ease-in-out infinite}
-#boot .sp-logo img{display:block;width:100%;height:100%;object-fit:contain}
-#boot .sp-out{position:absolute;left:21px;top:0;width:154px;height:196px;overflow:visible;pointer-events:none}
-#boot .sp-out path{fill:none;stroke:#c9a24a;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1361.9;stroke-dashoffset:1361.9;animation:spdraw 1.3s ease-out .1s forwards}
-#boot .sp-echo path{stroke:rgba(201,162,74,.5);stroke-width:1.8;transform-box:fill-box;transform-origin:center;animation:spdraw 1.3s ease-out .1s forwards,spring 2.2s ease-out 1.5s infinite}
+#boot,#dload{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 38%,#fffdf6 0%,#f7ead0 55%,#efd9ab 100%);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease,visibility .45s}
+#boot.gone,#boot.out,#dload.gone{opacity:0;visibility:hidden;pointer-events:none}
+/* ---- splash: emblem with a glass tube traced around its own silhouette (rim, body, gold refraction, specular edge, soft shadow) ---- */
+#boot .sp-glow,#dload .sp-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(201,162,74,.16),transparent 58%)}
+#boot .sp-box,#dload .sp-box{position:relative;text-align:center}
+#boot .sp-ring,#dload .sp-ring{position:relative;width:196px;height:196px;margin:0 auto 20px}
+#boot .sp-logo,#dload .sp-logo{position:absolute;inset:0;animation:sppulse 2.2s ease-in-out infinite}
+#boot .sp-logo img,#dload .sp-logo img{display:block;width:100%;height:100%;object-fit:contain}
+#boot .sp-out,#dload .sp-out{position:absolute;left:21px;top:0;width:154px;height:196px;overflow:visible;pointer-events:none}
+#boot .sp-out use,#dload .sp-out use{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1361.9;stroke-dashoffset:1361.9;animation:spdraw 1.3s ease-out .1s forwards}
+#boot .g-sh,#dload .g-sh{stroke:rgba(45,37,99,.38);stroke-width:11}
+#boot .g-rim,#dload .g-rim{stroke:rgba(255,255,255,.95);stroke-width:10}
+#boot .g-body,#dload .g-body{stroke:url(#spg);stroke-width:7.2}
+#boot .g-gold,#dload .g-gold{stroke:rgba(201,162,74,.95);stroke-width:1.3}
+#boot .g-spec,#dload .g-spec{stroke:#fff;stroke-width:1.9;opacity:1}
+#boot .sg1,#dload .sg1{stop-color:#fff;stop-opacity:.9}
+#boot .sg2,#dload .sg2{stop-color:#cfc6ff;stop-opacity:.35}
+#boot .sg3,#dload .sg3{stop-color:#2d2563;stop-opacity:.75}
+#boot .sp-echo use,#dload .sp-echo use{stroke:rgba(201,162,74,.45);stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:spdraw 1.3s ease-out .1s forwards,spring 2.2s ease-out 1.5s infinite}
 @keyframes spdraw{to{stroke-dashoffset:0}}
 @keyframes spring{0%{transform:scale(1);opacity:.5}70%{transform:scale(1.07);opacity:.14}100%{transform:scale(1.12);opacity:0}}
 @keyframes sppulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-#boot .sp-name{font-size:22px;font-weight:800;color:#fffaf0;white-space:nowrap}
-#boot .sp-sub{color:#bdb6e4;font-size:14.5px;margin-top:6px}
-#boot .sp-bar{width:170px;height:3px;background:rgba(255,250,240,.14);border-radius:99px;margin:18px auto 0;overflow:hidden}
-#boot .sp-bar i{display:block;height:100%;width:38%;border-radius:99px;background:#c9a24a;animation:spbar 1.2s ease-in-out infinite}
+#boot .sp-name,#dload .sp-name{font-size:22px;font-weight:800;color:#2d2563;white-space:nowrap}
+#boot .sp-sub,#dload .sp-sub{color:#7a6428;font-size:14.5px;font-weight:600;margin-top:6px}
+#boot .sp-bar,#dload .sp-bar{width:170px;height:3px;background:rgba(45,37,99,.14);border-radius:99px;margin:18px auto 0;overflow:hidden}
+#boot .sp-bar i,#dload .sp-bar i{display:block;height:100%;width:38%;border-radius:99px;background:#c9a24a;animation:spbar 1.2s ease-in-out infinite}
 @keyframes spbar{0%{margin-right:0;width:12%}50%{width:38%}100%{margin-right:88%;width:12%}}
-@media (prefers-reduced-motion:reduce){#boot .sp-logo,#boot .sp-out path,#boot .sp-bar i{animation:none!important}#boot .sp-out path{stroke-dashoffset:0!important}}
+@media (prefers-reduced-motion:reduce){#boot .sp-logo,#boot .sp-out use,#boot .sp-bar i,#dload .sp-logo,#dload .sp-out use,#dload .sp-bar i{animation:none!important}#boot .sp-out use,#dload .sp-out use{stroke-dashoffset:0!important}}
 @keyframes dr1{from{transform:translate3d(0,0,0)}to{transform:translate3d(6vmin,5vmin,0) scale(1.08)}}
 @keyframes dr2{from{transform:translate3d(0,0,0)}to{transform:translate3d(-6vmin,-4vmin,0) scale(1.1)}}
 @keyframes glowb{from{opacity:.7;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
