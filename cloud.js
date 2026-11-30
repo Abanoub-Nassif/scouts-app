@@ -179,7 +179,7 @@ async function loadMyToken() {
     CUR.tok = snap.docs.map(d => d.id).sort()[0];
     const row = MEMBERS.find(x => x.uid === CUR.uid || x.id === (CUR.code || codeOf(CUR.uid)));
     if (row) row.tok = CUR.tok;
-    if (typeof drawQRs === 'function') drawQRs();
+    if (typeof drawProfileQR === 'function') drawProfileQR();
   } catch (e) { /* no card, or the rules line is not published yet */ }
 }
 
