@@ -334,7 +334,13 @@ accept = function (text) {
 document.addEventListener('click', e => {
   if (e.target.closest('#logout-btn')) {
     e.preventDefault(); e.stopPropagation();
-    fauth.signOut().then(() => { toast('تم تسجيل الخروج'); });
+    fauth.signOut().then(async () => {
+      toast('تم تسجيل الخروج');
+      /* wipe the account data cached on this device (session, local Firestore cache); the app shell stays cached */
+      try { Object.keys(localStorage).filter(k => k.indexOf('scouts-') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      try { await fdb.terminate(); await fdb.clearPersistence(); } catch (e) {}
+      setTimeout(() => { try { location.hash = '#login'; location.reload(); } catch (e) {} }, 700);
+    });
   }
 }, true);
 
