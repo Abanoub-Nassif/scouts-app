@@ -229,6 +229,7 @@ function bootWatchdog() {
   setTimeout(() => { bootStalled(); }, 12000);   /* only fires when the first data never came */
 }
 function retryBoot() {
+  window.__rc=(window.__rc||0)+1;
   if (typeof BOOT === 'undefined') return;
   const has = (typeof NEWS !== 'undefined' && NEWS.length) || (typeof LIB !== 'undefined' && LIB.length);
   BOOT.fail = false;
