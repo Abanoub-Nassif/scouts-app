@@ -205,7 +205,10 @@ function watchAll() {
       const rows = sn.docs.map(d => toRow(Object.assign({ uid: d.id }, d.data())));
       fillArray(MEMBERS, rows);
       fillArray(ADMINS, rows.filter(r => r.r === 'stage' || r.r === 'super' || r.r === 'owner'));
-      if(window.renderDash)if(window.renderDash)renderDash(); if(window.renderAdmins)if(window.renderAdmins)renderAdmins(); renderAll();
+      if(window.renderDash)if(window.renderDash)renderDash(); if(window.renderAdmins)if(window.renderAdmins)renderAdmins();
+      /* the honorific (المالك / القائد) comes from the admin record, so re-render the name once the members arrive */
+      if(me)setName(me.n);
+      renderAll();
     }, () => {}));
   }
 }
