@@ -682,8 +682,9 @@ function rdTryEmbed(blob,tok){
  });
 }
 /* the viewer is Google-like once the extra panels are out of the way: keep the
-   page navigation, zoom, download and print, drop the sidebar and the editing tools */
-const RD_VIEWER_CSS='#sidebarToggle,#sidebarContainer,'+
+   page navigation and zoom, drop the sidebar, the editing tools, and the viewer's
+   own download/print icons (our تحميل button above is the only download) */
+const RD_VIEWER_CSS='#sidebarToggle,#sidebarContainer,#download,#print,'+
  '#editorModeButtons,#secondaryToolbarToggle,#viewFind,#presentationMode,#documentProperties{'+
  'display:none!important}#outerContainer.sidebarOpen #mainContainer{margin-inline-start:0!important}'+
  '#toolbarContainer{background:#fff!important;border-bottom:1px solid #e6e3f2!important;padding:4px 6px!important;overflow:hidden}'+
