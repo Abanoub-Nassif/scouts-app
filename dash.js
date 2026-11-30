@@ -13,7 +13,7 @@ const isSup=()=>!!me&&(me.r==='super'||me.r==='owner');
 let dSF='all';
 function dKey(){return isSup()?dSF:skey(me&&me.s)}
 function dMy(){const k=dKey();return MEMBERS.filter(m=>k==='all'||m.s===k)}
-function dPosts(){const k=dKey();return NEWS.filter(x=>k==='all'||x.s===k)}
+function dPosts(){const k=dKey();return NEWS.filter(x=>k==='all'||x.s===k||x.s==='admins')}
 function dLibs(){const k=dKey();return LIB.filter(x=>k==='all'||x.s===k)}
 const DIC={
  ov:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
@@ -44,9 +44,9 @@ function renderDash(){
   ['audio',ls.filter(x=>x.k==='audio').length,'تسجيل صوتي']].map(([ic,n,l],i)=>`<div class="dstat" data-stat="${['members','posts','library','library'][i]}" style="animation:rise .45s var(--e) ${i*60}ms both"><div class="st-top"><div class="ic">${dic(ic)}</div><b>${n}</b></div><span>${l}</span></div>`).join('');
  dashLoaded();
  $d('#ov-posts-count').textContent=ps.length+' منشور';
- $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
+ $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
- $d('#ov-members-count').textContent=my.length+' عضو';
+ $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
  $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dmav" style="width:34px;height:34px;font-size:12px">${m.n.trim()[0]||''}</div><div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${m.phone||'—'}</small></div></div>`).join('');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
  $d('#dash-avatar').textContent=(me&&me.n?unesc(me.n).trim()[0]:'م');
@@ -61,7 +61,7 @@ const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 function renderPostList(){
  const ps=dPosts(),ls=dLibs();
- $d('#posts-list').innerHTML=ps.map((p,i)=>{const can=isSup()||p.s===skey(me&&me.s);return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button><button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
+ $d('#posts-list').innerHTML=ps.map((p,i)=>{const mine=!!(p.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&p.uid===fauth.currentUser.uid);const can=isSup()||(p.s!=='admins'&&p.s===skey(me&&me.s));const canDel=can||(p.s==='admins'&&mine);return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button>`:''}${canDel?`<button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||'<div class="dempty">لسه مفيش ملفات</div>';
 }
 function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
@@ -75,7 +75,7 @@ function openPublish(t){fillStageSel($d('#post-stage'),true);$d('#post-pin').che
  /* the rules let a stage admin publish to their own stage or to admins only */
  $$d('#post-aud button').forEach(b=>{if(b.dataset.a==='all')b.style.display=isSup()?'':'none'});
  setAud(isSup()?'all':'stage');$d('#post-title').value='';$d('#post-desc').value='';$d('#post-file-name').textContent='اختار ملف';postFile=null;postObj=null;openM('modal-post');setTimeout(()=>{segIndPos();$d('#post-title').focus()},260)}
-function setAud(a){postAud=a;$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
+function setAud(a){postAud=a;try{const ps=$d('#post-sub');if(ps&&!isSup())ps.textContent=a==='admins'?'بيوصل للأدمنز بس':'بيوصل لأعضاء مرحلة '+(me.s||'كشافة')+' بس'}catch(e){}$$d('#post-aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));syncPostStage()}
 function syncPostStage(){const w=$d('#post-stage-wrap');if(w)w.style.display=(postType!=='news'||postAud==='stage')?'flex':'none'}
 function renderPostMedia(){const w=$d('#post-media-thumbs');if(!w)return;w.innerHTML=postMedia.map((m,i)=>m.k==='image'?`<div class="pt"><img src="${safeUrl(m.url)}" alt=""><button type="button" data-pm="${i}">×</button></div>`:`<div class="pt vid"><span>${esc(m.name)}</span><button type="button" data-pm="${i}">×</button></div>`).join('')}
 function segIndPos(){const ind=$d('#post-type-ind');if(!ind)return;const i=$$d('#post-type button').findIndex(b=>b.classList.contains('on'));ind.style.setProperty('--i',Math.max(i,0))}
@@ -498,7 +498,7 @@ function patchCover(l){
 }
 function pdfCovers(){LIB.filter(l=>l.k==='pdf'&&l.coverURL===undefined&&(l.coverTries||0)<3).forEach(l=>pdfCoverURL(l).then(()=>patchCover(l)))}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();const [k,id]=b.dataset.pin.split(':');const o=(k==='news'?NEWS:LIB).find(x=>x.id===id);if(!o)return;o.pin=!o.pin;renderAll();renderDash();toast(o.pin?'اتثبّت في الرئيسية ✓':'اتشال من الرئيسية')},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();if(typeof fdb!=='undefined')return;const [k,id]=b.dataset.pin.split(':');const o=(k==='news'?NEWS:LIB).find(x=>x.id===id);if(!o)return;o.pin=!o.pin;renderAll();renderDash();toast(o.pin?'اتثبّت في الرئيسية ✓':'اتشال من الرئيسية')},true);
 
 /* ===== gender seg, birth year, crop ===== */
 function segSet(id,g){$$d('#'+id+' button').forEach(b=>b.classList.toggle('on',!!g&&b.dataset.g===g))}

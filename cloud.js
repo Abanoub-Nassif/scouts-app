@@ -164,6 +164,7 @@ async function boot() {
 
 function afterLogin() {
   const m = CUR;
+  try { localStorage.removeItem('scouts-me'); } catch (e) {}
   setMe({ n: esc(m.n), s: stageLabel(m.s, m.g), i: esc(m.code || codeOf(m.uid)), r: esc(m.r || 'member'), g: m.g === 'f' ? 'f' : 'm', photo: safePhoto(m.photo) });
   loadMyToken();
 }
@@ -220,7 +221,7 @@ function postRow(id, d) {
   return {
     id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,
     t: esc(d.t || ''), body: esc(d.body || ''), by: esc(d.by || ''), ic: /^[a-z]{2,12}$/.test(d.ic || '') ? d.ic : 'star',
-    pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0,
+    pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0, uid: String(d.uid || ''),
     media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url) })).filter(m => m.src)
   };
 }
@@ -508,8 +509,9 @@ document.addEventListener('click', async e => {
   const row = arr.find(x => x.id === id);
   if (!row) return;
   try {
-    await fdb.collection(col).doc(id).update({ pin: row.pin ? 0 : 1 });
-    toast(row.pin ? 'اتشال التثبيت' : 'اتثبت ✓');
+    const nv = row.pin ? 0 : 1;
+    await fdb.collection(col).doc(id).update({ pin: nv });
+    toast(nv ? 'اتثبّت في الرئيسية ✓' : 'اتشال من الرئيسية');
   } catch (err) { toast('مقدرش، جرب تاني',1); }
 }, true);
 

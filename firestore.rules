@@ -98,7 +98,9 @@ service cloud.firestore {
                  || (isAdm() && resource.data.s == myStage()
                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']));
       allow delete: if isSup()
-                 || (isAdm() && resource.data.s == myStage());
+                 || (isAdm() && resource.data.s == myStage())
+                 /* the author may always take back their own post (e.g. an admins-only one) */
+                 || (isAdm() && resource.data.get('uid', '') == request.auth.uid);
     }
 
     match /library/{id} {
