@@ -27,6 +27,7 @@ let STAGES = [
   { k: 'm', m: 'متقدم', f: 'رائدات' }
 ];
 function stageLabel(k, g) {
+  if (k === 'all') return 'كل المراحل';
   const s = STAGES.find(x => x.k === k);
   if (!s) return k || '';
   return (g === 'f' ? (s.f || s.m) : s.m);
