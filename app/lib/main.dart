@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
 import 'qr.dart';
 import 'netnote.dart';
@@ -24,9 +25,41 @@ const fbOptions = FirebaseOptions(
 String nameKey(String n) => n.trim().replaceAll(RegExp(r'\s+'), ' ');
 String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
 
+/// Persistent login: the member doc is cached locally so the app opens straight into the account;
+/// Firebase Auth keeps the session itself, the cache is verified in the background.
+Map<String, dynamic>? cachedMe;
+Object? _enc(Object? o) => o is Timestamp ? o.millisecondsSinceEpoch : o.toString();
+Future<void> saveSess(String uid, Map<String, dynamic> me) async {
+  try { (await SharedPreferences.getInstance()).setString('sess_me', jsonEncode({'uid': uid, 'me': me}, toEncodable: _enc)); } catch (_) {}
+}
+Future<void> wipeSess() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    for (final k in p.getKeys().where((k) => k.startsWith('sess_')).toList()) { await p.remove(k); }
+  } catch (_) {}
+  cachedMe = null;
+  // Firestore's on-disk cache can only be cleared before Firestore starts: do it at the next launch
+  try { (await SharedPreferences.getInstance()).setBool('clr_cache', true); } catch (_) {}
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: fbOptions);
+  try {
+    final pr = await SharedPreferences.getInstance();
+    if (pr.getBool('clr_cache') == true && FirebaseAuth.instance.currentUser == null) {
+      await FirebaseFirestore.instance.clearPersistence();
+      await pr.remove('clr_cache');
+    }
+  } catch (_) {}
+  try {
+    final raw = (await SharedPreferences.getInstance()).getString('sess_me');
+    final u = FirebaseAuth.instance.currentUser;
+    if (raw != null && u != null) {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      if (j['uid'] == u.uid) cachedMe = Map<String, dynamic>.from(j['me'] as Map);
+    }
+  } catch (_) {}
   runApp(const ScoutsApp());
 }
 
@@ -84,6 +117,9 @@ class _GateState extends State<Gate> {
   void initState() {
     super.initState();
     final t0 = DateTime.now();
+    if (cachedMe != null && FirebaseAuth.instance.currentUser != null) {
+      user = FirebaseAuth.instance.currentUser; me = cachedMe; ready = true; // instant open from the saved session
+    }
     sub = FirebaseAuth.instance.authStateChanges().listen((u) async {
       Map<String, dynamic>? d;
       var note = '';
@@ -92,14 +128,19 @@ class _GateState extends State<Gate> {
         final r = await _loadMe(u);
         if (r is Map<String, dynamic>) {
           d = r;
+        } else if (ready && me != null && (r as String).startsWith('مشكلة')) {
+          return; // offline or flaky: keep the cached session, verify next time
         } else {
           // missing member doc or an unreadable one: drop the session like the site does
           note = r as String;
+          await wipeSess();
           try { await FirebaseAuth.instance.signOut(); } catch (_) {}
           who = null;
         }
       }
-      final wait = 900 - DateTime.now().difference(t0).inMilliseconds;
+      if (u == null) { await wipeSess(); }
+      else if (d != null) { cachedMe = d; saveSess(u.uid, d); }
+      final wait = ready ? 0 : 900 - DateTime.now().difference(t0).inMilliseconds;
       if (wait > 0) await Future.delayed(Duration(milliseconds: wait));
       if (mounted) setState(() { user = who; me = d; notice = note; ready = true; });
     });
@@ -334,7 +375,7 @@ class _ShellState extends State<Shell> {
 
   void logout() {
     data.stop();
-    FirebaseAuth.instance.signOut();
+    FirebaseAuth.instance.signOut().then((_) => wipeSess());
   }
 
   @override
