@@ -553,11 +553,17 @@ qrSVG = function (m) {
 function qrLinkLogin() {
   const m = (location.hash || '').match(/[#&?]q=([A-Za-z0-9_-]{6,})/);
   if (!m) return;
-  const start = () => cloudLoginToken(m[1]).then(ok => {
-    if (!ok) return;
-    try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
-    toast('تم الدخول');
-  });
+  const start = async () => {
+    for (let i = 0; i < 5; i++) {
+      const ok = await cloudLoginToken(m[1]);
+      if (ok) {
+        try { history.replaceState({ d: 0 }, '', site()); } catch (e) {}
+        toast('تم الدخول');
+        return;
+      }
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  };
   let started = false;
   const once = () => { if (started) return; started = true; setTimeout(start, 80); };
   try { fauth.onAuthStateChanged(() => once()); } catch (e) {}
