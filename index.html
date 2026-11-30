@@ -835,7 +835,7 @@ function go(r,push=true){stopMedia();if(!ROUTES.includes(r))r='login';if(!authed
  if(location.hash!==h){if(push){const d=((history.state&&history.state.d)||0)+1;history.pushState({d},'',h)}else history.replaceState(history.state||{d:0},'',h)}
  window.scrollTo(0,0);if(r==='qr')startScan();else stopScan();renderTabs();return r}
 function back(){const d=history.state&&history.state.d;if(d>0)history.back();else go(authed?'home':'login',false)}
-function applyHash(){let h=(location.hash||'').replace('#','');let id=null;if(h.indexOf('view=')===0){id=h.slice(5);h='view'}
+function applyHash(){let h=(location.hash||'').replace('#','');let id=null;if(!authed&&h&&h!=='login'){try{sessionStorage.setItem('scouts-want',h)}catch(e){}}if(h.indexOf('view=')===0){id=h.slice(5);h='view'}
  if(!ROUTES.includes(h))h=authed?'home':'login';
  if(h==='view'){VIEW=LIB.find(x=>x.id===id)||null;if(!VIEW)h='library'}
  if(h==='dash'&&!(me&&(me.r==='captain'||me.r==='super'||me.r==='owner')))h='profile';

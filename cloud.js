@@ -143,7 +143,14 @@ async function boot() {
       afterLogin();
       watchAll();
       /* the first applyHash() ran while we were still signed out, so it parked
-         us on the login page: route again now that we know who this is */
+         us on the login page: route again now that we know who this is, and
+         honour the page the visitor was on (or asked for) before signing in */
+      let want = '';
+      try { want = sessionStorage.getItem('scouts-want') || ''; } catch (e) {}
+      if (want) {
+        try { sessionStorage.removeItem('scouts-want'); } catch (e) {}
+        if (want !== 'login' && location.hash.replace('#', '') !== want) { try { location.hash = '#' + want; } catch (e) {} }
+      }
       if (typeof applyHash === 'function') applyHash();
       setTimeout(hideSplash, 900);
     } catch (e) {
