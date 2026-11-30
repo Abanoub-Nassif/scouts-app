@@ -122,6 +122,17 @@ async function boot() {
   const lg = document.getElementById('boot-logo');
   if (lg && !lg.getAttribute('src')) lg.src = (location.pathname.indexOf('/dash/')>-1?'../':'')+'assets/icons/logo-emblem-768.webp';
   splashCap();
+  /* persistent login: a saved session opens straight into the account from the cache;
+     Firebase verifies in the background and signs out / routes to login if it fails */
+  try {
+    const c = JSON.parse(localStorage.getItem('scouts-sess') || 'null');
+    if (c && c.uid && c.m && typeof c.m.n === 'string') {
+      setMe({ n: esc(c.m.n), s: esc(c.m.s || ''), i: esc(c.m.i || ''), r: esc(c.m.r || 'member'), g: c.m.g === 'f' ? 'f' : 'm', photo: safePhoto(c.m.photo || '') });
+      window.__scoutsRouted = true;
+      if (typeof applyHash === 'function') applyHash();
+      hideSplash();
+    }
+  } catch (e) {}
   // stage list from config (falls back to the built-in three)
   try {
     const c = await fdb.collection('config').doc('app').get();
@@ -134,7 +145,7 @@ async function boot() {
   fauth.onAuthStateChanged(async user => {
     unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = [];
     if (!user) {
-      CUR = null; me = null; authed = false;
+      CUR = null; me = null; authed = false; try { localStorage.removeItem('scouts-sess'); } catch (e) {}
       fillArray(NEWS, []); fillArray(LIB, []); fillArray(MEMBERS, []); fillArray(ADMINS, []);
       renderAll(); window.__scoutsRouted = true; go('login', false); hideSplash(); return;
     }
@@ -166,6 +177,7 @@ function afterLogin() {
   const m = CUR;
   try { localStorage.removeItem('scouts-me'); } catch (e) {}
   setMe({ n: esc(m.n), s: stageLabel(m.s, m.g), i: esc(m.code || codeOf(m.uid)), r: esc(m.r || 'member'), g: m.g === 'f' ? 'f' : 'm', photo: safePhoto(m.photo) });
+  try { const ph = safePhoto(m.photo) || ''; localStorage.setItem('scouts-sess', JSON.stringify({ uid: m.uid, m: { n: m.n, s: stageLabel(m.s, m.g), i: m.code || codeOf(m.uid), r: m.r || 'member', g: m.g === 'f' ? 'f' : 'm', photo: ph.length < 3000 ? ph : '' } })); } catch (e) {}
   loadMyToken();
 }
 
