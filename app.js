@@ -165,42 +165,70 @@ function wireCopy(scope){
 
 function toast(m){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span></span>';t.querySelector('span').textContent=m;try{const pm=String(m).match(/كلمة السر\s*([A-Za-z0-9]{6,})/);const old=t.querySelector('.cpbtn');if(old)old.remove();if(pm){const b=copyBtn(pm[1],'mini');b.style.marginInlineStart='8px';t.appendChild(b)}}catch(e){}t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2500)}
 /* ---- service worker: install now, activate now, reload once on update ---- */
-/* ---- offline / online notice (glass, same look as the app toasts) ---- */
-const NETN=$('#netnote');let netT=null;
+/* ---- offline / online notice (glass, same look as the app toasts) ----
+   rules: it shows while the connection is down, hides itself when it comes
+   back, can be swiped away in any direction, and can never stay stuck: a probe
+   runs every few seconds, so a missed event or a reload cannot freeze it. */
+const NETN=$('#netnote');let netT=null,netState='on',netDismissed=false,netProbing=false;
 const NETSIG='<path d="M2 8.8A16 16 0 0122 8.8M5 12.2a11 11 0 0114 0M8.5 15.6a6 6 0 017 0"/><path d="M12 19.5h.01"/>';
-let netDismissed=false;
-function netNote(kind){
+function netNote(kind,force){
   if(!NETN)return;
   const off=kind==='off';
-  if(off&&netDismissed)return;      /* he swiped it away; stay quiet until the connection comes back */
+  if(!force&&kind===netState)return;
+  netState=kind;
+  if(off&&netDismissed)return;          /* he swiped it away: stay quiet until it changes */
   if(!off)netDismissed=false;
   NETN.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+NETSIG+(off?'<path d="M3 3l18 18"/>':'')+'</svg><span></span>';
   NETN.querySelector('span').textContent=off?'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك':'انت أونلاين تاني';
   NETN.className='netnote show '+(off?'off':'on');
+  NETN.style.transform='';NETN.style.opacity='';
   clearTimeout(netT);
-  if(!off)netT=setTimeout(()=>NETN.classList.remove('show'),2600);
+  if(!off)netT=setTimeout(()=>{NETN.classList.remove('show')},2600);
+}
+async function netProbe(){
+  try{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+    const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});
+    clearTimeout(t);
+    return r.status<500;
+  }catch(e){return false}
+}
+async function netSync(){
+  if(netProbing)return;netProbing=true;
+  const ok=await netProbe();
+  netProbing=false;
+  netNote(ok?'on':'off');
 }
 window.addEventListener('offline',()=>netNote('off'));
 window.addEventListener('online',()=>netNote('on'));
-/* swipe the notice up to dismiss it, like a notification */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')netSync()});
+/* first check right away, then keep checking: covers opening the page while
+   offline, and a reconnect whose event never arrives */
+setTimeout(netSync,600);
+setInterval(netSync,6000);
+/* swipe the notice away in any direction, like a notification */
 if(NETN){
-  let sy=null;
-  const reset=()=>{NETN.style.transform='';NETN.style.opacity='';};
-  NETN.addEventListener('pointerdown',e=>{sy=e.clientY;try{NETN.setPointerCapture(e.pointerId)}catch(err){}});
+  let sx=null,sy=null;
+  const reset=()=>{NETN.style.transform='';NETN.style.opacity=''};
+  NETN.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;try{NETN.setPointerCapture(e.pointerId)}catch(err){}});
   NETN.addEventListener('pointermove',e=>{
-    if(sy==null)return;
-    const dy=Math.min(0,e.clientY-sy);
-    if(dy<0){NETN.style.transform='translate(-50%,'+dy+'px)';NETN.style.opacity=String(Math.max(0,1+dy/70))}
+    if(sx==null)return;
+    const dx=e.clientX-sx,dy=Math.min(0,e.clientY-sy);
+    if(Math.abs(dx)>4||dy<-4){
+      NETN.style.transform='translate(calc(-50% + '+dx+'px),'+dy+'px)';
+      NETN.style.opacity=String(Math.max(0,1-Math.max(Math.abs(dx),Math.abs(dy))/90));
+    }
   });
   const end=e=>{
-    if(sy==null)return;
-    const dy=(e&&typeof e.clientY==='number'?e.clientY:sy)-sy;sy=null;reset();
-    if(dy<-36){netDismissed=true;NETN.classList.remove('show')}
+    if(sx==null)return;
+    const dx=(e&&typeof e.clientX==='number'?e.clientX:sx)-sx;
+    const dy=(e&&typeof e.clientY==='number'?e.clientY:sy)-sy;
+    sx=null;sy=null;reset();
+    if(Math.abs(dx)>36||dy<-36){netDismissed=true;NETN.classList.remove('show')}
   };
   NETN.addEventListener('pointerup',end);
   NETN.addEventListener('pointercancel',end);
 }
-if(navigator.onLine===false)setTimeout(()=>netNote('off'),800);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   let hadCtl=!!navigator.serviceWorker.controller,claimed=false,didReload=false;
   /* busy = a sheet is open, a field is focused, or a save is running.
@@ -230,7 +258,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-15',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-16',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
