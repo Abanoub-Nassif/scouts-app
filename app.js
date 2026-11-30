@@ -179,11 +179,12 @@ function netNote(kind,force){
   if(off&&netDismissed)return;          /* he swiped it away: stay quiet until it changes */
   if(!off)netDismissed=false;
   NETN.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+NETSIG+(off?'<path d="M3 3l18 18"/>':'')+'</svg><span></span>';
-  NETN.querySelector('span').textContent=off?'انت أوفلاين، بس التطبيق شغال من آخر نسخة اتنزّلت عندك':'انت أونلاين تاني';
+  NETN.querySelector('span').textContent=off?'انت أوفلاين، التطبيق شغال من آخر نسخة':'انت أونلاين تاني';
   NETN.className='netnote show '+(off?'off':'on');
   NETN.style.transform='';NETN.style.opacity='';
   clearTimeout(netT);
-  if(!off)netT=setTimeout(()=>{NETN.classList.remove('show')},2600);
+  /* the notice is a glance, not a status bar: it clears itself either way */
+  netT=setTimeout(()=>{NETN.classList.remove('show')},off?1800:2200);
 }
 async function netProbe(){
   try{
@@ -258,7 +259,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-16',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-17',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
