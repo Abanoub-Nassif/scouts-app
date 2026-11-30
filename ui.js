@@ -2,10 +2,18 @@
    profile photo picker. Both pages load this; dash.js keeps the dashboard. */
 const _on=(sel,ev,fn)=>{const e=document.querySelector(sel);if(e)e.addEventListener(ev,fn)};
 
+/* Calendar dates, not elapsed milliseconds. ISO only, independent of UTC. */
+function ageFromBirth(bd, now=new Date()){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(bd||'');if(!m)return null;
+ const y=+m[1],mo=+m[2],d=+m[3],v=new Date(y,mo-1,d);
+ if(v.getFullYear()!==y||v.getMonth()!==mo-1||v.getDate()!==d)return null;
+ let a=now.getFullYear()-y;if(now.getMonth()+1<mo||(now.getMonth()+1===mo&&now.getDate()<d))a--;
+ return a<0?null:a;
+}
 function openM(id){const m=document.querySelector('#'+id);if(!m)return;m.classList.add('show');document.body.style.overflow='hidden';try{history.pushState({d:((history.state&&history.state.d)||0)+1,m:id},'',location.hash)}catch(e){}}
 function closeM(id,fromPop){const m=document.querySelector('#'+id);if(!m)return;
- if(!fromPop&&history.state&&history.state.m===id){history.back();return}
- m.classList.remove('show');document.body.style.overflow='';
+ const back=!fromPop&&history.state&&history.state.m===id;
+ m.classList.remove('show');document.body.style.overflow='';if(back)history.back();
  m.querySelectorAll('audio,video').forEach(x=>{try{x.pause()}catch(e){}});
  if(id==='modal-post'&&typeof recReset==='function'){try{recReset()}catch(e){}}}
 

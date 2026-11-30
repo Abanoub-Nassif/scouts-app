@@ -429,8 +429,8 @@ saveMember = async function () {
   if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس',1); return; }
   const bdv = document.querySelector('#mf-bd').value;
   if (bdv) {
-    const age = (Date.now() - new Date(bdv + 'T00:00:00').getTime()) / 31557600000;
-    if (isNaN(age) || age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
+    const age = ageFromBirth(bdv);
+    if (age === null || age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
   }
   const data = {
     n, key: nameKey(n), s: st, g: segGet('mf-g') || 'm',
@@ -438,7 +438,7 @@ saveMember = async function () {
     dad: document.querySelector('#mf-dad').value.trim(), dadPh: dph, mom: document.querySelector('#mf-mom').value.trim(), momPh: mph,
     addr: document.querySelector('#mf-addr').value.trim(), notes: document.querySelector('#mf-notes').value.trim()
   };
-  const btn = document.querySelector('#mf-save'); btn.disabled = true;
+  const btn = document.querySelector('#mf-save'); if(btn.disabled)return; const oldLabel=btn.textContent;btn.disabled = true;btn.textContent='بيتحفظ…';
   try {
     if (editId) {
       const row = MEMBERS.find(x => x.id === editId || x.uid === editId);
@@ -447,6 +447,7 @@ saveMember = async function () {
          (كل المراحل) instead of silently demoting the owner to كشافة */
       if (row.s === 'all' || !stageKey(document.querySelector('#mf-stage').value)) data.s = row.s || data.s;
       await fdb.collection('members').doc(row.uid).update(data);
+      Object.assign(row, data);renderDash();closeM('modal-form');
       if (row.n && data.n && row.n !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
         await fdb.collection('logins').doc(await loginKey(unesc(row.n))).delete().catch(() => {});
@@ -473,11 +474,11 @@ saveMember = async function () {
       await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
-    closeM('modal-form'); if(window.setPanel)setPanel('members');
+    if(document.querySelector('#modal-form').classList.contains('show'))closeM('modal-form'); if(window.setPanel)setPanel('members');
   } catch (e) {
     const m = e && e.code === 'auth/email-already-in-use' ? 'الإيميل مستخدم' : (e && e.message ? e.message : 'حصلت مشكلة');
     toast(m,1);
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false;btn.textContent=oldLabel; }
 };
 
 /* delete (the prototype's confirm button) */

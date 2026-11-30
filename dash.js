@@ -8,7 +8,7 @@ let dPanel='ov',mdCur=null,editId=null,postType='news',postFile=null,postObj=nul
 const $d=s=>document.querySelector(s), $$d=s=>[...document.querySelectorAll(s)];
 const DMON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dDate(v){if(!v)return'—';const p=String(v).split('-');if(p.length<3)return v;const d=+p[2],m=+p[1]-1;if(!DMON[m])return v;return d+' '+DMON[m]+' '+p[0]}
-function dAge(bd){if(!bd)return'—';const d=new Date(bd+'T00:00:00');if(isNaN(d))return'—';const n=new Date();let a=n.getFullYear()-d.getFullYear();const m=n.getMonth()-d.getMonth();if(m<0||(m===0&&n.getDate()<d.getDate()))a--;return a}
+function dAge(bd){return ageFromBirth(bd)??'—'}
 const isSup=()=>!!me&&(me.r==='super'||me.r==='owner');
 let dSF='all';
 function dKey(){return isSup()?dSF:skey(me&&me.s)}
@@ -157,7 +157,7 @@ D2('#md-edit','click',()=>{const m=mdCur;closeM('modal-member');if(!m)return;ope
  setTimeout(()=>{const f=(sel,v)=>{const e=document.querySelector(sel);if(e&&v!=null&&v!=='')e.value=unesc(v)};
   f('#mf-name',m.n);f('#mf-phone',m.phone);f('#mf-bd',m.bd);f('#mf-join',m.join);
   f('#mf-dad',m.dad);f('#mf-dadph',m.dadPh);f('#mf-mom',m.mom);f('#mf-momph',m.momPh);
-  f('#mf-addr',m.addr);f('#mf-notes',m.notes);
+  f('#mf-addr',m.addr);f('#mf-notes',m.notes);syncBY('mf');
   const st=document.querySelector('#mf-stage');if(st&&m.s)st.value=m.s;
   const g=document.querySelector('#mf-g');if(g&&m.g){g.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===m.g))}
  },80)});
@@ -507,7 +507,7 @@ $$d('#mf-g,#adm-g').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target
 (function(){if(!$d('#mf-by'))return;const y=new Date().getFullYear();['mf','adm'].forEach(k=>{const sel=$d('#'+k+'-by');if(!sel)return;sel.innerHTML='<option value="">اختار السنة</option>'+Array.from({length:70},(_,i)=>`<option value="${y-i}">${y-i}</option>`).join('');
  sel.addEventListener('change',()=>{const inp=$d('#'+k+'-bd'),old=inp.value||'';const md=old.length>=10?old.slice(4):'-01-01';inp.value=sel.value?sel.value+md:'';syncBY(k)});
  $d('#'+k+'-bd').addEventListener('change',()=>syncBY(k))})})();
-function syncBY(k){const v=$d('#'+k+'-bd').value,sel=$d('#'+k+'-by');const yr=v?v.slice(0,4):'';if(yr&&![...sel.options].some(o=>o.value===yr)){sel.add(new Option(yr,yr))}sel.value=yr;const a=$d('#'+k+'-age');if(a){a.textContent=yr?'· '+(new Date().getFullYear()-(+yr))+' سنة':''}}
+function syncBY(k){const v=$d('#'+k+'-bd').value,sel=$d('#'+k+'-by');const yr=v?v.slice(0,4):'';if(yr&&![...sel.options].some(o=>o.value===yr)){sel.add(new Option(yr,yr))}sel.value=yr;const a=$d('#'+k+'-age');if(a){a.textContent=yr?'· '+dAge(v)+' سنة':''}}
 ADMINS.forEach(a=>{if(PH[a.id]&&!a.photo)a.photo=PH[a.id]});
 
 /* ===== init (session + route restore) ===== */
