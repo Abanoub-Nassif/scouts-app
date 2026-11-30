@@ -1,0 +1,266 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'data.dart';
+import 'screens.dart';
+import 'main.dart' show navy, ink, muted, bgDeco;
+
+class DashPage extends StatefulWidget {
+  final AppData data;
+  const DashPage(this.data, {super.key});
+  @override
+  State<DashPage> createState() => _DashPageState();
+}
+
+class _DashPageState extends State<DashPage> {
+  int tab = 0;
+  List<Map<String, dynamic>> members = [];
+  bool loadingMembers = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.data.addListener(_tick);
+    loadMembers();
+  }
+
+  void _tick() { if (mounted) setState(() {}); }
+
+  @override
+  void dispose() { widget.data.removeListener(_tick); super.dispose(); }
+
+  Future<void> loadMembers() async {
+    setState(() => loadingMembers = true);
+    try {
+      final sn = await FirebaseFirestore.instance.collection('members').get();
+      members = sn.docs.map((d) => {'uid': d.id, ...d.data()}).toList();
+    } catch (_) {}
+    if (mounted) setState(() => loadingMembers = false);
+  }
+
+  void toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+
+  Future<void> newPost() async {
+    final t = TextEditingController(), b = TextEditingController();
+    String aud = 'all';
+    bool pin = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFDF8),
+          title: const Text('خبر جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: t, decoration: const InputDecoration(labelText: 'العنوان')),
+              TextField(controller: b, maxLines: 3, decoration: const InputDecoration(labelText: 'النص')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: aud,
+                decoration: const InputDecoration(labelText: 'لمين'),
+                items: [
+                  const DropdownMenuItem(value: 'all', child: Text('الكل')),
+                  DropdownMenuItem(value: widget.data.stageKey, child: Text('مرحلة ${widget.data.stageLabel(widget.data.stageKey)}')),
+                  const DropdownMenuItem(value: 'admins', child: Text('الأدمنز فقط')),
+                ],
+                onChanged: (v) => set(() => aud = v ?? 'all'),
+              ),
+              SwitchListTile(value: pin, onChanged: (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('انشر')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    if (t.text.trim().isEmpty) { toast('اكتب عنوان'); return; }
+    try {
+      await FirebaseFirestore.instance.collection('posts').add({
+        'kind': 'news', 's': aud, 'adm': aud == 'admins' ? 1 : 0,
+        't': t.text.trim(), 'body': b.text.trim(), 'by': widget.data.me['n'] ?? '',
+        'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+      });
+      toast('اتنشر ✓');
+    } catch (_) {
+      toast('مش قادر أنشر');
+    }
+  }
+
+  Future<void> newLib() async {
+    final t = TextEditingController(), u = TextEditingController(), sz = TextEditingController(), dur = TextEditingController();
+    String kind = 'pdf', aud = 'all';
+    bool pin = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFDF8),
+          title: const Text('ملف جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: t, decoration: const InputDecoration(labelText: 'الاسم')),
+              TextField(controller: u, decoration: const InputDecoration(labelText: 'اللينك')),
+              TextField(controller: sz, decoration: const InputDecoration(labelText: 'الحجم')),
+              TextField(controller: dur, decoration: const InputDecoration(labelText: 'المدة (صوت/فيديو)')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: kind,
+                decoration: const InputDecoration(labelText: 'النوع'),
+                items: const [
+                  DropdownMenuItem(value: 'pdf', child: Text('PDF')),
+                  DropdownMenuItem(value: 'video', child: Text('فيديو')),
+                  DropdownMenuItem(value: 'audio', child: Text('صوت')),
+                ],
+                onChanged: (v) => set(() => kind = v ?? 'pdf'),
+              ),
+              DropdownButtonFormField<String>(
+                value: aud,
+                decoration: const InputDecoration(labelText: 'لمين'),
+                items: [
+                  const DropdownMenuItem(value: 'all', child: Text('الكل')),
+                  DropdownMenuItem(value: widget.data.stageKey, child: Text('مرحلة ${widget.data.stageLabel(widget.data.stageKey)}')),
+                ],
+                onChanged: (v) => set(() => aud = v ?? 'all'),
+              ),
+              SwitchListTile(value: pin, onChanged: (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('احفظ')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    if (t.text.trim().isEmpty) { toast('اكتب اسم الملف'); return; }
+    try {
+      await FirebaseFirestore.instance.collection('library').add({
+        'kind': kind, 's': aud, 't': t.text.trim(), 'url': u.text.trim(),
+        'sz': sz.text.trim(), 'dur': dur.text.trim(), 'by': widget.data.me['n'] ?? '',
+        'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+      });
+      toast('اتحفظ ✓');
+    } catch (_) {
+      toast('مش قادر أحفظ');
+    }
+  }
+
+  Future<void> remove(String col, String id) async {
+    try {
+      await FirebaseFirestore.instance.collection(col).doc(id).delete();
+      toast('اتمسح');
+    } catch (_) {
+      toast('مش قادر أمسح');
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final d = widget.data;
+    return Scaffold(
+      body: Container(
+        decoration: bgDeco(),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_forward, color: navy, size: 20))),
+                const SizedBox(width: 12),
+                const Text('لوحة التحكم', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)),
+              ]),
+              const SizedBox(height: 14),
+              Row(children: [
+                for (final e in [['الأخبار', 0], ['المكتبة', 1], ['الأعضاء', 2]])
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => tab = e[1] as int),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(color: tab == e[1] ? navy : const Color(0xCCFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x1A2D2563))),
+                        child: Text(e[0] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: tab == e[1] ? Colors.white : navy)),
+                      ),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 14),
+              Expanded(child: tab == 2 ? membersList() : feedList(d, tab == 0)),
+            ]),
+          ),
+        ),
+      ),
+      floatingActionButton: tab == 2 ? null : FloatingActionButton.extended(
+        backgroundColor: navy,
+        onPressed: tab == 0 ? newPost : newLib,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(tab == 0 ? 'خبر جديد' : 'ملف جديد', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  Widget feedList(AppData d, bool news) {
+    if (news) {
+      final items = d.posts;
+      if (items.isEmpty) return const Empty('مفيش أخبار');
+      return ListView(children: [
+        for (final p in items)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: cardDeco(),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.title.isEmpty ? '(بدون عنوان)' : p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navy)),
+                const SizedBox(height: 4),
+                Text('${p.adm == 1 ? 'الأدمنز' : d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 11, color: muted)),
+              ])),
+              IconButton(onPressed: () => remove('posts', p.id), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
+            ]),
+          ),
+      ]);
+    }
+    final items = d.library;
+    if (items.isEmpty) return const Empty('مفيش ملفات');
+    return ListView(children: [
+      for (final l in items)
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: cardDeco(),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navy)),
+              const SizedBox(height: 4),
+              Text('${l.kind.toUpperCase()} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 11, color: muted)),
+            ])),
+            IconButton(onPressed: () => remove('library', l.id), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
+          ]),
+        ),
+    ]);
+  }
+
+  Widget membersList() {
+    if (loadingMembers) return const Center(child: CircularProgressIndicator(color: navy));
+    if (members.isEmpty) return const Empty('مفيش أعضاء');
+    return ListView(children: [
+      for (final m in members)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: cardDeco(),
+          child: Row(children: [
+            CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ink)),
+              Text('${widget.data.stageLabel((m['s'] ?? '') as String)} · ${m['r'] ?? 'member'} · ${m['code'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: muted)),
+            ])),
+          ]),
+        ),
+    ]);
+  }
+}

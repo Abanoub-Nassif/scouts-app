@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'photo.dart';
+import 'dash.dart';
 import 'data.dart';
 import 'main.dart' show navy, ink, muted;
 
@@ -313,6 +314,18 @@ class _ProfileTabState extends State<ProfileTab> {
           ],
         ]),
       ),
+      if (d.isAdm) ...[
+        const SizedBox(height: 14),
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashPage(d))),
+          child: Container(
+            height: 54,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), borderRadius: BorderRadius.circular(18)),
+            child: const Text('لوحة التحكم', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+        ),
+      ],
       const SizedBox(height: 14),
       GestureDetector(
         onTap: widget.onLogout,
