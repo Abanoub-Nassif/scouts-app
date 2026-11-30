@@ -199,10 +199,10 @@ class Brand extends StatelessWidget {
   Widget build(BuildContext c) => Row(children: [
         Image.asset('assets/icons/logo-emblem-512.webp', width: 58, height: 58),
         const SizedBox(width: 12),
-        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('كشافة مارمينا وأبي سيفين', maxLines: 2, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
           Text('شبرا الخيمة', style: TextStyle(fontSize: 13, color: muted)),
-        ]),
+        ])),
       ]);
 }
 
@@ -346,14 +346,15 @@ class _NameLoginState extends State<NameLogin> {
 
 class Shell extends StatefulWidget {
   final Map<String, dynamic> me;
-  const Shell({super.key, required this.me});
+  final AppData? preset;
+  const Shell({super.key, required this.me, this.preset});
   @override
   State<Shell> createState() => _ShellState();
 }
 
 class _ShellState extends State<Shell> {
   int i = 0;
-  final data = AppData();
+  late final AppData data = widget.preset ?? AppData();
   static const tabs = [
     ['الرئيسية', Icons.home_outlined],
     ['الأخبار', Icons.newspaper_outlined],
@@ -365,7 +366,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     data.addListener(_tick);
-    data.load(widget.me);
+    if (widget.preset == null) data.load(widget.me);
   }
 
   void _tick() { if (mounted) setState(() {}); }
@@ -436,7 +437,7 @@ class _ShellState extends State<Shell> {
               onTap: () => setState(() => i = k),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(tabs[k][1] as IconData, color: k == i ? navy : muted, size: 24),
-                Text(tabs[k][0] as String, style: TextStyle(fontSize: 13, fontWeight: k == i ? FontWeight.w800 : FontWeight.w500, color: k == i ? navy : muted)),
+                Text(tabs[k][0] as String, maxLines: 1, textScaler: MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15), style: TextStyle(fontSize: 13, fontWeight: k == i ? FontWeight.w800 : FontWeight.w500, color: k == i ? navy : muted)),
               ]),
             )),
         ]),

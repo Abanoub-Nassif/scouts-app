@@ -73,6 +73,15 @@ class AppData extends ChangeNotifier {
   final Map<String, List<LibItem>> _l = {};
   final List<StreamSubscription> _subs = [];
   bool loaded = false;
+  AppData();
+  /// Preview data for screenshots and tests, no Firebase involved.
+  @visibleForTesting
+  AppData.demo(Map<String, dynamic> member, List<Post> posts, List<LibItem> lib) {
+    me = member;
+    _p['all'] = posts;
+    _l['all'] = lib;
+    loaded = true;
+  }
 
   String get stageKey => (me['s'] ?? 'k') as String;
   String get gender => (me['g'] ?? 'm') as String;

@@ -87,6 +87,25 @@ class NewsCard extends StatelessWidget {
   }
 }
 
+/// Two-column grid whose row height follows the tile width and the user's text size, so nothing overflows.
+class LibGrid extends StatelessWidget {
+  final List<LibItem> items;
+  const LibGrid(this.items, {super.key});
+  @override
+  Widget build(BuildContext c) => LayoutBuilder(builder: (ctx, bc) {
+        final w = (bc.maxWidth - 12) / 2;
+        final ts = MediaQuery.textScalerOf(ctx).scale(1.0).clamp(1.0, 1.6);
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: items.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: w * 3 / 4 + 100 * ts),
+          itemBuilder: (_, i) => LibTile(items[i]),
+        );
+      });
+}
+
 class LibTile extends StatelessWidget {
   final LibItem l;
   const LibTile(this.l, {super.key});
@@ -112,7 +131,7 @@ class LibTile extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy, height: 1.4)),
             const SizedBox(height: 4),
-            Text('${isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت'} · ${l.size}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
+            Text('${isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت'}${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
           ]),
         ),
       ]),
@@ -160,7 +179,7 @@ class HomeTab extends StatelessWidget {
       if (pl.isEmpty)
         const Empty('مفيش ملفات مثبّتة')
       else
-        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .92, children: pl.map((l) => LibTile(l)).toList()),
+        LibGrid(pl),
     ]);
   }
 }
@@ -216,7 +235,7 @@ class _LibraryTabState extends State<LibraryTab> {
       ),
       const SizedBox(height: 14),
       if (rest.isNotEmpty)
-        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .92, children: rest.map((l) => LibTile(l)).toList()),
+        LibGrid(rest),
       if (audio.isNotEmpty) ...[
         const SizedBox(height: 6),
         ...audio.map((l) => Container(
