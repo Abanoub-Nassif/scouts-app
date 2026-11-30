@@ -1,3 +1,5 @@
+import 'card_export.dart';
+import 'crop.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -7,9 +9,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'photo.dart';
-import 'dash.dart';
+import 'dash.dart' show DashPage, siteLink;
+import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
-import 'main.dart' show navy, ink, muted, appToast;
+import 'main.dart' show navy, ink, muted, appToast, PageScroll;
 
 BoxDecoration cardDeco() => BoxDecoration(
       color: const Color(0xC7FFFFFF),
@@ -172,7 +175,7 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext c) {
     final pinned = d.posts.where((p) => p.pin == 1).toList();
     final pl = d.library.where((l) => l.pin == 1 && l.kind != 'audio').toList();
-    return ListView(padding: EdgeInsets.zero, children: [
+    return PageScroll(children: [
       SectionTitle('الأخبار', onMore: () => goTab(1)),
       if (pinned.isEmpty) const Empty('مفيش أخبار مثبّتة') else ...pinned.map((p) => NewsCard(p, d.stageLabel(p.stage))),
       SectionTitle('المكتبة', onMore: () => goTab(2)),
@@ -190,7 +193,7 @@ class NewsTab extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final all = d.posts;
-    return ListView(padding: EdgeInsets.zero, children: [
+    return PageScroll(children: [
       if (all.isEmpty) const Empty('مفيش حاجة هنا لسه') else ...all.map((p) => NewsCard(p, d.stageLabel(p.stage))),
     ]);
   }
@@ -212,7 +215,7 @@ class _LibraryTabState extends State<LibraryTab> {
     final shown = f == 'all' ? items : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
-    return ListView(padding: EdgeInsets.zero, children: [
+    return PageScroll(children: [
       SizedBox(
         height: 38,
         child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -265,7 +268,21 @@ class ProfileTab extends StatefulWidget {
 }
 
 class _ProfileTabState extends State<ProfileTab> {
-  bool busy = false, checking = false;
+  bool busy = false, checking = false, tokenLoading = true;
+  String token = '';
+
+  Future<void> loadToken() async {
+    final own = (widget.d.me['tok'] ?? '') as String;
+    if (RegExp(r'^[A-Za-z0-9]{24}$').hasMatch(own)) { if (mounted) setState(() { token = own; tokenLoading = false; }); return; }
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        final q = await FirebaseFirestore.instance.collection('qr').where('uid', isEqualTo: uid).limit(1).get();
+        if (q.docs.isNotEmpty && mounted) { token = q.docs.first.id; }
+      }
+    } catch (_) {}
+    if (mounted) setState(() => tokenLoading = false);
+  }
 
   /// Looks at the latest GitHub Release of the app; the APK itself is opened in the browser
   /// and its SHA-256 (from the release) is shown so it can be compared after download.
@@ -307,6 +324,8 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   void initState() {
     super.initState();
+    if (widget.d.demo) // ignore: invalid_use_of_visible_for_testing_member
+       { tokenLoading = false; token = widget.d.me['tok'] as String? ?? ''; } else { loadToken(); }
     PackageInfo.fromPlatform().then((i) { if (mounted) setState(() => appVersion = i.version); }).catchError((_) {});
   }
 
@@ -315,7 +334,9 @@ class _ProfileTabState extends State<ProfileTab> {
   Future<void> changePhoto() async {
     if (busy) return;
     try {
-      final f = await pickPhoto();
+      final picked = await pickPhoto();
+      if (picked == null || !mounted) return;
+      final f = await cropPhoto(context, picked);
       if (f == null) return;
       setState(() => busy = true);
       final up = await uploadImage(f);
@@ -345,61 +366,84 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   Widget build(BuildContext c) {
     final d = widget.d;
-    final n = (d.me['n'] ?? '') as String;
     final code = (d.me['code'] ?? '') as String;
-    final photo = (d.me['photo'] ?? '') as String;
-    return ListView(padding: EdgeInsets.zero, children: [
+    final tk = token;
+    return PageScroll(children: [
       Container(
-        padding: const EdgeInsets.all(18),
-        decoration: cardDeco(),
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment(-.35, -1), end: Alignment(.35, 1), colors: [Colors.white, Color(0xFFFBF1DA)]),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0x59B98A3E)),
+          boxShadow: const [BoxShadow(color: Color(0x29785A1E), blurRadius: 30, offset: Offset(0, 14))],
+        ),
         child: Column(children: [
-          Stack(children: [
-            CircleAvatar(
-              radius: 40,
-              backgroundColor: navy,
-              backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
-              child: photo.isEmpty ? Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.w800)) : null,
-            ),
-            Positioned(
-              left: -2, bottom: -2,
-              child: GestureDetector(
-                onTap: changePhoto,
-                child: Container(
-                  width: 30, height: 30,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), blurRadius: 8)]),
-                  child: busy ? const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2, color: navy)) : const Icon(Icons.photo_camera_outlined, size: 16, color: navy),
-                ),
-              ),
-            ),
-          ]),
-          const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
-            const SizedBox(width: 6),
-            GestureDetector(onTap: () => copy(n), child: const Icon(Icons.copy_rounded, size: 15, color: muted)),
+            Image.asset('assets/icons/logo-emblem-512.webp', height: 54, fit: BoxFit.contain),
+            const SizedBox(width: 8),
+            const Text('كارت العضوية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy)),
           ]),
-          const SizedBox(height: 6),
-          Tag('مرحلة ${d.stageLabel(d.stageKey)}'),
+          const SizedBox(height: 9),
+          Container(height: 1, color: const Color(0x1F2D2563)),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+            child: tk.isEmpty
+                ? SizedBox(width: 200, height: 200, child: Center(child: Text(tokenLoading ? 'بنجهّز الكارت…' : 'الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: muted, height: 1.7))))
+                : QrImageView(data: siteLink(tk), size: 200, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+          ),
+          const SizedBox(height: 10),
+          Text(d.titledName(d.me), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+          const SizedBox(height: 4),
+          Text(d.stageLabelOf(d.me), style: const TextStyle(fontSize: 14.5, color: muted)),
           if (code.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(code, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
-              const SizedBox(width: 6),
-              GestureDetector(onTap: () => copy(code), child: const Icon(Icons.copy_rounded, size: 14, color: muted)),
-            ]),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () => copy(code),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(code, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
+                const SizedBox(width: 6),
+                const Icon(Icons.copy_rounded, size: 14, color: muted),
+              ]),
+            ),
           ],
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: changePhoto,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              decoration: BoxDecoration(color: const Color(0x1F2D2563), borderRadius: BorderRadius.circular(16)),
+              child: busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: navy))
+                  : const Text('تغيير الصورة الشخصية', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navy)),
+            ),
+          ),
+          if(token.isNotEmpty) Wrap(alignment:WrapAlignment.center,spacing:8,children:[TextButton.icon(onPressed:()=>exportCard(context,{...d.me,'tok':token},d,share:false),icon:const Icon(Icons.download_outlined),label:const Text('حفظ كصورة')),TextButton.icon(onPressed:()=>exportCard(context,{...d.me,'tok':token},d,share:true),icon:const Icon(Icons.share_outlined),label:const Text('مشاركة'))]),
+          if (d.isAdm) ...[const SizedBox(height: 8), Tag(d.roleLabel(d.me, stage: false) == 'عضو' ? '' : (d.me['r'] == 'stage' ? (d.me['g'] == 'f' ? 'شفتان' : 'القائد') : d.roleLabel(d.me)))],
         ]),
       ),
       if (d.isAdm) ...[
         const SizedBox(height: 14),
-        GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashPage(d))),
-          child: Container(
-            height: 54,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), borderRadius: BorderRadius.circular(18)),
-            child: const Text('لوحة التحكم', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-          ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment(-.6, -1), end: Alignment(.6, 1), colors: [Color(0xFF4A3D99), navy]), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x382D2563), blurRadius: 30, offset: Offset(0, 14))]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Text('★', style: TextStyle(fontSize: 17, color: Colors.white))),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(d.roleLabel(d.me), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+                Text(d.isSuper ? 'تدير كل المراحل والأدمنز' : 'عندك صلاحية النشر وإدارة الأعضاء', style: const TextStyle(fontSize: 12, color: Color(0xFFCFC9EE))),
+              ])),
+            ]),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashPage(d))),
+              child: Container(height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('فتح الداشبورد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: navy))),
+            ),
+          ]),
         ),
       ],
       const SizedBox(height: 14),

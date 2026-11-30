@@ -1,3 +1,7 @@
+import 'dart:ui' as ui;
+import 'package:image/image.dart' as img;
+import 'package:scouts_app/crop.dart';
+import 'package:scouts_app/card_export.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +9,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouts_app/data.dart';
 import 'package:scouts_app/main.dart';
+import 'package:scouts_app/qr.dart';
+import 'package:scouts_app/dash.dart';
 
 Future<void> loadFonts() async {
   final l = FontLoader('Kufi');
@@ -31,7 +37,7 @@ Widget app(Widget home) => MaterialApp(
 AppData demo(String role) {
   final now = DateTime.now().millisecondsSinceEpoch;
   return AppData.demo(
-    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042'},
+    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv'},
     [
       Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
       Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
@@ -92,4 +98,63 @@ void main() {
       }
     });
   }
+  testWidgets('scanner', (t) async {
+    t.view.physicalSize = const Size(360, 740) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(app(QrScanPage(fakeCamera: Container(color: const Color(0xFF3B3F46)))));
+    await t.pump(const Duration(milliseconds: 900));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/scanner.png'));
+  });
+  for (final role in ['member', 'super']) {
+    testWidgets('profile $role', (t) async {
+      t.view.physicalSize = const Size(360, 740) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(app(Shell(me: const {}, preset: demo(role))));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.text('حسابي').last);
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/prof-$role.png'));
+      await t.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/prof-$role-b.png'));
+    });
+  }
+  testWidgets('dash panels', (t) async {
+    t.view.physicalSize = const Size(360, 740) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final ms = [
+      {'uid': 'u1', 'n': 'أبانوب نصيف', 's': 'all', 'g': 'm', 'r': 'owner', 'code': 'SC-OVCY02', 'bd': '2010-01-01', 'phone': '01501756925', 'dadPh': '01284488169', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now},
+      {'uid': 'u2', 'n': 'TESTER عضو كشافة', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-9202', 'bd': '2012-05-05', 'phone': '', 'dadPh': '01000000000', 'ts': now - 5},
+      {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2012-05-05', 'phone': '', 'dadPh': '01000000000', 'tok': 'xB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now - 9},
+    ];
+    for (final e in [[0, 'ov'], [1, 'members'], [2, 'posts'], [3, 'library'], [4, 'admins']]) {
+      await t.pumpWidget(app(DashPage(demo('super'), key: ValueKey(e[1]), previewMembers: ms, initialTab: e[0] as int)));
+      await t.pump(const Duration(milliseconds: 600));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dash-${e[1]}.png'));
+    }
+    await t.pumpWidget(app(DashPage(demo('super'), previewMembers: ms)));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byIcon(Icons.menu_rounded));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dash-drawer.png'));
+  });
+  testWidgets('crop and card export', (t) async {
+    t.view.physicalSize=const Size(360,740)*2;t.view.devicePixelRatio=2;addTearDown(t.view.reset);
+    final source=img.Image(width:600,height:400);
+    img.fill(source,color:img.ColorRgb8(230,190,80));
+    img.fillRect(source,x1:220,y1:70,x2:380,y2:300,color:img.ColorRgb8(70,55,140));
+    final frame=(await t.runAsync(() async {final codec=await ui.instantiateImageCodec(Uint8List.fromList(img.encodePng(source)));return codec.getNextFrame();}))!;
+    await t.pumpWidget(app(Scaffold(body:PhotoCrop(image:frame.image,source:source))));await t.pump();
+    await expectLater(find.byType(MaterialApp),matchesGoldenFile('shots/crop.png'));
+    await t.drag(find.byType(GestureDetector).first,const Offset(30,10));await t.pump();
+    final slider=t.widget<Slider>(find.byType(Slider));slider.onChanged!(2);await t.pump();
+    expect(t.widget<Slider>(find.byType(Slider)).value,2);
+    await t.pumpWidget(app(Scaffold(body:Center(child:MembershipExportCard(member:{'n':'مريم جرجس','s':'k','g':'f','r':'stage','bd':'2010-09-19','code':'SC-1042','tok':'aB3dE5gH7jK9mN2pQ4rS6tUv'},data:demo('super'))))));
+    await t.pump(const Duration(milliseconds:400));
+    await expectLater(find.byType(MaterialApp),matchesGoldenFile('shots/export-card.png'));
+  });
 }

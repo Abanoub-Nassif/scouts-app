@@ -23,7 +23,7 @@ Future<Map<String, String>> uploadImage(XFile f) async {
   return {'url': url, 'pid': (j['public_id'] ?? '') as String};
 }
 
-Future<XFile?> pickPhoto() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 82);
+Future<XFile?> pickPhoto() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 95);
 
 /// Library files (pdf / audio / video): same unsigned preset, resource type like the site (image | video | raw)
 Future<Map<String, String>> uploadPath(String path, String name, String kind, int size) async {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
@@ -26,7 +27,7 @@ class _NetNoticeState extends State<NetNotice> {
   void initState() {
     super.initState();
     sub = Connectivity().onConnectivityChanged.listen((r) {
-      if (_isOffline(r)) { _apply(true); } else { _probe(); }
+      _probe(); /* an event alone proves nothing: check that the site really is unreachable */
     });
     _probe();
     _schedule();
@@ -41,7 +42,13 @@ class _NetNoticeState extends State<NetNotice> {
   Future<void> _probe() async {
     if (probing) return;
     probing = true;
-    final ok = await _reachable();
+    /* two checks with a short debounce: a radio that is just waking up (app resume, network handover) must not look like offline */
+    var ok = false;
+    for (var k = 0; k < 2 && !ok; k++) {
+      ok = await _reachable();
+      if (!ok && k < 1) await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) { probing = false; return; }
+    }
     probing = false;
     _apply(!ok);
   }
@@ -49,15 +56,15 @@ class _NetNoticeState extends State<NetNotice> {
   Future<bool> _reachable() async {
     try {
       final r = await http
-          .head(Uri.parse('https://abanoub-nassif.github.io/scouts-app/manifest.webmanifest?p=${DateTime.now().millisecondsSinceEpoch}'))
-          .timeout(const Duration(seconds: 9));
-      return r.statusCode < 500;
+          .get(Uri.parse('https://abanoub-nassif.github.io/scouts-app/manifest.webmanifest?p=${DateTime.now().millisecondsSinceEpoch}'))
+          .timeout(const Duration(seconds: 2));
+      if(r.statusCode != 200 || r.isRedirect) return false;
+      final body=jsonDecode(r.body);
+      return body is Map && body['id']=='./' && body['name']=='كشافة مارمينا وأبي سيفين';
     } catch (_) {
       return false;
     }
   }
-
-  bool _isOffline(List<ConnectivityResult> r) => r.isEmpty || r.every((x) => x == ConnectivityResult.none);
 
   void _apply(bool off) {
     if (!mounted) return;

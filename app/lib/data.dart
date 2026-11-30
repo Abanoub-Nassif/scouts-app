@@ -76,7 +76,10 @@ class AppData extends ChangeNotifier {
   AppData();
   /// Preview data for screenshots and tests, no Firebase involved.
   @visibleForTesting
+  @visibleForTesting
+  bool demo = false;
   AppData.demo(Map<String, dynamic> member, List<Post> posts, List<LibItem> lib) {
+    demo = true;
     me = member;
     _p['all'] = posts;
     _l['all'] = lib;
@@ -85,6 +88,39 @@ class AppData extends ChangeNotifier {
 
   String get stageKey => (me['s'] ?? 'k') as String;
   String get gender => (me['g'] ?? 'm') as String;
+  /// role label like the site: owner / big admin / stage leader / plain member
+  String roleLabel(Map<String, dynamic> m, {bool stage = true}) {
+    final f = (m['g'] ?? 'm') == 'f';
+    switch (m['r']) {
+      case 'owner': return f ? 'المالكة' : 'المالك';
+      case 'super': return f ? 'أدمن كبيرة' : 'أدمن كبير';
+      case 'stage': return stage ? '${f ? 'شفتان' : 'قائد'} مرحلة ${stageLabelOf(m)}' : (f ? 'شفتان' : 'قائد');
+    }
+    return 'عضو';
+  }
+
+  String stageLabelOf(Map<String, dynamic> m) {
+    final k = (m['s'] ?? 'k') as String;
+    if (k == 'all') return 'كل المراحل';
+    final s = stages.where((x) => x['k'] == k);
+    if (s.isEmpty) return k;
+    final f = (m['g'] ?? 'm') == 'f';
+    return ((f ? (s.first['f'] ?? s.first['m']) : s.first['m']) ?? k) as String;
+  }
+
+  /// name with the leader title in front, as the site shows it
+  String titledName(Map<String, dynamic> m) {
+    final n = (m['n'] ?? '') as String;
+    final f = (m['g'] ?? 'm') == 'f';
+    switch (m['r']) {
+      case 'owner': return '${f ? 'المالكة' : 'المالك'} $n';
+      case 'super': return '${f ? 'أدمن كبيرة' : 'أدمن كبير'} $n';
+      case 'stage': return '${f ? 'شفتان' : 'القائد'} $n';
+    }
+    return n;
+  }
+
+  bool get isSuper => ['super', 'owner'].contains(me['r']);
   bool get isAdm => ['stage', 'super', 'owner'].contains(me['r']);
 
   String stageLabel(String k) {

@@ -1,3 +1,6 @@
+import 'crop.dart';
+import 'card_export.dart';
+import 'age.dart';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,9 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 import 'data.dart';
-import 'screens.dart';
 import 'photo.dart';
-import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast;
+import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
 
 
 String randDigits(int n) {
@@ -26,7 +28,10 @@ String siteLink(String tok) => 'https://abanoub-nassif.github.io/scouts-app/#q=$
 
 class DashPage extends StatefulWidget {
   final AppData data;
-  const DashPage(this.data, {super.key});
+  /// golden previews only
+  final List<Map<String, dynamic>>? previewMembers;
+  final int initialTab;
+  const DashPage(this.data, {super.key, this.previewMembers, this.initialTab = 0});
   @override
   State<DashPage> createState() => _DashPageState();
 }
@@ -41,7 +46,8 @@ class _DashPageState extends State<DashPage> {
   void initState() {
     super.initState();
     widget.data.addListener(_tick);
-    loadMembers();
+    tab = widget.initialTab;
+    if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
   }
 
   void _tick() { if (mounted) setState(() {}); }
@@ -336,7 +342,7 @@ class _DashPageState extends State<DashPage> {
     final n = TextEditingController(text: v('n')), dad = TextEditingController(text: v('dad')), dadPh = TextEditingController(text: v('dadPh'));
     final mom = TextEditingController(text: v('mom')), momPh = TextEditingController(text: v('momPh')), bd = TextEditingController(text: v('bd'));
     final addr = TextEditingController(text: v('addr')), notes = TextEditingController(text: v('notes'));
-    String st = v('s'), g = v('g') == 'f' ? 'f' : 'm';
+    String st = v('s'), g = v('g') == 'f' ? 'f' : 'm', photo = v('photo');
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -345,6 +351,7 @@ class _DashPageState extends State<DashPage> {
           title: const Text('تعديل العضو', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextButton.icon(onPressed: () async {final picked=await pickPhoto();if(picked==null||!c.mounted)return;final f=await cropPhoto(c,picked);if(f==null)return;try{final up=await uploadImage(f);set(()=>photo=up['url']!);}catch(_){toast('مش قادر أرفع الصورة',true);}},icon:const Icon(Icons.photo_outlined),label:const Text('تغيير الصورة الشخصية')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
               TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
               TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
@@ -382,11 +389,11 @@ class _DashPageState extends State<DashPage> {
     try {
       final db = FirebaseFirestore.instance;
       if (bd.text.trim().isNotEmpty) {
-        final t = DateTime.tryParse(bd.text.trim());
-        final age = t == null ? -1 : DateTime.now().difference(t).inDays / 365.25;
+        final age = ageFromBirth(bd.text.trim()) ?? -1;
         if (age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
       }
-      final data = {'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
+      final data = {'photo': photo, 'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
+      if(photo == v('photo')) data.remove('photo');
       final old = v('n');
       if (name != old) {
         final dup = await db.collection('logins').doc(loginKey(name)).get();
@@ -446,39 +453,6 @@ class _DashPageState extends State<DashPage> {
     return true;
   }
 
-  Future<void> showCard(Map<String, dynamic> m) async {
-    final tok = (m['tok'] ?? '') as String;
-    final link = tok.isEmpty ? '' : siteLink(tok);
-    await showDialog(context: context, builder: (c) => AlertDialog(
-      backgroundColor: const Color(0xFFFFFDF8),
-      title: Text((m['n'] ?? '') as String, style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 16)),
-      content: SizedBox(
-        width: 240,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (link.isEmpty)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: muted)))
-          else ...[
-            Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: link, size: 200, backgroundColor: Colors.white)),
-            const SizedBox(height: 10),
-            Text((m['code'] ?? '') as String, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
-          ],
-        ]),
-      ),
-      actions: [
-        if (isSup || m['r'] == 'member') TextButton(onPressed: () { Navigator.pop(c); editMember(m); }, child: const Text('تعديل')),
-        if (isSup && tok.isNotEmpty) TextButton(onPressed: () async {
-          Navigator.pop(c);
-          final ok = await confirm('كارت ${m['n']} (القديم هيبطل)', 'تعيد إصدار');
-          if (!ok) return;
-          try { toast(await reissueOne(m) ? 'اتعمل كارت جديد ✓' : 'مفيش كارت للعضو ده', false); } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
-          if (mounted) { setState(() {}); showCard(m); }
-        }, child: const Text('إعادة إصدار')),
-        if (link.isNotEmpty) TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: link)); toast('اتنسخ ✓'); }, child: const Text('انسخ اللينك')),
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام')),
-      ],
-    ));
-  }
-
   void queueDelete(String provider, String pid, String url) {
     if (pid.isEmpty) return;
     FirebaseFirestore.instance.collection('deletions').add({
@@ -536,118 +510,6 @@ class _DashPageState extends State<DashPage> {
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
-  @override
-  Widget build(BuildContext c) {
-    final d = widget.data;
-    return Scaffold(
-      body: Container(
-        decoration: bgDeco(),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_forward, color: navy, size: 20))),
-                const SizedBox(width: 12),
-                const Text('لوحة التحكم', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)),
-              ]),
-              const SizedBox(height: 14),
-              Row(children: [
-                for (final e in [['الأخبار', 0], ['المكتبة', 1], ['الأعضاء', 2], if (isSup) ['الأدمنز', 3]])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: GestureDetector(
-                      onTap: () => setState(() => tab = e[1] as int),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(color: tab == e[1] ? navy : const Color(0xCCFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x1A2D2563))),
-                        child: Text(e[0] as String, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: tab == e[1] ? Colors.white : navy)),
-                      ),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 14),
-              Expanded(child: tab == 3 ? adminsList() : (tab == 2 ? membersList() : feedList(d, tab == 0))),
-            ]),
-          ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: navy,
-        onPressed: tab == 0 ? newPost : (tab == 1 ? newLib : newMember),
-        // the admins tab is read-only here: adding admins stays on the site
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text(tab == 0 ? 'خبر جديد' : (tab == 1 ? 'ملف جديد' : 'عضو جديد'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
-
-  Widget feedList(AppData d, bool news) {
-    if (news) {
-      final items = d.posts;
-      if (items.isEmpty) return const Empty('مفيش أخبار');
-      return ListView(children: [
-        for (final p in items)
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: cardDeco(),
-            child: Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.title.isEmpty ? '(بدون عنوان)' : p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
-                const SizedBox(height: 4),
-                Text('${p.adm == 1 ? 'الأدمنز' : d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 13, color: muted)),
-              ])),
-              if (canTouch(p.stage, admins: p.adm == 1)) IconButton(onPressed: () => removePost(p), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
-            ]),
-          ),
-      ]);
-    }
-    final items = d.library;
-    if (items.isEmpty) return const Empty('مفيش ملفات');
-    return ListView(children: [
-      for (final l in items)
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: cardDeco(),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
-              const SizedBox(height: 4),
-              Text('${l.kind.toUpperCase()} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}', style: const TextStyle(fontSize: 13, color: muted)),
-            ])),
-            if (canTouch(l.stage)) IconButton(onPressed: () => removeLib(l), icon: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20)),
-          ]),
-        ),
-    ]);
-  }
-
-  Widget adminsList() {
-    final adm = members.where((m) => (m['r'] ?? 'member') != 'member').toList();
-    if (adm.isEmpty) return const Empty('مفيش أدمنز');
-    String role(String r) => r == 'owner' ? 'المالك' : (r == 'super' ? 'أدمن كبير' : 'قائد مرحلة');
-    return ListView(children: [
-      for (final m in adm)
-        GestureDetector(
-          onTap: () => showCard(m),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: cardDeco(),
-            child: Row(children: [
-              CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 13))),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
-                Text('${role('${m['r']}')} · ${widget.data.stageLabel('${m['s'] ?? ''}')}', style: const TextStyle(fontSize: 13, color: muted)),
-              ])),
-            ]),
-          ),
-        ),
-    ]);
-  }
-
   bool revoking = false;
   Future<void> revokeAll() async {
     if (widget.data.me['r'] != 'owner' || revoking) return;
@@ -668,65 +530,537 @@ class _DashPageState extends State<DashPage> {
     toast(stopped ? 'وقفت بعد $ok كارت. استنى دقيقتين وشغّلها تاني، الإعادة آمنة' : 'اتبدّل $ok كارت${bad > 0 ? ' · فشل $bad، شغّلها تاني للباقي (آمنة)' : ''}', stopped || bad > 0);
   }
 
-  Widget membersList() {
-    if (loadingMembers) return const Center(child: CircularProgressIndicator(color: navy));
-    final d = widget.data;
-    final shown = members.where((m) {
-      if ((m['r'] ?? 'member') != 'member') return false;
-      if (stageFilter != 'all' && m['s'] != stageFilter) return false;
-      final q = query.trim().toLowerCase();
-      if (q.isEmpty) return true;
-      return '${m['n'] ?? ''} ${m['code'] ?? ''}'.toLowerCase().contains(q);
-    }).toList();
-    Widget stat(String label, int n) => Expanded(child: Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: cardDeco(),
-      child: Column(children: [
-        Text('$n', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
-        Text(label, style: const TextStyle(fontSize: 13, color: muted)),
-      ]),
-    ));
-    return ListView(children: [
-      Row(children: [stat('عضو', members.where((m) => (m['r'] ?? 'member') == 'member').length), stat('خبر', d.posts.length), stat('ملف', d.library.length)]),
-      const SizedBox(height: 10),
-      if (widget.data.me['r'] == 'owner') Align(alignment: Alignment.centerRight, child: TextButton(onPressed: revoking ? null : revokeAll, child: Text(revoking ? 'بنبدّل...' : 'إبطال كل الكروت', style: const TextStyle(color: Color(0xFFC0392B), fontSize: 14)))),
-      TextField(
-        onChanged: (v) => setState(() => query = v),
-        decoration: const InputDecoration(hintText: 'دوّر بالاسم أو الكود', prefixIcon: Icon(Icons.search), filled: true, fillColor: Color(0xD9FFFFFF), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16)), borderSide: BorderSide.none)),
+  // ---------------------------------------------------------------- dashboard shell, same as the site's mobile dashboard
+  final GlobalKey<ScaffoldState> sk = GlobalKey<ScaffoldState>();
+
+  String get sf => isSup ? stageFilter : widget.data.stageKey;
+  List<Post> get fPosts => widget.data.posts.where((p) => sf == 'all' || p.stage == sf || p.adm == 1 || p.stage == 'admins').toList();
+  List<LibItem> get fLib => widget.data.library.where((l) => sf == 'all' || l.stage == sf).toList();
+  List<Map<String, dynamic>> get fMembers => members.where((m) => sf == 'all' || m['s'] == sf).toList();
+
+  Widget card(Widget child, {EdgeInsets pad = const EdgeInsets.fromLTRB(16, 15, 16, 15), double? w}) => Container(
+        width: w ?? double.infinity,
+        padding: pad,
+        decoration: BoxDecoration(color: const Color(0xD6FFFFFF), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xEBFFFFFF)), boxShadow: const [BoxShadow(color: Color(0x17785A1E), blurRadius: 24, offset: Offset(0, 10))]),
+        child: child,
+      );
+
+  Widget dbtn(String t, VoidCallback? onTap, {bool ghost = false, IconData? icon}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: ghost ? null : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]),
+            color: ghost ? const Color(0xE6FFFFFF) : null,
+            border: ghost ? Border.all(color: const Color(0x1F2D2563), width: 1.5) : null,
+            boxShadow: ghost ? null : const [BoxShadow(color: Color(0x472D2563), blurRadius: 18, offset: Offset(0, 8))],
+          ),
+          child: Center(widthFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 18, color: ghost ? navy : Colors.white), const SizedBox(width: 6)],
+            Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ghost ? navy : Colors.white)),
+          ])),
+        ),
+      );
+
+  Widget av(String name, String photo, double size) => Container(
+        width: size, height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null),
+        alignment: Alignment.center,
+        child: photo.isEmpty ? Text(name.trim().isEmpty ? '' : name.trim().characters.first, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * .4)) : null,
+      );
+
+  String get topTitle => isSup ? 'لوحة الأدمن الكبير' : 'لوحة القائد';
+  String get topSub => widget.data.roleLabel(widget.data.me);
+
+  Widget topBar(BuildContext c) {
+    final me = widget.data.me;
+    return Container(
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(c).top + 12, 14, 14),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2D2563), Color(0xFF241F52)]),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: [BoxShadow(color: Color(0x472D2563), blurRadius: 26, offset: Offset(0, 12))],
       ),
-      if (isSup) ...[
-        const SizedBox(height: 8),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-          for (final k in ['all', ...d.stages.map((e) => '${e['k']}')])
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: ChoiceChip(
-                label: Text(k == 'all' ? 'كل المراحل' : d.stageLabel(k), style: TextStyle(fontWeight: FontWeight.w700, color: stageFilter == k ? Colors.white : navy)),
-                selected: stageFilter == k, selectedColor: navy, backgroundColor: const Color(0xCCFFFFFF),
-                onSelected: (_) => setState(() => stageFilter = k),
-              ),
-            ),
-        ])),
-      ],
-      const SizedBox(height: 10),
-      if (shown.isEmpty) const Padding(padding: EdgeInsets.only(top: 30), child: Empty('مفيش أعضاء')),
-      for (final m in shown)
+      child: Row(children: [
         GestureDetector(
-          onTap: () => showCard(m),
-          child: Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: cardDeco(),
+          onTap: () => sk.currentState?.openDrawer(),
+          child: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x38FFFFFF))), child: const Icon(Icons.menu_rounded, color: Colors.white, size: 24)),
+        ),
+        const SizedBox(width: 10),
+        Container(width: 42, height: 42, padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(13)), child: Image.asset('assets/icons/logo-emblem-512.webp', fit: BoxFit.contain)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(topTitle, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white)),
+          Text(topSub, style: const TextStyle(fontSize: 14, color: Color(0xFFCFC9EE))),
+        ])),
+        av('${me['n'] ?? ''}', '${me['photo'] ?? ''}', 38),
+      ]),
+    );
+  }
+
+  Widget navItem(IconData ic, String t, int k) {
+    final on = tab == k;
+    return GestureDetector(
+      onTap: () { Navigator.of(context).pop(); setState(() => tab = k); },
+      child: Container(
+        height: 52, margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: on ? const Color(0x2EFFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Icon(ic, size: 22, color: on ? Colors.white : const Color(0xFFD5D0F2)),
+          const SizedBox(width: 12),
+          Text(t, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: on ? Colors.white : const Color(0xFFD5D0F2))),
+        ]),
+      ),
+    );
+  }
+
+  Widget drawer() => Drawer(
+        width: 310,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2D2563), Color(0xFF1D1745)])),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                    const SizedBox(height: 4),
+                    Text(topSub, style: const TextStyle(fontSize: 14, color: Color(0xFFCFC9EE))),
+                  ])),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x38FFFFFF))), child: const Icon(Icons.close_rounded, color: Colors.white, size: 22)),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                Container(height: 1, color: const Color(0x26FFFFFF)),
+                const SizedBox(height: 14),
+                navItem(Icons.dashboard_outlined, 'نظرة عامة', 0),
+                navItem(Icons.groups_outlined, 'الأعضاء', 1),
+                navItem(Icons.article_outlined, 'النشر', 2),
+                navItem(Icons.local_library_outlined, 'المكتبة', 3),
+                if (isSup) navItem(Icons.verified_user_outlined, 'الأدمنز', 4),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () { Navigator.of(context).pop(); Navigator.of(context).pop(); },
+                  child: Container(
+                    height: 54, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x38FFFFFF), width: 1.5)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('رجوع للتطبيق', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                      SizedBox(width: 8),
+                      Icon(Icons.chevron_left_rounded, color: Colors.white, size: 22),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget stageChips() {
+    if (!isSup) return const SizedBox.shrink();
+    final d = widget.data;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final k in ['all', ...d.stages.map((e) => '${e['k']}')])
+          GestureDetector(
+            onTap: () => setState(() => stageFilter = k),
+            child: Container(
+              height: 44, padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: stageFilter == k ? navy : const Color(0xE6FFFFFF),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: stageFilter == k ? navy : const Color(0x1F2D2563)),
+              ),
+              child: Center(widthFactor: 1, child: Text(k == 'all' ? 'كل المراحل' : d.stageLabel(k), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: stageFilter == k ? Colors.white : navy))),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget fab() => GestureDetector(
+        onTap: () {
+          if (tab == 1) { newMember(); }
+          else if (tab == 3) { newLib(); }
+          else { newPost(); }
+        },
+        child: Container(
+          width: 56, height: 56,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), boxShadow: const [BoxShadow(color: Color(0x612D2563), blurRadius: 22, offset: Offset(0, 10))]),
+          child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext c) {
+    Widget body;
+    switch (tab) {
+      case 1: body = membersPanel(); break;
+      case 2: body = postsPanel(); break;
+      case 3: body = libraryPanel(); break;
+      case 4: body = adminsPanel(); break;
+      default: body = overviewPanel();
+    }
+    return Scaffold(
+      key: sk,
+      backgroundColor: const Color(0xFFEFD9AB),
+      drawer: drawer(),
+      floatingActionButton: fab(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      body: Container(
+        decoration: bgDeco(),
+        child: Column(children: [
+          topBar(c),
+          Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: body)),
+        ]),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- panels
+  Widget empty(String t) => Padding(padding: const EdgeInsets.symmetric(vertical: 34), child: Center(child: Text(t, style: const TextStyle(fontSize: 15, color: muted))));
+
+  Widget statCard(IconData ic, int n, String label) => Expanded(
+        child: card(
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x122D2563), borderRadius: BorderRadius.circular(12)), child: Icon(ic, size: 19, color: navy)),
+              const SizedBox(width: 10),
+              Text('$n', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy, height: 1)),
+            ]),
+            const SizedBox(height: 10),
+            Text(label, style: const TextStyle(fontSize: 14, color: muted)),
+          ]),
+          pad: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+        ),
+      );
+
+  Widget cardHead(String t, String em) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy)),
+          Text(em, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: muted)),
+        ]),
+      );
+
+  Widget lineRow(Widget lead, String title, String sub, {Widget? trailing, bool last = false}) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0x142D2563)))),
+        child: Row(children: [
+          lead,
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: navy)),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: muted)),
+          ])),
+          if (trailing != null) trailing,
+        ]),
+      );
+
+  Widget iconBox(IconData ic) => Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0x122D2563), borderRadius: BorderRadius.circular(11)), child: Icon(ic, size: 18, color: navy));
+
+  IconData kindIcon(String k) => k == 'audio' ? Icons.music_note_outlined : (k == 'video' ? Icons.play_circle_outline : (k == 'news' ? Icons.article_outlined : Icons.insert_drive_file_outlined));
+
+  Widget overviewPanel() {
+    final d = widget.data;
+    final ms = fMembers, ps = fPosts, ls = fLib;
+    final nw = ([...ms]..sort((a, b) => ((b['ts'] ?? 0) as num).compareTo((a['ts'] ?? 0) as num))).take(5).toList();
+    return PageScroll(children: [
+      stageChips(),
+      Row(children: [statCard(Icons.groups_outlined, ms.length, sf == 'all' ? 'عضو' : 'عضو في المرحلة'), const SizedBox(width: 12), statCard(Icons.article_outlined, ps.length, 'منشور خبر')]),
+      const SizedBox(height: 12),
+      Row(children: [statCard(Icons.insert_drive_file_outlined, ls.where((l) => l.kind != 'audio').length, 'ملف وفيديو'), const SizedBox(width: 12), statCard(Icons.music_note_outlined, ls.where((l) => l.kind == 'audio').length, 'تسجيل صوتي')]),
+      const SizedBox(height: 12),
+      card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        cardHead('آخر المنشورات', '${ps.length} منشور'),
+        if (ps.isEmpty) empty('لسه مفيش منشورات'),
+        for (var i = 0; i < ps.take(4).length; i++)
+          lineRow(iconBox(Icons.article_outlined), ps[i].title.isEmpty ? '(بدون عنوان)' : ps[i].title, ago(ps[i].ts), trailing: _tag(d.stageLabel(ps[i].stage)), last: i == ps.take(4).length - 1),
+      ])),
+      const SizedBox(height: 12),
+      card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        cardHead('أعضاء جداد', '${ms.length} أعضاء'),
+        if (loadingMembers) const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: navy, strokeWidth: 2.5))) else if (nw.isEmpty) empty('لسه مفيش أعضاء'),
+        for (var i = 0; i < nw.length; i++)
+          GestureDetector(onTap:()=>showMember(nw[i]),child:lineRow(av('${nw[i]['n'] ?? ''}', '${nw[i]['photo'] ?? ''}', 36), '${nw[i]['n'] ?? ''}', '${dAge('${nw[i]['bd'] ?? ''}')} سنة · ${d.stageLabelOf(nw[i])}${'${nw[i]['phone'] ?? ''}'.isEmpty ? '' : ' · ${nw[i]['phone']}'}', last: i == nw.length - 1)),
+      ])),
+      const SizedBox(height: 12),
+      card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('نشر سريع', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy))),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          dbtn('خبر جديد', newPost),
+          dbtn('ملف جديد', newLib, ghost: true),
+          dbtn('صوتية جديدة', newLib, ghost: true),
+          dbtn('فيديو جديد', newLib, ghost: true),
+        ]),
+      ])),
+      const SizedBox(height: 84),
+    ]);
+  }
+
+  Widget _tag(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy)));
+
+  Widget panelHead(String t, String sub, Widget action) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
+          const SizedBox(height: 4),
+          Text(sub, style: const TextStyle(fontSize: 14.5, color: muted, height: 1.5)),
+        ]), pad: const EdgeInsets.fromLTRB(18, 16, 18, 16))),
+        const SizedBox(width: 10),
+        action,
+      ]);
+
+  Widget postsPanel() {
+    final d = widget.data;
+    final ps = fPosts;
+    return PageScroll(children: [
+      stageChips(),
+      panelHead(sf == 'all' ? 'كل المنشورات' : 'منشورات ${d.stageLabel(sf)}', 'اختار المرحلة اللي تنشر لها', dbtn('نشر جديد', newPost)),
+      const SizedBox(height: 12),
+      if (ps.isEmpty) card(empty('لسه مفيش منشورات')),
+      for (final p in ps)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: card(lineRow(iconBox(Icons.article_outlined), p.title.isEmpty ? '(بدون عنوان)' : p.title, '${d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}',
+              trailing: canTouch(p.stage) ? GestureDetector(onTap: () => removePost(p), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 19))) : null, last: true), pad: const EdgeInsets.fromLTRB(14, 4, 14, 4)),
+        ),
+      const SizedBox(height: 84),
+    ]);
+  }
+
+  Widget libraryPanel() {
+    final d = widget.data;
+    final ls = fLib;
+    return PageScroll(children: [
+      stageChips(),
+      panelHead('ملفات وصوتيات المرحلة', 'اللي بيظهر لأعضاء ${sf == 'all' ? 'المراحل' : d.stageLabel(sf)} في المكتبة', dbtn('رفع ملف', newLib)),
+      const SizedBox(height: 12),
+      if (ls.isEmpty) card(empty('لسه مفيش ملفات')),
+      for (final l in ls)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: card(lineRow(iconBox(kindIcon(l.kind)), l.title, '${l.kind == 'pdf' ? 'PDF' : (l.kind == 'audio' ? 'صوتية' : (l.kind == 'video' ? 'فيديو' : l.kind))} · ${d.stageLabel(l.stage)}${l.pin == 1 ? ' · مثبّت' : ''}',
+              trailing: canTouch(l.stage) ? GestureDetector(onTap: () => removeLib(l), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 19))) : null, last: true), pad: const EdgeInsets.fromLTRB(14, 4, 14, 4)),
+        ),
+      const SizedBox(height: 84),
+    ]);
+  }
+
+  Widget membersPanel() {
+    final q = query.trim().toLowerCase();
+    final shown = fMembers.where((m) => q.isEmpty || '${m['n'] ?? ''} ${m['code'] ?? ''} ${m['phone'] ?? ''} ${m['dadPh'] ?? ''}'.toLowerCase().contains(q)).toList();
+    final d = widget.data;
+    return PageScroll(children: [
+      stageChips(),
+      Row(children: [
+        Expanded(child: Container(
+          height: 46, padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x2E2D2563), width: 1.5)),
           child: Row(children: [
-            CircleAvatar(radius: 16, backgroundColor: navy, child: Text(((m['n'] ?? '') as String).isEmpty ? '' : ((m['n'] ?? '') as String).characters.first, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800))),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((m['n'] ?? '') as String, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
-              Text('${widget.data.stageLabel((m['s'] ?? '') as String)} · ${m['r'] ?? 'member'} · ${m['code'] ?? ''}', style: const TextStyle(fontSize: 13, color: muted)),
-            ])),
+            const Icon(Icons.search_rounded, size: 19, color: muted),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 15, color: ink), decoration: const InputDecoration(border: InputBorder.none, isDense: true, hintText: 'دوّر بالاسم أو الكود أو الرقم', hintStyle: TextStyle(color: muted, fontSize: 14.5)))),
           ]),
         )),
+        const SizedBox(width: 9),
+        dbtn('عضو جديد', newMember),
+      ]),
+      if (d.me['r'] == 'owner') ...[
+        const SizedBox(height: 9),
+        Align(alignment: AlignmentDirectional.centerStart, child: dbtn(revoking ? 'بنبدّل...' : 'إبطال كل الكروت', revoking ? null : revokeAll, ghost: true)),
+      ],
+      const SizedBox(height: 12),
+      if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
+      if (!loadingMembers && shown.isEmpty) card(empty('مفيش عضو بالاسم ده')),
+      for (final m in shown)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: GestureDetector(
+            onTap: () => showMember(m),
+            child: card(Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 40),
+                  const SizedBox(width: 11),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${m['n'] ?? ''}', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
+                    Text('${m['code'] ?? ''} · ${d.roleLabel(m, stage: false) == 'عضو' ? d.stageLabelOf(m) : d.roleLabel(m, stage: false)} · ${dAge('${m['bd'] ?? ''}')} سنة', style: const TextStyle(fontSize: 14, color: muted)),
+                  ])),
+                ]),
+                const SizedBox(height: 8),
+                Text('الموبايل  ${'${m['phone'] ?? ''}'.isEmpty ? '—' : m['phone']}', style: const TextStyle(fontSize: 14, color: muted)),
+                const SizedBox(height: 5),
+                Text('الأب  ${'${m['dadPh'] ?? ''}'.isEmpty ? '—' : m['dadPh']}', style: const TextStyle(fontSize: 14, color: muted)),
+              ])),
+              const Icon(Icons.chevron_left_rounded, color: navy, size: 22),
+            ])),
+          ),
+        ),
+      const SizedBox(height: 84),
     ]);
+  }
+
+  static const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  String dDate(String bd) {
+    final x = DateTime.tryParse(bd);
+    return x == null ? '—' : '${x.day} ${_months[x.month - 1]} ${x.year}';
+  }
+
+  String get myUid { try { return FirebaseAuth.instance.currentUser?.uid ?? ''; } catch (_) { return ''; } }
+
+  Widget adminCard(Map<String, dynamic> m) {
+    final d = widget.data;
+    final tok = '${m['tok'] ?? ''}';
+    final owner = m['r'] == 'owner';
+    Widget field(String l, String v) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [
+          SizedBox(width: 62, child: Text(l, style: const TextStyle(fontSize: 14, color: muted))),
+          Expanded(child: Text(v, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy))),
+        ]));
+    Widget small(String t, VoidCallback onTap) => Expanded(child: GestureDetector(onTap: onTap, child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0x1F2D2563), width: 1.5)), child: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navy)))));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(padding: const EdgeInsets.all(3), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), blurRadius: 12, offset: Offset(0, 4))]), child: av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 64)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(d.titledName(m), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+            const SizedBox(height: 6),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: owner ? navy : const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(d.roleLabel(m), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: owner ? Colors.white : navy))),
+          ])),
+        ]),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(children: [
+            field('ميلاده', dDate('${m['bd'] ?? ''}')),
+            field('السن', '${dAge('${m['bd'] ?? ''}')} سنة'),
+            field('الموبايل', '${m['phone'] ?? ''}'.isEmpty ? '—' : '${m['phone']}'),
+          ])),
+          const SizedBox(width: 10),
+          Container(
+            width: 78, height: 78, padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1F2D2563))),
+            child: tok.isEmpty ? const SizedBox() : QrImageView(data: siteLink(tok), padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          small('الكارت', () => showMember(m)),
+          const SizedBox(width: 8),
+          if (isSup || m['r'] == 'member') small('تعديل', () => editMember(m)),
+          if (isSup && !owner && m['uid'] != myUid) ...[
+            const SizedBox(width: 8),
+            GestureDetector(onTap: () => removeMember(m), child: Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20))),
+          ],
+        ]),
+      ])),
+    );
+  }
+
+  Widget sectionTitle(String t, int n) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+        child: Row(children: [
+          Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: navy)),
+          const SizedBox(width: 8),
+          Container(width: 34, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(99)), child: Text('$n', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy))),
+        ]),
+      );
+
+  Widget adminsPanel() {
+    final big = members.where((m) => m['r'] == 'super' || m['r'] == 'owner').toList();
+    final st = members.where((m) => m['r'] == 'stage' && (sf == 'all' || m['s'] == sf)).toList();
+    return PageScroll(children: [
+      stageChips(),
+      card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('الأدمنز', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
+        const SizedBox(height: 4),
+        const Text('كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل', style: TextStyle(fontSize: 14.5, color: muted, height: 1.6)),
+      ]), pad: const EdgeInsets.fromLTRB(18, 16, 18, 16)),
+      const SizedBox(height: 14),
+      if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
+      sectionTitle('الأدمنز الكبار', big.length),
+      for (final m in big) adminCard(m),
+      sectionTitle('أدمنز المراحل', st.length),
+      if (st.isEmpty) card(empty('لسه مفيش أدمنز مراحل')),
+      for (final m in st) adminCard(m),
+      const SizedBox(height: 84),
+    ]);
+  }
+
+  // ---------------------------------------------------------------- member sheet
+  Future<void> showMember(Map<String, dynamic> m) async {
+    final d = widget.data;
+    final tok = '${m['tok'] ?? ''}';
+    final link = tok.isEmpty ? '' : siteLink(tok);
+    String v(String k) => '${m[k] ?? ''}'.isEmpty ? '—' : '${m[k]}';
+    final rows = [
+      ['الاسم الكامل', v('n')], ['النوع', m['g'] == 'f' ? 'بنت' : 'ولد'], ['تاريخ الميلاد', dDate('${m['bd'] ?? ''}')], ['السن', '${dAge('${m['bd'] ?? ''}')} سنة'],
+      ['الموبايل', v('phone')], ['اسم الأب', v('dad')], ['رقم الأب', v('dadPh')], ['اسم الأم', v('mom')], ['رقم الأم', v('momPh')], ['العنوان', v('addr')],
+      ['ملاحظات', v('notes')], ['المرحلة', d.stageLabelOf(m)],
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFDF8),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (c) => DraggableScrollableSheet(
+        expand: false, initialChildSize: .86, minChildSize: .5, maxChildSize: .95,
+        builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(18, 10, 18, 24), children: [
+          Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0x332D2563), borderRadius: BorderRadius.circular(9)))),
+          const SizedBox(height: 14),
+          Row(children: [
+            av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 54),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.titledName(m), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
+              Text('${m['code'] ?? ''}', style: const TextStyle(fontSize: 14.5, color: muted, letterSpacing: 1)),
+            ])),
+            GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.close_rounded, color: navy, size: 20))),
+          ]),
+          const SizedBox(height: 14),
+          Center(child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1F2D2563))),
+            child: link.isEmpty
+                ? const SizedBox(width: 170, height: 170, child: Center(child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: muted, height: 1.7))))
+                : QrImageView(data: link, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+          )),
+          const SizedBox(height: 14),
+          for (final r in rows)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x142D2563)))),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 110, child: Text(r[0], style: const TextStyle(fontSize: 14, color: muted))),
+                Expanded(child: Text(r[1], style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: navy))),
+              ]),
+            ),
+          const SizedBox(height: 16),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (isSup || m['r'] == 'member') dbtn('تعديل', () { Navigator.pop(c); editMember(m); }),
+            if (isSup && tok.isNotEmpty) dbtn('إعادة إصدار الكارت', () async {
+              Navigator.pop(c);
+              final ok = await confirm('كارت ${m['n']} (القديم هيبطل)', 'تعيد إصدار');
+              if (!ok) return;
+              try { toast(await reissueOne(m) ? 'اتعمل كارت جديد ✓' : 'مفيش كارت للعضو ده', false); } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
+              if (mounted) { setState(() {}); showMember(m); }
+            }, ghost: true),
+            if (link.isNotEmpty) dbtn('حفظ كصورة', () => exportCard(context, m, d, share: false), ghost: true),
+            if (link.isNotEmpty) dbtn('مشاركة', () => exportCard(context, m, d, share: true), ghost: true),
+            if (link.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: link)); toast('اتنسخ ✓'); }, ghost: true),
+            if (isSup && m['r'] != 'owner') dbtn('مسح', () { Navigator.pop(c); removeMember(m); }, ghost: true),
+          ]),
+        ]),
+      ),
+    );
   }
 }

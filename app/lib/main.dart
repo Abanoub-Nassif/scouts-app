@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
@@ -44,6 +46,8 @@ Future<void> wipeSess() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent, systemNavigationBarIconBrightness: Brightness.dark, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarContrastEnforced: false));
   await Firebase.initializeApp(options: fbOptions);
   try {
     final pr = await SharedPreferences.getInstance();
@@ -98,6 +102,64 @@ void appToast(BuildContext context, String m, [bool err = false]) {
 
 BoxDecoration bgDeco() => const BoxDecoration(
     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFAF0), Color(0xFFF7EAD0), Color(0xFFEFD9AB)], stops: [0, .45, 1]));
+
+
+/// "Made with ❤ by Abanoub Nassif", same footer the site puts at the bottom of every screen
+class MadeBy extends StatefulWidget {
+  const MadeBy({super.key});
+  @override
+  State<MadeBy> createState() => _MadeByState();
+}
+
+class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
+  late final AnimationController beat = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+  @override
+  void dispose() { beat.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext c) {
+    if (MediaQuery.of(c).viewInsets.bottom > 0) return const SizedBox.shrink();
+    const st = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: muted, letterSpacing: .2);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Opacity(
+        opacity: .85,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Text('Made with ', style: st),
+            ScaleTransition(
+              scale: TweenSequence<double>([
+                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.22), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.22, end: 1.0), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.14), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.14, end: 1.0), weight: 10),
+                TweenSequenceItem(tween: ConstantTween(1.0), weight: 60),
+              ]).animate(beat),
+              child: const Icon(Icons.favorite, size: 13, color: Color(0xFFE5484D)),
+            ),
+            const Text(' by ', style: st),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => launchUrl(Uri.parse('https://github.com/Abanoub-Nassif'), mode: LaunchMode.externalApplication),
+              child: const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Abanoub Nassif', style: st)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// scrolling page whose footer sits at the bottom of the screen when the content is short, after the content when it is long
+class PageScroll extends StatelessWidget {
+  final List<Widget> children;
+  const PageScroll({super.key, required this.children});
+  @override
+  Widget build(BuildContext c) => CustomScrollView(slivers: [
+        SliverList(delegate: SliverChildListDelegate(children)),
+        const SliverFillRemaining(hasScrollBody: false, child: Align(alignment: Alignment.bottomCenter, child: MadeBy())),
+      ]);
+}
 
 /// Splash holds until auth state + (if signed in) the member doc are read.
 class Gate extends StatefulWidget {
@@ -255,6 +317,7 @@ class LoginHome extends StatelessWidget {
                 const SizedBox(height: 12),
                 PriBtn('دخول بالاسم', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const NameLogin())), sec: true),
                 const Spacer(),
+                const MadeBy(),
               ]),
             ),
           ),
@@ -322,7 +385,7 @@ class _NameLoginState extends State<NameLogin> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               child: Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_forward, color: navy, size: 20))),
+                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_back, color: navy, size: 20))),
                   const Text('دخول', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)),
                   const SizedBox(width: 40),
                 ]),
@@ -337,6 +400,7 @@ class _NameLoginState extends State<NameLogin> {
                   ]),
                 ),
                 const Spacer(),
+                const MadeBy(),
               ]),
             ),
           ),
@@ -379,9 +443,11 @@ class _ShellState extends State<Shell> {
     final n = (data.me['n'] ?? '') as String;
     final photo = (data.me['photo'] ?? '') as String;
     return Scaffold(
+      backgroundColor: const Color(0xFFEFD9AB),
       body: Container(
         decoration: bgDeco(),
-        child: SafeArea(
+        child: Column(children: [
+         Expanded(child: SafeArea(
           bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -420,9 +486,10 @@ class _ShellState extends State<Shell> {
               ],
             ]),
           ),
-        ),
+        )),
+         NavBar(index: i, onTap: (k) => setState(() => i = k)),
+        ]),
       ),
-      bottomNavigationBar: NavBar(index: i, onTap: (k) => setState(() => i = k)),
     );
   }
 }
@@ -438,7 +505,7 @@ class NavBar extends StatelessWidget {
   Widget build(BuildContext c) {
     final ts = MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15);
     return Container(
-      margin: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.paddingOf(c).bottom * .5),
+      margin: EdgeInsets.fromLTRB(14, 6, 14, 12 + MediaQuery.paddingOf(c).bottom),
       height: 66,
       child: CustomPaint(
         painter: SoftBox(24, color: const Color(0xE6FFFFFF), shadows: const [Shadow(color: Color(0x2E2D2563), blurRadius: 34, offset: Offset(0, 14)), Shadow(color: Color(0x142D2563), blurRadius: 8, offset: Offset(0, 2))]),

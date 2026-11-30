@@ -17,6 +17,9 @@ jobs:
         with: { distribution: 'temurin', java-version: '17' }
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with: { flutter-version: '3.24.5', channel: 'stable', cache: true }
+      - name: Calendar regression tests
+        working-directory: app
+        run: flutter test test/age_test.dart
       - name: Restore release keystore
         env: { KEYSTORE_BASE64: '${{ secrets.KEYSTORE_BASE64 }}' }
         run: |

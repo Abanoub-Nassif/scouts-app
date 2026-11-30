@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'main.dart' show navy, muted, bgDeco;
+import 'main.dart' show navy, muted, bgDeco, MadeBy;
 
 String? cardToken(String? text) {
   final t = (text ?? '').trim();
@@ -29,16 +30,25 @@ Future<String?> loginWithToken(String token) async {
 }
 
 class QrScanPage extends StatefulWidget {
-  const QrScanPage({super.key});
+  /// only for golden previews: stands in for the camera
+  final Widget? fakeCamera;
+  const QrScanPage({super.key, this.fakeCamera});
   @override
   State<QrScanPage> createState() => _QrScanPageState();
 }
 
-class _QrScanPageState extends State<QrScanPage> {
-  final controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates, facing: CameraFacing.back);
+class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
+  MobileScannerController? controller;
+  late final AnimationController line = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(reverse: true);
+  late final AnimationController pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
   String msg = 'بيدور على الكود…';
-  bool busy = false;
-  bool err = false;
+  bool busy = false, err = false, done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates, facing: CameraFacing.back);
+  }
 
   void say(String t, {bool bad = false}) {
     if (mounted) setState(() { msg = t; err = bad; });
@@ -52,65 +62,133 @@ class _QrScanPageState extends State<QrScanPage> {
     say('بندخلك…');
     final e = await loginWithToken(tok);
     if (e == null) {
-      await controller.stop();
+      if (mounted) setState(() => done = true);
+      say('تم الدخول');
+      await controller?.stop();
+      await Future.delayed(const Duration(milliseconds: 600));
       if (mounted) Navigator.of(context).pop(true);
     } else {
       say(e, bad: true);
-      setState(() => busy = false);
+      await Future.delayed(const Duration(milliseconds: 1200));
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> fromImage() async {
+    final c = controller;
+    if (c == null || busy) return;
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (f == null) return;
+    say('بنقرا الصورة…');
+    try {
+      final cap = await c.analyzeImage(f.path);
+      String? v;
+      for (final b in cap?.barcodes ?? <Barcode>[]) { if ((b.rawValue ?? '').isNotEmpty) { v = b.rawValue; break; } }
+      if (v == null) { say('مش لاقي كود QR في الصورة', bad: true); return; }
+      await handle(v);
+    } catch (_) {
+      say('مش لاقي كود QR في الصورة', bad: true);
     }
   }
 
   @override
-  void dispose() { controller.dispose(); super.dispose(); }
+  void dispose() { line.dispose(); pulse.dispose(); controller?.dispose(); super.dispose(); }
 
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        body: Container(
-          decoration: bgDeco(),
-          child: SafeArea(
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(children: [
-                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_forward, color: navy, size: 20))),
-                  const SizedBox(width: 12),
-                  const Text('امسح الكارت', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)),
-                ]),
+  Widget corner(Alignment al, {required bool top, required bool right}) => Positioned(
+        top: top ? 18 : null, bottom: top ? null : 18, right: right ? 18 : null, left: right ? null : 18,
+        child: FadeTransition(
+          opacity: Tween(begin: .55, end: 1.0).animate(pulse),
+          child: Container(
+            width: 42, height: 42,
+            decoration: BoxDecoration(
+              border: Border(
+                top: top ? const BorderSide(color: Color(0xFFF8ECD0), width: 4) : BorderSide.none,
+                bottom: top ? BorderSide.none : const BorderSide(color: Color(0xFFF8ECD0), width: 4),
+                right: right ? const BorderSide(color: Color(0xFFF8ECD0), width: 4) : BorderSide.none,
+                left: right ? BorderSide.none : const BorderSide(color: Color(0xFFF8ECD0), width: 4),
               ),
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(26),
-                        child: Stack(alignment: Alignment.center, children: [
-                          MobileScanner(controller: controller, onDetect: (cap) {
-                            for (final b in cap.barcodes) {
-                              final v = b.rawValue;
-                              if (v != null && v.isNotEmpty) { handle(v); break; }
-                            }
-                          }),
-                          IgnorePointer(child: Container(decoration: BoxDecoration(border: Border.all(color: const Color(0x66FFFFFF), width: 3), borderRadius: BorderRadius.circular(26)))),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Column(children: [
-                  Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: err ? const Color(0xFFB3261E) : muted)),
-                  const SizedBox(height: 14),
-                  TextButton(onPressed: () => Navigator.pop(c), child: const Text('دخول بالاسم', style: TextStyle(color: navy, fontWeight: FontWeight.w700))),
-                ]),
-              ),
-            ]),
+              borderRadius: BorderRadius.only(
+                topRight: Radius.circular(top && right ? 14 : 0), topLeft: Radius.circular(top && !right ? 14 : 0),
+                bottomRight: Radius.circular(!top && right ? 14 : 0), bottomLeft: Radius.circular(!top && !right ? 14 : 0)),
+            ),
           ),
         ),
       );
+
+  @override
+  Widget build(BuildContext c) {
+    final side = (MediaQuery.of(c).size.width * .68).clamp(0.0, 248.0);
+    return Scaffold(
+        body: Container(
+          decoration: bgDeco(),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Column(children: [
+                Row(children: [
+                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_back, color: navy, size: 20))),
+                  const Expanded(child: Center(child: Text('امسح الكارت', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)))),
+                  const SizedBox(width: 40),
+                ]),
+                const Spacer(),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 400),
+                  width: side, height: side,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [if (done) const BoxShadow(color: Color(0xFF6FBF73), spreadRadius: 3), const BoxShadow(color: Color(0x472D2563), blurRadius: 40, offset: Offset(0, 18))],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(30),
+                    child: Stack(children: [
+                      Positioned.fill(child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2F7A), Color(0xFF1D1745)])))),
+                      Positioned.fill(
+                        child: widget.fakeCamera ??
+                            MobileScanner(controller: controller!, onDetect: (cap) {
+                              for (final b in cap.barcodes) {
+                                final v = b.rawValue;
+                                if (v != null && v.isNotEmpty) { handle(v); break; }
+                              }
+                            }),
+                      ),
+                      corner(Alignment.topRight, top: true, right: true),
+                      corner(Alignment.topLeft, top: true, right: false),
+                      corner(Alignment.bottomRight, top: false, right: true),
+                      corner(Alignment.bottomLeft, top: false, right: false),
+                      AnimatedBuilder(
+                        animation: line,
+                        builder: (_, __) => Positioned(
+                          left: 24, right: 24, top: side * (.15 + .67 * Curves.easeInOut.transform(line.value)),
+                          child: Container(height: 3, decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0xFFF8ECD0), boxShadow: const [BoxShadow(color: Color(0xFFF8ECD0), blurRadius: 18)])),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFB3261E) : muted)),
+                const Spacer(),
+                GestureDetector(
+                  onTap: fromImage,
+                  child: Container(
+                    height: 56, width: double.infinity, alignment: Alignment.center,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0x0F2D2563), border: Border.all(color: const Color(0x522D2563), width: 1.7), boxShadow: const [BoxShadow(color: Color(0x142D2563), blurRadius: 16, offset: Offset(0, 6))]),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.image_outlined, color: navy, size: 20),
+                      SizedBox(width: 8),
+                      Text('ارفع صورة QR من المعرض', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: navy)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                GestureDetector(onTap: () => Navigator.pop(c), child: const Padding(padding: EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 15)))),
+                const MadeBy(),
+              ]),
+            ),
+          ),
+        ),
+      );
+  }
 }
 
 /// error text shared with the name login

@@ -192,12 +192,13 @@ function netNote(kind,force){
   /* the notice is a glance, not a status bar: it clears itself either way */
   netT=setTimeout(()=>{NETN.classList.remove('show')},off?1800:2200);
 }
+function validReachability(d){return !!d&&d.id==='./'&&d.name==='كشافة مارمينا وأبي سيفين'}
 async function netProbe(){
   try{
     const c=new AbortController(),t=setTimeout(()=>c.abort(),2000);
-    const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'HEAD',cache:'no-store',signal:c.signal});
+    const r=await fetch((location.pathname.indexOf('/dash/')>-1?'../':'')+'manifest.webmanifest?_='+Date.now(),{method:'GET',cache:'no-store',signal:c.signal});
     clearTimeout(t);
-    return r.status<500;
+    return r.status===200&&!r.redirected&&validReachability(await r.json());
   }catch(e){return false}
 }
 async function netSync(){
@@ -267,7 +268,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-38',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-11-30-39',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
