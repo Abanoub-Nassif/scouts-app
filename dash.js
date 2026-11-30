@@ -196,8 +196,8 @@ async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
-async function srcBlob(l){if(l.blob)return l.blob;const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
-function extOf(l){return l.blob&&l.blob.name?l.blob.name.split('.').pop():SAMPLE[l.k].e}
+async function srcBlob(l){if(l.blob)return l.blob;if(l.url){const r=await fetch(l.url);if(!r.ok)throw new Error('fetch');return await r.blob()}const x=SAMPLE[l.k];return b2blob(x.d,x.t)}
+function extOf(l){if(l.blob&&l.blob.name)return l.blob.name.split('.').pop();if(l.url){const m=/\.([a-z0-9]{2,4})(?:\?|$)/i.exec(l.url);if(m)return m[1]}return SAMPLE[l.k]?SAMPLE[l.k].e:'bin'}
 dbKeys().then(k=>{DL=new Set(k);renderAll();if(VIEW)renderView();renderDash()}).catch(()=>{});
 /* ===== item page ===== */
 let VIEW=null,viewUrl=null,viewTok=0;
@@ -205,7 +205,7 @@ const VKIND={pdf:'ملف PDF',video:'فيديو',audio:'صوتية'};
 const IPLAY='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>',IDL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',IOPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
 function posterOf(l){if(l.poster)return l.poster;try{const c=document.createElement('canvas');c.width=480;c.height=270;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,480,270),P=[['#4a3d99','#2d2563'],['#d9b25a','#a97f2a'],['#2f7f86','#1d4e63'],['#c4566a','#7d2f55']][l.col||0];g.addColorStop(0,P[0]);g.addColorStop(1,P[1]);x.fillStyle=g;x.fillRect(0,0,480,270);return c.toDataURL('image/jpeg',.8)}catch(e){return''}}
 function openView(id){const l=LIB.find(x=>x.id===id);if(!l)return;VIEW=l;go('view');renderView()}
-async function mediaUrl(l){if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}const b=DL.has(l.id)?(await dbGet(l.id))||await srcBlob(l):await srcBlob(l);viewUrl=URL.createObjectURL(b);return viewUrl}
+async function mediaUrl(l){if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}if(l.url&&!DL.has(l.id))return l.url;const b=DL.has(l.id)?(await dbGet(l.id))||await srcBlob(l):await srcBlob(l);viewUrl=URL.createObjectURL(b);return viewUrl}
 async function renderView(){
  const l=VIEW;if(!l)return;const tok=++viewTok,dl=DL.has(l.id);
  $('#v-kind').textContent=VKIND[l.k];
@@ -246,7 +246,7 @@ async function renderView(){
 async function doDownload(l){
  const d=$('#v-dl'),bar=d.querySelector('i'),lab=d.querySelector('b');let p=0;
  const t=setInterval(()=>{p=Math.min(95,p+9+Math.random()*9);bar.style.width=p+'%';lab.textContent='جاري التحميل '+Math.round(p)+'%'},110);
- const b=await srcBlob(l);await new Promise(r=>setTimeout(r,1300));clearInterval(t);
+ let b;try{b=await srcBlob(l)}catch(e){clearInterval(t);toast('مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
  await dbPut(l.id,b);DL.add(l.id);
  try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
  toast('اتحمّل على الموبايل ✓');if(VIEW&&VIEW.id===l.id)renderView();renderAll();
@@ -435,7 +435,7 @@ async function makeQrPdf(list,bw,fname,cardFn){
    doc.addImage(url,'JPEG',ML+col*(CW+GW),ML+row*(CH+GW),CW,CH);
   }
   doc.save(fname);
-  toast('اتحمّل الـPDF ✓');
+  toast('اتحمّل ملف الـPDF ✓');
  }catch(e){toast('مقدرتش أعمل الـPDF، اتأكد من النت وحاول تاني',1)}
 }
 function openQrPdf(kind,id){
@@ -467,7 +467,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-acard]');i
 
 /* ===== home mini player (card only - opens the item page, no playback on Home) ===== */
 function hpL(){return filt(LIB,skey(me&&me.s)).find(x=>x.k==='audio'&&x.pin)}
-function audioCardHTML(l){const bars=Array.from({length:30},(_,i)=>`<i style="height:${8+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*24)}px"></i>`).join('');return `<div class="apl mini" data-lid="${l.id}" role="button" aria-label="${l.t}"><button class="big" tabindex="-1" aria-hidden="true">${HP_PLAY}</button><div class="mb"><div class="mt"><b>${l.t}</b><small>${SNAME[l.s]} · ${l.sz||''}</small></div><div class="wave">${bars}</div><div class="tm"><span>0:00</span><span>${l.dur||'0:00'}</span></div></div></div>`}
+function audioCardHTML(l){const bars=Array.from({length:30},(_,i)=>`<i style="height:${8+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*24)}px"></i>`).join('');return `<div class="apl mini" data-lid="${l.id}" role="button" aria-label="${l.t}"><button class="big" tabindex="-1" aria-hidden="true">${HP_PLAY}</button><div class="mb"><div class="mt"><b>${l.t}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div><div class="wave">${bars}</div><div class="tm"><span>${l.dur?'0:00':''}</span><span>${l.dur||''}</span></div></div></div>`}
 function renderHomePlayer(){
  const box=$('#home-player');if(!box)return;
  const ls=filt(LIB,skey(me&&me.s)).filter(x=>x.k==='audio'&&x.pin);

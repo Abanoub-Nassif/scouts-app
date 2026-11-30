@@ -337,7 +337,7 @@ document.addEventListener('click', e => {
     fauth.signOut().then(async () => {
       toast('تم تسجيل الخروج');
       /* wipe the account data cached on this device (session, local Firestore cache); the app shell stays cached */
-      try { Object.keys(localStorage).filter(k => k.indexOf('scouts-') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      try { Object.keys(localStorage).filter(k => k.indexOf('scouts-') === 0 || k.indexOf('firestore_') === 0 || k.indexOf('firebase:') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
       try { await fdb.terminate(); await fdb.clearPersistence(); } catch (e) {}
       setTimeout(() => { try { location.hash = '#login'; location.reload(); } catch (e) {} }, 700);
     });
@@ -427,6 +427,11 @@ saveMember = async function () {
   if (!editId && !dph && !mph) { toast('لازم رقم واحد على الأقل من أولياء الأمور',1); document.querySelector('#mf-dadph').focus(); return; }
   const st = stageKey(document.querySelector('#mf-stage').value) || 'k';
   if (!isSup() && st !== stageKey(me.s)) { toast('تقدر تضيف في مرحلتك بس',1); return; }
+  const bdv = document.querySelector('#mf-bd').value;
+  if (bdv) {
+    const age = (Date.now() - new Date(bdv + 'T00:00:00').getTime()) / 31557600000;
+    if (isNaN(age) || age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
+  }
   const data = {
     n, key: nameKey(n), s: st, g: segGet('mf-g') || 'm',
     bd: document.querySelector('#mf-bd').value, phone: document.querySelector('#mf-phone').value.trim(), join: document.querySelector('#mf-join').value,
