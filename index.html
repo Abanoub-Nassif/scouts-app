@@ -113,10 +113,12 @@ h3{font-size:14.5px;font-weight:700;color:var(--navy);line-height:1.5}.meta{font
 .dmadeby .hb{display:inline-block;color:#e5484d;font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35));animation:hbeat 2.6s var(--e) infinite;transform-origin:center}
 .dmadeby a{color:inherit;text-decoration:none}
 @keyframes hbeat{0%,100%{transform:scale(1)}10%{transform:scale(1.22)}20%{transform:scale(1)}30%{transform:scale(1.14)}40%{transform:scale(1)}}
+.madeby.madeby-fixed{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));margin:0;padding:0;z-index:19}
+.screen.mb-pad{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
 .id-card{position:relative;overflow:hidden;background:linear-gradient(160deg,#fff,#fbf1da);border-radius:22px;border:1px solid rgba(185,138,62,.35);padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(120,90,30,.16)}
 .id-card .hd{display:flex;align-items:center;gap:8px;color:var(--navy);font-weight:800;font-size:13px;justify-content:center;border-bottom:1px solid var(--line);padding-bottom:9px;width:100%}
 img[data-l]{object-fit:contain;object-position:center}
-.id-card .hd img[data-l]{width:auto;height:30px;flex:none;background:none;border-radius:0;padding:0}
+.id-card .hd img[data-l]{width:auto;height:54px;flex:none;background:none;border-radius:0;padding:0}
 .qrbox{background:#fff;border-radius:22px;padding:10px;display:grid;place-items:center}
 .backbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.85);border:1px solid var(--line);color:var(--navy);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .2s var(--e),background .2s}
 .backbtn:active{transform:scale(.88)}
@@ -967,7 +969,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 /* ---- footer, same as the prototype: injected into every screen and the dashboard ---- */
 function addMadeby(){
   const html='Made with <span class="hb">\u2764\uFE0F</span> by <a href="https://github.com/Abanoub-Nassif" target="_blank" rel="noopener">Abanoub Nassif</a>';
-  $$('.screen').forEach(sc=>{if(!sc.querySelector('.madeby')){const f=document.createElement('div');f.className='madeby';f.innerHTML=html;sc.appendChild(f)}});
+  $$('.screen').forEach(sc=>{if(!sc.querySelector('.madeby')){const f=document.createElement('div');f.className='madeby';f.innerHTML=html;sc.appendChild(f)}
+    const pg=sc.closest('.page'),nav=pg&&pg.querySelector('.tabbar'),f=sc.querySelector('.madeby');
+    if(f){if(nav){f.classList.add('madeby-fixed');sc.classList.add('mb-pad')}else{f.classList.remove('madeby-fixed');sc.classList.remove('mb-pad')}}});
   const dm=document.querySelector('.dmain');
   if(dm&&!dm.querySelector('.dmadeby')){const f=document.createElement('div');f.className='dmadeby';f.innerHTML=html;dm.appendChild(f)}
 }
