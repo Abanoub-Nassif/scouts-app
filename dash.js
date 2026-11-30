@@ -577,7 +577,7 @@ function rdBox(p){return document.querySelector('#rd-pages .rdp[data-p="'+p+'"]'
 function rdScale(){return rdBase*rdZ}
 function rdWidth(){const st=$('#rd-stage');return Math.max(200,(st?st.clientWidth:360)-18)}
 function rdClearEmbed(){const fr=$('#rd-frame');if(fr){try{fr.removeAttribute('src')}catch(e){}}if(rdEmbedURL){try{URL.revokeObjectURL(rdEmbedURL)}catch(e){}rdEmbedURL=''}}
-function rdNote(on){const n=$('#rd-note');if(n)n.hidden=!on}
+function rdNote(on,txt){const n=$('#rd-note');if(!n)return;const sp=n.querySelector('span');if(sp)sp.textContent=txt||'العارض الكامل مش راضي يفتح.';n.hidden=!on}
 function readerStop(){rdTok++;rdClearEmbed();rdNote(false);if(rdObs){rdObs.disconnect();rdObs=null}if(rdDoc){try{rdDoc.destroy()}catch(e){}rdDoc=null}const pg=$('#rd-pages');if(pg)pg.innerHTML=''}
 function rdMsg(html){const m=$('#rd-msg'),pg=$('#rd-pages');if(pg)pg.hidden=true;if(m){m.hidden=false;m.innerHTML=html}}
 function rdFail(l,why){rdMsg('<b>'+(why==='lib'?'القارئ مقدرش يشتغل دلوقتي، اتأكد من النت وجرّب تاني.':'الملف مش متاح دلوقتي، جرّب تاني.')+'</b><button class="btn pri" id="rd-retry">جرّب تاني</button>');const r=$('#rd-retry');if(r)r.onclick=()=>renderReader()}
@@ -665,7 +665,7 @@ function rdTryEmbed(blob,tok){
   let url='';try{url=URL.createObjectURL(blob)}catch(e){return res(false)}
   let done=false;
   const finish=ok=>{
-   if(done)return;done=true;clearInterval(poll);clearTimeout(tm);
+   if(done)return;done=true;clearInterval(poll);clearTimeout(tm);clearTimeout(wt);
    if(!ok){try{URL.revokeObjectURL(url)}catch(e){}try{fr.removeAttribute('src')}catch(e){}}
    res(ok);
   };
@@ -677,6 +677,7 @@ function rdTryEmbed(blob,tok){
    }catch(e){}
   },350);
   const tm=setTimeout(()=>finish(false),45000);
+  const wt=setTimeout(()=>{if(!done&&tok===rdTok)rdNote(true,'العارض بياخد وقت على موبايلك، مستنيينه… أو جرّب تاني.')},7000);
   fr.onerror=()=>finish(false);
   fr.src=ASSET+'vendor/pdfjs/web/viewer.html?file='+encodeURIComponent(url)+'&locale=ar#zoom=page-width&pagemode=none';
  });
