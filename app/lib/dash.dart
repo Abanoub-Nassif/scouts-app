@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 import 'data.dart';
 import 'screens.dart';
+import 'photo.dart';
 import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast;
 
 
@@ -112,8 +113,8 @@ class _DashPageState extends State<DashPage> {
 
   Future<void> newLib() async {
     final t = TextEditingController(), u = TextEditingController(), sz = TextEditingController(), dur = TextEditingController();
-    String kind = 'pdf', aud = isSup ? 'all' : ownStage;
-    bool pin = false;
+    String kind = 'pdf', aud = isSup ? 'all' : ownStage, upPid = '';
+    bool pin = false, upBusy = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -124,6 +125,25 @@ class _DashPageState extends State<DashPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: t, decoration: const InputDecoration(labelText: 'الاسم')),
               TextField(controller: u, decoration: const InputDecoration(labelText: 'لينك الملف (res.cloudinary.com فقط)')),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton.icon(
+                  onPressed: upBusy ? null : () async {
+                    final f = await pickLibFile(kind);
+                    if (f == null || f.bytes == null) return;
+                    set(() => upBusy = true);
+                    try {
+                      final r = await uploadBytes(f.bytes!, f.name, kind);
+                      u.text = r['url']!; upPid = r['pid']!;
+                      sz.text = '${(f.size / 1048576).toStringAsFixed(1)} MB';
+                      if (t.text.trim().isEmpty) t.text = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+                    } catch (e) { toast('الرفع فشل، جرب تاني', true); }
+                    set(() => upBusy = false);
+                  },
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(upBusy ? 'بيترفع...' : 'ارفع ملف من الموبايل'),
+                ),
+              ),
               TextField(controller: sz, decoration: const InputDecoration(labelText: 'الحجم')),
               TextField(controller: dur, decoration: const InputDecoration(labelText: 'المدة (صوت/فيديو)')),
               const SizedBox(height: 12),
@@ -163,7 +183,7 @@ class _DashPageState extends State<DashPage> {
     try {
       await FirebaseFirestore.instance.collection('library').add({
         'kind': kind, 's': aud, 't': t.text.trim(), 'url': u.text.trim(),
-        'sz': sz.text.trim(), 'dur': dur.text.trim(), 'by': widget.data.me['n'] ?? '',
+        'sz': sz.text.trim(), 'dur': dur.text.trim(), if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
         'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
       });
       toast('اتحفظ ✓');
