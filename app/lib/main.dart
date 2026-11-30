@@ -12,8 +12,9 @@ import 'netnote.dart';
 import 'screens.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF5B6274), gold = Color(0xFFC9A24A);
+// Android-restricted key (package com.marmina.scouts + release cert); the web key is referrer-restricted.
 const fbOptions = FirebaseOptions(
-  apiKey: 'AIzaSyDNSEom4RpU_pvW_Xw4E9qktCdtPG4PDIo',
+  apiKey: 'AIzaSyCoXWvSRw0iyf5ISCgiJCpcWYd21T8f6pQ',
   appId: '1:754860431875:web:db16620e0d143d38c20c36',
   messagingSenderId: '754860431875',
   projectId: 'scouts-marmina',
