@@ -113,8 +113,24 @@ function toRow(d) {
   };
 }
 
+/* -------------------------------------------------------------- splash
+   Stays up until auth resolves and the first data arrives, then fades. */
+let _splashDone = false, _firstData = false;
+function hideSplash() {
+  if (_splashDone) return;
+  _splashDone = true;
+  const b = document.getElementById('boot');
+  if (!b) return;
+  b.classList.add('out');
+  setTimeout(() => { try { b.remove(); } catch (e) {} }, 600);
+}
+function splashCap() { setTimeout(hideSplash, 4000); }
+
 /* ------------------------------------------------------------------ boot */
 async function boot() {
+  const lg = document.getElementById('boot-logo');
+  if (lg && typeof LOGO !== 'undefined') lg.src = LOGO;
+  splashCap();
   // stage list from config (falls back to the built-in three)
   try {
     const c = await fdb.collection('config').doc('app').get();
@@ -129,7 +145,7 @@ async function boot() {
     if (!user) {
       CUR = null; me = null; authed = false;
       fillArray(NEWS, []); fillArray(LIB, []); fillArray(MEMBERS, []); fillArray(ADMINS, []);
-      renderAll(); go('login', false); return;
+      renderAll(); go('login', false); hideSplash(); return;
     }
     try {
       const snap = await fdb.collection('members').doc(user.uid).get();
@@ -137,6 +153,7 @@ async function boot() {
       CUR = Object.assign({ uid: user.uid }, snap.data());
       afterLogin();
       watchAll();
+      setTimeout(hideSplash, 900);
     } catch (e) {
       toast('مشكلة في النت، جرب تاني');
     }
@@ -160,6 +177,7 @@ function watchAll() {
   const pq = (val, kind) => fdb.collection(kind).where('s', '==', val).limit(120).onSnapshot(sn => {
     const rows = sn.docs.map(d => kind === 'library' ? libRow(d.id, d.data()) : postRow(d.id, d.data()));
     if (kind === 'library') addL(rows); else addP(rows);
+    if (!_firstData) { _firstData = true; setTimeout(hideSplash, 250); }
   }, () => {});
   unsub.push(pq('all', 'posts'), pq(st, 'posts'), pq('all', 'library'), pq(st, 'library'));
   if (isAdm()) {

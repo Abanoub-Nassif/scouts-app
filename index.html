@@ -540,7 +540,23 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
  .seg button{font-size:10.5px;gap:3px}
  .seg button svg{width:12px;height:12px}
 }
-</style></head><body>
+
+#boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:linear-gradient(160deg,#fdfaf4,#f4e9da 55%,#e9dcc8);transition:opacity .5s ease}
+#boot.out{opacity:0;pointer-events:none}
+#boot .bb{position:absolute;border-radius:50%;filter:blur(30px);opacity:.5}
+#boot .b1{width:210px;height:210px;background:#cfe3f5;top:-50px;right:-40px}
+#boot .b2{width:240px;height:240px;background:#f7d9c4;bottom:-60px;left:-60px}
+#boot .bc{position:relative;text-align:center;padding:0 24px}
+#boot img{width:104px;height:104px;border-radius:28px;padding:14px;box-sizing:border-box;background:#14274a;box-shadow:0 14px 30px rgba(20,39,74,.22);animation:bp 1.8s ease-in-out infinite}
+#boot b{display:block;margin:16px 0 4px;color:#14274a;font-weight:900;font-size:17px}
+#boot small{color:#8a7a67;font-size:12.5px}
+#boot .bd{display:flex;gap:10px;justify-content:center;margin-top:18px}
+#boot .bd i{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#b99a63;opacity:.35;animation:bt 1.1s infinite}
+#boot .bd i:nth-child(2){animation-delay:.15s}#boot .bd i:nth-child(3){animation-delay:.3s}
+@keyframes bp{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes bt{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.9;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#boot img,#boot .bd i{animation:none}}
+</style></head><body><div id="boot"><div class="bb b1"></div><div class="bb b2"></div><div class="bc"><img id="boot-logo" alt=""><b>كشافة مارمينا وأبي سيفين</b><small>شبرا الخيمة</small><div class="bd"><i></i><i></i><i></i></div></div></div>
 <div class="toast" id="toast"></div>
 <!-- 01 login -->
 <section class="page" id="pg-login"><div class="screen">
