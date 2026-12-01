@@ -1,4 +1,5 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, FontFeature;
 import 'card_export.dart';
 import 'crop.dart';
 import 'dart:convert';
@@ -373,6 +374,7 @@ class HomeTab extends StatelessWidget {
         const Empty('مفيش ملفات مثبّتة')
       else
         LibGrid(pl),
+      for (final l in d.library.where((l) => l.pin == 1 && l.kind == 'audio')) Padding(padding: const EdgeInsets.only(top: 12), child: AudioMini(l)),
     ]);
   }
 }
@@ -432,20 +434,8 @@ class _LibraryTabState extends State<LibraryTab> {
       if (rest.isNotEmpty)
         LibGrid(rest),
       if (audio.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        ...audio.map((l) => Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: cardDeco(c),
-              child: Row(children: [
-                Container(width: 40, height: 40, decoration: BoxDecoration(color: t.dark ? const Color(0x298B7DFF) : const Color(0x142D2563), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.play_arrow_rounded, color: t.dark ? const Color(0xFFD4CFFF) : navy)),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.heading)),
-                  Text('صوت · ${l.dur}', style: TextStyle(fontSize: 13, color: t.muted)),
-                ])),
-              ]),
-            )),
+        const SizedBox(height: 2),
+        ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l))),
       ],
       if (rest.isEmpty && audio.isEmpty) const Empty('مفيش حاجة هنا لسه'),
     ]);
@@ -659,5 +649,70 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
       ),
     ]);
+  }
+}
+
+
+/// site .apl.mini: purple gradient card (gold glow circle), big white play button, title + kind, 30-bar wave, times.
+class AudioMini extends StatelessWidget {
+  final LibItem l;
+  const AudioMini(this.l, {super.key});
+  @override
+  Widget build(BuildContext c) {
+    final dark = Site.of(c).dark;
+    return TapScale(
+      scale: .98,
+      onTap: () => openItem(l),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(begin: const Alignment(-0.42, -0.91), end: const Alignment(0.42, 0.91), stops: const [0, .72], colors: dark ? const [Color(0xFF2A2160), Color(0xFF120F2B)] : const [Color(0xFF4A3D99), Color(0xFF2D2563)]),
+          boxShadow: dark ? const [BoxShadow(color: Color(0x8C000000), blurRadius: 36, offset: Offset(0, 16))] : const [BoxShadow(color: Color(0x472D2563), blurRadius: 32, offset: Offset(0, 16))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          Positioned(top: -60, left: -50, child: Container(width: 170, height: 170, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x38C9A24A)))),
+          if (dark) Positioned(top: 0, left: 0, right: 0, child: Container(height: 1, color: const Color(0x1AFFFFFF))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Container(
+                width: 54, height: 54, alignment: Alignment.center,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Color(0x4D000000), blurRadius: 22, offset: Offset(0, 10))]),
+                child: Icon(Icons.play_arrow_rounded, size: 32, color: Site.of(c).navy),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.4)),
+                  SizedBox(height: 31, child: Align(alignment: AlignmentDirectional.topStart, child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('صوت${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', style: const TextStyle(fontSize: 10.5, color: Color(0xB3FFFFFF), height: 1.8))))),
+                  const SizedBox(height: 7),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SizedBox(
+                      height: 32,
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                        for (var i = 0; i < 30; i++) ...[
+                          if (i > 0) const SizedBox(width: 3),
+                          Expanded(child: Center(child: Container(height: 8 + (math.sin(i * 1.7) * math.cos(i * .45)).abs() * 24 > 32 ? 32 : (8 + ((math.sin(i * 1.7) * math.cos(i * .45)).abs() * 24).round()).toDouble(), decoration: BoxDecoration(color: const Color(0x42FFFFFF), borderRadius: BorderRadius.circular(3))))),
+                        ],
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(l.dur.isEmpty ? '' : '0:00', style: const TextStyle(fontSize: 11.5, height: 1.9, fontWeight: FontWeight.w700, color: Color(0xD9FFFFFF), fontFeatures: [FontFeature.tabularFigures()])),
+                      Text(l.dur, style: const TextStyle(fontSize: 11.5, height: 1.9, fontWeight: FontWeight.w700, color: Color(0xD9FFFFFF), fontFeatures: [FontFeature.tabularFigures()])),
+                    ]),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }

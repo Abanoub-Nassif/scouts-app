@@ -490,7 +490,7 @@ class _ThemeBtnState extends State<ThemeBtn> with SingleTickerProviderStateMixin
         onTap: () => Site.ctlOf(c).toggle(),
         child: Container(
           width: M.themeBtn, height: M.themeBtn,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: t.themeBtnBg, border: Border.all(color: t.themeBtnBorder)),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? null : t.themeBtnBg, gradient: dark ? const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [Color(0x1FFFFFFF), Color(0x0AFFFFFF)]) : null, border: Border.all(color: t.themeBtnBorder), boxShadow: dark ? const [BoxShadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, 6))] : null),
           child: AnimatedBuilder(
             animation: ctl,
             builder: (c, _) => CustomPaint(painter: _ThemePainter(ctl.value, t.sunColor, t.moonColor)),
@@ -747,6 +747,8 @@ class TopBar extends StatelessWidget {
                           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: t.heading, height: 1.5)),
                         ]),
                 ),
+                const SizedBox(width: 10),
+                const ThemeBtn(),
                 const SizedBox(width: 10),
                 TopAvatar(name: name, photo: photo, onTap: onAvatar),
               ]),
