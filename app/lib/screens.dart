@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'card_export.dart';
 import 'crop.dart';
 import 'dart:convert';
@@ -12,14 +13,27 @@ import 'photo.dart';
 import 'dash.dart' show DashPage, siteLink;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
-import 'main.dart' show navy, ink, muted, appToast, PageScroll;
+import 'main.dart' show navy, muted, appToast, PageScroll, TapScale;
+import 'site_tokens.dart';
 
-BoxDecoration cardDeco() => BoxDecoration(
-      color: const Color(0xC7FFFFFF),
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: const Color(0xE6FFFFFF)),
-      boxShadow: const [BoxShadow(color: Color(0x1A785A1E), blurRadius: 26, offset: Offset(0, 10))],
+/// site .card / .post / .lit surface: light = white 78% + soft warm shadow; dark = glass gradient + hairline + inset highlight (no blur, like the site)
+BoxDecoration cardDeco([BuildContext? c, double r = 22]) {
+  final dark = c != null && Site.of(c).dark;
+  if (dark) {
+    return BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment(-0.42, -1), end: Alignment(0.42, 1), colors: [Color(0x13FFFFFF), Color(0x06FFFFFF)]),
+      borderRadius: BorderRadius.circular(r),
+      border: Border.all(color: const Color(0x14FFFFFF)),
+      boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 34, offset: Offset(0, 14))],
     );
+  }
+  return BoxDecoration(
+    color: const Color(0xC7FFFFFF),
+    borderRadius: BorderRadius.circular(r),
+    border: Border.all(color: const Color(0xE6FFFFFF)),
+    boxShadow: const [BoxShadow(color: Color(0x1A785A1E), blurRadius: 26, offset: Offset(0, 10))],
+  );
+}
 
 bool isNewer(String a, String b) {
   List<int> parse(String v) => RegExp(r'\d+').allMatches(v.split(RegExp(r'[-+]'))[0]).map((m) => int.parse(m.group(0)!)).toList();
@@ -31,79 +45,186 @@ bool isNewer(String a, String b) {
   return false;
 }
 
+/// site .tag: 12px pill (dark: violet tint + hairline); gold variant for admin news
 class Tag extends StatelessWidget {
   final String text; final bool adm;
   const Tag(this.text, {super.key, this.adm = false});
   @override
-  Widget build(BuildContext c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: adm ? const Color(0x1AC9A24A) : const Color(0x142D2563), borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: adm ? const Color(0xFF8A6B1F) : navy)),
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final bg = adm ? (t.dark ? const Color(0x29C9A24A) : const Color(0x33C9A24A)) : (t.dark ? const Color(0x298B7DFF) : const Color(0x142D2563));
+    final fg = adm ? (t.dark ? const Color(0xFFE3C677) : const Color(0xFF8A6A1F)) : (t.dark ? const Color(0xFFC9C2FF) : t.navy);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: !adm && t.dark ? Border.all(color: const Color(0x478B7DFF)) : null),
+      child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg, height: 1.5)),
+    );
+  }
+}
+
+/// site .aud: audience label under the author name (plain bold text in light, pill in dark, gold pill for admin news)
+class Aud extends StatelessWidget {
+  final String text; final bool adm;
+  const Aud(this.text, {super.key, this.adm = false});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    if (adm) {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: t.dark ? 9 : 8, vertical: 2),
+        decoration: BoxDecoration(color: t.dark ? const Color(0x29C9A24A) : const Color(0x33C9A24A), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFFE3C677) : const Color(0xFF8A6A1F), height: 1.6)),
       );
+    }
+    if (t.dark) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+        decoration: BoxDecoration(color: const Color(0x298B7DFF), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC9C2FF), height: 1.6)),
+      );
+    }
+    return Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.muted, height: 1.6));
+  }
+}
+
+/// site .avatar.pav (post author): 36px gradient circle with the first letter
+class PostAvatar extends StatelessWidget {
+  final String ini;
+  const PostAvatar(this.ini, {super.key});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return Container(
+      width: 36, height: 36, alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, gradient: t.priGrad, boxShadow: t.dark ? const [BoxShadow(color: Color(0x663C50C8), blurRadius: 14, offset: Offset(0, 4))] : null),
+      child: Text(ini, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+    );
+  }
 }
 
 class NewsCard extends StatelessWidget {
   final Post p; final String stageName;
-  const NewsCard(this.p, this.stageName, {super.key});
+  final bool full;
+  const NewsCard(this.p, this.stageName, {super.key, this.full = false});
   @override
   Widget build(BuildContext c) {
+    final t = Site.of(c);
     final ini = p.by.trim().isEmpty ? 'ق' : p.by.trim().characters.first;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: cardDeco(),
+    final card = Container(
+      margin: full ? EdgeInsets.zero : const EdgeInsets.only(bottom: 12),
+      padding: full ? const EdgeInsets.fromLTRB(15, 14, 15, 14) : const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      decoration: cardDeco(c),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          CircleAvatar(radius: 18, backgroundColor: navy, child: Text(ini, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+          PostAvatar(ini),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.by.isEmpty ? 'قادة المجموعة' : p.by, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy)),
-              const SizedBox(height: 3),
-              Row(children: [
-                Text(ago(p.ts), style: const TextStyle(fontSize: 13, color: muted)),
-                const SizedBox(width: 8),
-                Tag(p.adm == 1 ? 'أخبار الأدمنز' : stageName, adm: p.adm == 1),
+              Text(p.by.isEmpty ? 'قادة المجموعة' : p.by, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: t.heading, height: 1.5)),
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                Text('${ago(p.ts)} ·', style: TextStyle(fontSize: 13, color: t.muted, height: 1.6)),
+                Aud(p.adm == 1 ? 'أخبار الأدمنز' : stageName, adm: p.adm == 1),
               ]),
             ]),
           ),
         ]),
         if (p.title.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(p.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy, height: 1.45)),
+          const SizedBox(height: 10),
+          Text(p.title, style: TextStyle(fontSize: full ? 19 : 15, fontWeight: full ? FontWeight.w800 : FontWeight.w700, color: t.heading, height: full ? 1.55 : 1.5)),
         ],
         if (p.body.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(p.body, style: const TextStyle(fontSize: 14, color: ink, height: 1.7)),
+          const SizedBox(height: 6),
+          Text(p.body, maxLines: full ? null : 4, overflow: full ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: full ? 15.5 : 13, color: t.ink, height: full ? 1.95 : 1.85)),
         ],
         for (final m in p.media) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             child: m.k == 'img'
                 ? Image.network(m.src, fit: BoxFit.cover, height: 170, width: double.infinity, errorBuilder: (_, __, ___) => const SizedBox.shrink())
-                : Container(height: 170, color: const Color(0x142D2563), alignment: Alignment.center, child: const Icon(Icons.play_circle_outline, size: 44, color: navy)),
+                : Container(height: 170, color: const Color(0xFF141031), alignment: Alignment.center, child: const Icon(Icons.play_circle_outline, size: 44, color: Colors.white)),
           ),
         ],
+      ]),
+    );
+    if (full) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(c).push(PageRouteBuilder(
+        transitionDuration: M.sheet,
+        pageBuilder: (_, __, ___) => PostPage(p, stageName),
+        transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch),
+      )),
+      child: card,
+    );
+  }
+}
+
+/// site #pg-post: back button + title bar, then the full post (.pf styles)
+class PostPage extends StatelessWidget {
+  final Post p; final String stageName;
+  const PostPage(this.p, this.stageName, {super.key});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: t.dark ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC080712), Color(0x80080712)]) : null,
+                color: t.dark ? null : const Color(0xE0FFFAF0),
+                border: t.dark ? const Border(bottom: BorderSide(color: Color(0x0FFFFFFF))) : null,
+              ),
+              padding: const EdgeInsets.fromLTRB(M.padX, 12, M.padX, 10),
+              child: SafeArea(
+                bottom: false,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(children: [
+                    TapScale(
+                      scale: .88,
+                      onTap: () => Navigator.of(c).pop(),
+                      child: Container(
+                        width: 40, height: 40, alignment: Alignment.center,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: t.dark ? const Color(0x12FFFFFF) : const Color(0xBFFFFFFF), border: Border.all(color: t.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563))),
+                        child: Icon(Icons.arrow_forward, size: 20, color: t.dark ? const Color(0xFFD4CFFF) : t.navy),
+                      ),
+                    ),
+                    Expanded(child: Center(child: Text('منشور', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: t.heading)))),
+                    const SizedBox(width: 40),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(M.padX, 24, M.padX, 40), child: NewsCard(p, stageName, full: true))),
       ]),
     );
   }
 }
 
-/// Two-column grid whose row height follows the tile width and the user's text size, so nothing overflows.
+/// Two-column grid (site .lgrid: gap 14/12), tile height follows the tile width and the user's text size.
 class LibGrid extends StatelessWidget {
   final List<LibItem> items;
   const LibGrid(this.items, {super.key});
   @override
   Widget build(BuildContext c) => LayoutBuilder(builder: (ctx, bc) {
+        final dark = Site.of(ctx).dark;
         final w = (bc.maxWidth - 12) / 2;
         final ts = MediaQuery.textScalerOf(ctx).scale(1.0).clamp(1.0, 1.6);
+        final pad = dark ? 16.0 : 0.0;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: w * 3 / 4 + 100 * ts),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 12, mainAxisExtent: (w - pad) * 4 / 5 + pad / 2 + 8 + 4 + 62 * ts),
           itemBuilder: (_, i) => LibTile(items[i]),
         );
       });
@@ -115,55 +236,112 @@ Future<void> openItem(LibItem l) async {
   try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) {}
 }
 
+const _covGrads = [
+  [Color(0xFF4A3D99), Color(0xFF2D2563)],
+  [Color(0xFFD9B25A), Color(0xFFA97F2A)],
+  [Color(0xFF2F7F86), Color(0xFF1D4E63)],
+  [Color(0xFFC4566A), Color(0xFF7D2F55)],
+];
+
+/// site .lit tile: 5:4 gradient cover (.cv) with badge, play/wave and duration, title 12.5 + meta; dark wraps it in a glass card
 class LibTile extends StatelessWidget {
   final LibItem l;
   const LibTile(this.l, {super.key});
   @override
   Widget build(BuildContext c) {
+    final t = Site.of(c);
     final isPdf = l.kind == 'pdf', isVid = l.kind == 'video';
-    return GestureDetector(
+    final col = _covGrads[l.id.codeUnits.fold<int>(0, (a, b) => a + b) % 4];
+    final badge = isPdf ? 'PDF${l.pages > 0 ? ' · ${l.pages} صفحة' : ''}' : isVid ? 'فيديو' : 'صوت';
+    Widget badgeW(String s, {bool start = true}) => Positioned(
+          top: start ? 9 : null, bottom: start ? null : 9,
+          left: start ? null : 9, right: start ? 9 : null,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: start ? 8 : 8, vertical: start ? 3 : 2),
+            decoration: BoxDecoration(color: Color(start ? 0x57000000 : 0x8C000000), borderRadius: BorderRadius.circular(7)),
+            child: Text(s, style: TextStyle(fontSize: start ? 9.5 : 10.5, fontWeight: start ? FontWeight.w800 : FontWeight.w700, color: Colors.white, height: 1.5)),
+          ),
+        );
+    final cover = AspectRatio(
+      aspectRatio: 5 / 4,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: col),
+          boxShadow: const [BoxShadow(color: Color(0x292D2563), blurRadius: 22, offset: Offset(0, 10))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(alignment: Alignment.center, children: [
+          if (l.poster.isNotEmpty) Positioned.fill(child: Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          if (isVid)
+            Container(
+              width: 46, height: 46, alignment: Alignment.center,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xEDFFFFFF), boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 18, offset: Offset(0, 8))]),
+              child: Padding(padding: const EdgeInsets.only(left: 2), child: Icon(Icons.play_arrow_rounded, size: 26, color: t.dark ? const Color(0xFF2D2563) : t.navy)),
+            )
+          else if (!isPdf)
+            Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+              for (final h in const [14.0, 26.0, 38.0, 22.0, 32.0, 18.0, 28.0, 12.0])
+                Container(width: 4, height: h, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(3))),
+            ])
+          else
+            Icon(Icons.description_outlined, size: 38, color: Colors.white.withOpacity(.9)),
+          badgeW(badge),
+          if (l.dur.isNotEmpty) badgeW(l.dur, start: false),
+        ]),
+      ),
+    );
+    final kindName = isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت';
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(3, 8, 3, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
+        const SizedBox(height: 3),
+        Text('$kindName${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.6)),
+      ]),
+    );
+    return TapScale(
+      scale: .97,
       onTap: () => openItem(l),
       child: Container(
-      decoration: cardDeco(),
-      clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(
-          aspectRatio: 4 / 3,
-          child: Container(
-            color: const Color(0x0F2D2563),
-            alignment: Alignment.center,
-            child: l.poster.isNotEmpty
-                ? Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy))
-                : Icon(isPdf ? Icons.picture_as_pdf_outlined : isVid ? Icons.play_circle_outline : Icons.graphic_eq, size: 34, color: navy),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy, height: 1.4)),
-            const SizedBox(height: 4),
-            Text('${isPdf ? 'PDF' : isVid ? 'فيديو' : 'صوت'}${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
-          ]),
-        ),
-      ]),
+        padding: t.dark ? const EdgeInsets.fromLTRB(8, 8, 8, 4) : EdgeInsets.zero,
+        decoration: t.dark ? cardDeco(c, 20) : null,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [cover, body]),
       ),
     );
   }
 }
 
+/// site .sec-title + .more: 15px w800 heading, 32px round button with a 16px chevron
 class SectionTitle extends StatelessWidget {
   final String text; final VoidCallback? onMore;
   const SectionTitle(this.text, {super.key, this.onMore});
   @override
-  Widget build(BuildContext c) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 8, 2, 10),
-        child: Row(children: [
-          Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navy)),
-          const Spacer(),
-          if (onMore != null)
-            GestureDetector(onTap: onMore, child: const Icon(Icons.chevron_left, size: 20, color: navy)),
-        ]),
-      );
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
+      child: Row(children: [
+        Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: t.heading, height: 1.5)),
+        const Spacer(),
+        if (onMore != null)
+          TapScale(
+            scale: .88,
+            onTap: onMore,
+            child: Container(
+              width: 32, height: 32, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: t.dark ? const Color(0x12FFFFFF) : const Color(0xBFFFFFFF),
+                border: Border.all(color: t.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563)),
+                boxShadow: t.dark ? null : const [BoxShadow(color: Color(0x142D2563), blurRadius: 10, offset: Offset(0, 4))],
+              ),
+              child: Icon(Icons.chevron_left, size: 18, color: t.dark ? const Color(0xFFD4CFFF) : t.navy),
+            ),
+          ),
+      ]),
+    );
+  }
 }
 
 class Empty extends StatelessWidget {
@@ -173,7 +351,7 @@ class Empty extends StatelessWidget {
   Widget build(BuildContext c) => Container(
         padding: const EdgeInsets.symmetric(vertical: 22),
         alignment: Alignment.center,
-        child: Text(text, style: const TextStyle(fontSize: 14, color: muted)),
+        child: Text(text, style: TextStyle(fontSize: 14, color: Site.of(c).muted)),
       );
 }
 
@@ -185,6 +363,9 @@ class HomeTab extends StatelessWidget {
     final pinned = d.posts.where((p) => p.pin == 1).toList();
     final pl = d.library.where((l) => l.pin == 1 && l.kind != 'audio').toList();
     return PageScroll(children: [
+      const SizedBox(height: 22),
+      Align(alignment: AlignmentDirectional.centerStart, child: Tag('مرحلة ${d.stageLabel(d.stageKey)}')),
+      const SizedBox(height: 6),
       SectionTitle('الأخبار', onMore: () => goTab(1)),
       if (pinned.isEmpty) const Empty('مفيش أخبار مثبّتة') else ...pinned.map((p) => NewsCard(p, d.stageLabel(p.stage))),
       SectionTitle('المكتبة', onMore: () => goTab(2)),
@@ -221,6 +402,7 @@ class _LibraryTabState extends State<LibraryTab> {
   @override
   Widget build(BuildContext c) {
     final items = widget.d.library;
+    final t = Site.of(c);
     final shown = f == 'all' ? items : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
@@ -236,11 +418,12 @@ class _LibraryTabState extends State<LibraryTab> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: f == ch[0] ? navy : const Color(0xCCFFFFFF),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0x1A2D2563)),
+                  color: f == ch[0] ? (t.dark ? const Color(0xFF6C5CE7) : navy) : (t.dark ? const Color(0x12FFFFFF) : const Color(0xB8FFFFFF)),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: f == ch[0] ? (t.dark ? const Color(0xFF8B7DFF) : navy) : t.line),
+                  boxShadow: f == ch[0] && t.dark ? const [BoxShadow(color: Color(0x598B7DFF), blurRadius: 18)] : null,
                 ),
-                child: Text(ch[1], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : navy)),
+                child: Text(ch[1], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : (t.dark ? const Color(0xFFD4CFFF) : navy))),
               ),
             ),
         ]),
@@ -253,13 +436,13 @@ class _LibraryTabState extends State<LibraryTab> {
         ...audio.map((l) => Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: cardDeco(),
+              decoration: cardDeco(c),
               child: Row(children: [
-                Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.play_arrow_rounded, color: navy)),
+                Container(width: 40, height: 40, decoration: BoxDecoration(color: t.dark ? const Color(0x298B7DFF) : const Color(0x142D2563), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.play_arrow_rounded, color: t.dark ? const Color(0xFFD4CFFF) : navy)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navy)),
-                  Text('صوت · ${l.dur}', style: const TextStyle(fontSize: 13, color: muted)),
+                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.heading)),
+                  Text('صوت · ${l.dur}', style: TextStyle(fontSize: 13, color: t.muted)),
                 ])),
               ]),
             )),
