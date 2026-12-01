@@ -1,0 +1,147 @@
+import 'dart:ui' show ImageFilter;
+import 'package:flutter/material.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'data.dart';
+import 'site_tokens.dart';
+import 'main.dart' show TapScale;
+
+/// site #pg-read: top bar (back + title), .rd-bar (page / fit / download), .rd-stage with the pages
+class ReaderPage extends StatefulWidget {
+  final LibItem l;
+  const ReaderPage(this.l, {super.key});
+  @override
+  State<ReaderPage> createState() => _ReaderPageState();
+}
+
+class _ReaderPageState extends State<ReaderPage> {
+  final ctl = PdfViewerController();
+  int cur = 1, total = 1;
+  bool err = false;
+
+  void _sync() {
+    if (!ctl.isReady) return;
+    final n = ctl.pageNumber ?? 1, tt = ctl.pageCount;
+    if (n != cur || tt != total) setState(() { cur = n; total = tt; });
+  }
+
+  @override
+  void initState() { super.initState(); ctl.addListener(_sync); }
+  @override
+  void dispose() { ctl.removeListener(_sync); super.dispose(); }
+
+  Widget _rdBtn(BuildContext c, Widget child, VoidCallback? onTap, {double minW = 40}) {
+    final t = Site.of(c);
+    return TapScale(
+      scale: .94,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? .4 : 1,
+        child: Container(
+          constraints: BoxConstraints(minWidth: minW), height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), border: Border.all(color: t.line)),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final l = widget.l;
+    final navyT = t.dark ? const Color(0xFFD4CFFF) : t.navy;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: t.dark ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC080712), Color(0x80080712)]) : null,
+                color: t.dark ? null : const Color(0xE0FFFAF0),
+                border: t.dark ? const Border(bottom: BorderSide(color: Color(0x0FFFFFFF))) : null,
+              ),
+              padding: const EdgeInsets.fromLTRB(M.padX, 12, M.padX, 10),
+              child: SafeArea(
+                bottom: false,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(children: [
+                    TapScale(
+                      scale: .88,
+                      onTap: () => Navigator.of(c).pop(),
+                      child: Container(
+                        width: 40, height: 40, alignment: Alignment.center,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: t.dark ? const Color(0x12FFFFFF) : const Color(0xBFFFFFFF), border: Border.all(color: t.line)),
+                        child: Icon(Icons.arrow_forward, size: 20, color: navyT),
+                      ),
+                    ),
+                    Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(l.title.isEmpty ? 'ملف PDF' : l.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.heading, height: 1.4)))),
+                    const SizedBox(width: 40),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(M.padX - 2, 8, M.padX - 2, 10),
+          child: Row(children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('صفحة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
+              const SizedBox(width: 6),
+              Text('$cur', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
+              const SizedBox(width: 6),
+              Text('من', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
+              const SizedBox(width: 6),
+              Text('$total', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
+            ]),
+            const SizedBox(width: 12),
+            _rdBtn(c, Text('ملائم', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navyT)), ctl.isReady ? () => ctl.goToPage(pageNumber: cur) : null, minW: 56),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 10),
+          child: TapScale(
+            scale: .97,
+            onTap: () { if (l.url.isNotEmpty) launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); },
+            child: Container(
+              height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: t.priGrad),
+              child: const Text('تحميل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(M.padX - 4, 0, M.padX - 4, 16),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                color: t.dark ? const Color(0x0FFFFFFF) : const Color(0x0F2D2563),
+                child: l.url.isEmpty || err
+                    ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted))))
+                    : PdfViewer.uri(
+                        Uri.parse(l.url),
+                        controller: ctl,
+                        params: PdfViewerParams(
+                          backgroundColor: Colors.transparent,
+                          margin: 8,
+                          maxScale: 4,
+                          onViewerReady: (doc, controller) => _sync(),
+                          loadingBannerBuilder: (ctx, bytes, total) => Center(child: Text('بيجهّز الملف…', style: TextStyle(fontSize: 15, color: t.muted))),
+                          errorBannerBuilder: (ctx, e, st, ref) => Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted)))),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}

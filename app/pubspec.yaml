@@ -25,6 +25,7 @@ dependencies:
   image: ^4.3.0
   pdf: ^3.11.1
   just_audio: ^0.9.40
+  pdfrx: ^1.0.100
 dev_dependencies:
   flutter_test:
     sdk: flutter

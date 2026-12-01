@@ -1,4 +1,5 @@
 import 'site_sheet.dart';
+import 'reader_page.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, FontFeature;
 import 'card_export.dart';
@@ -316,7 +317,9 @@ class LibTile extends StatelessWidget {
     );
     return TapScale(
       scale: .97,
-      onTap: () => openItem(l),
+      onTap: () => l.kind == 'pdf' && l.url.isNotEmpty
+          ? Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => ReaderPage(l), transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch)))
+          : openItem(l),
       child: Container(
         padding: t.dark ? const EdgeInsets.fromLTRB(8, 8, 8, 4) : EdgeInsets.zero,
         decoration: t.dark ? cardDeco(c, 20) : null,
@@ -551,6 +554,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (!mounted) return;
         if (demoSheet == 'card') exportCard(context, {...widget.d.me}, widget.d, share: false);
         else if (demoSheet == 'crop') demoCrop(context);
+        else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
         else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: const Text('نسخة جديدة 1.2.0'), content: const Text('اتنزّلها وثبّتها فوق القديمة.'),
             actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')), TextButton(onPressed: () => Navigator.pop(c), child: const Text('نزّل'))]));
