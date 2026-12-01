@@ -14,6 +14,7 @@ def kPass = System.getenv("KEY_PASSWORD") ?: keyProps.getProperty("keyPassword")
 def hasReleaseKey = ksPath != null && file(ksPath).exists()
 
 android {
+    packagingOptions { jniLibs { excludes += ["lib/x86/**", "lib/x86_64/**"] } }
     namespace = "com.marmina.scouts"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -30,7 +31,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        ndk { abiFilters "armeabi-v7a", "arm64-v8a" }
     }
 
     signingConfigs {
