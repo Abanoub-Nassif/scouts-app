@@ -1,43 +1,61 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#2D2563">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#05050a"><meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>تحميل تطبيق كشافة مارمينا وأبي سيفين</title>
 <meta name="description" content="تطبيق كشافة مارمينا وأبي سيفين: أخبار وملفات وكروت العضوية"><meta property="og:title" content="تطبيق كشافة مارمينا وأبي سيفين"><meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="كشافة مارمينا وأبي سيفين">
-<link rel="icon" href="../assets/icons/favicon-32.png">
+<link rel="icon" href="../assets/icons/favicon-32.png"><link rel="apple-touch-icon" href="../assets/icons/apple-touch-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="dl.css"><link rel="stylesheet" href="../assets/dark.css?v=2026-12-01-70"><link rel="stylesheet" href="dl-dark.css?v=2026-12-01-70"><script src="../assets/theme.js?v=2026-12-01-70"></script>
+<link rel="stylesheet" href="dl.css?v=2">
 </head><body>
-<div class="bg"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
-<main>
+<div class="glow"></div>
+<header><div class="wrap hdr">
+ <div class="brand"><img src="../assets/icons/logo-tile-128.webp" alt=""><div><b>كشافة مارمينا وأبي سيفين</b><small>أخبار · ملفات · كروت العضوية</small></div></div>
+ <a class="web" href="../">فتح الموقع</a>
+</div></header>
+<main><div class="wrap">
 <section class="hero">
- <div class="stage3d"><div class="phone"><div class="screen"><img src="../assets/icons/logo-512.png" alt=""><b>كشافة مارمينا وأبي سيفين</b><small>أخبار · ملفات · كروت</small></div></div><div class="shadow"></div></div>
- <h1>تطبيق كشافة مارمينا وأبي سيفين</h1>
- <p class="sub">نزّل التطبيق على موبايلك أندرويد وادخل بكارتك بسرعة</p>
- <div class="ver" id="ver">النسخة قريبًا</div>
+ <div class="hero-text">
+  <span class="pill"><i></i> تطبيق أندرويد</span>
+  <h1>كل أخبار الكشافة<br><span>في جيبك</span></h1>
+  <p class="lead">الأخبار والملفات وكارت العضوية بالـ QR في تطبيق واحد سريع، ويشتغل على الموبايلات القديمة والجديدة.</p>
+  <a class="btn" id="b-uni" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>تحميل التطبيق<span class="sz" id="m-size" dir="ltr">—</span></a>
+  <div class="meta"><span>أندرويد</span><span class="dot"></span><span id="ver">النسخة قريبًا</span><span class="dot"></span><span id="m-date">—</span></div>
+  <p class="hint">نسخة واحدة بتشتغل على كل موبايلات أندرويد، القديم والحديث (32 و64 بت).</p>
+ </div>
+ <div class="phonewrap">
+  <div class="phones" id="car" aria-roledescription="carousel" aria-label="شاشات التطبيق">
+   <div class="phone"><img src="img/home.webp" alt="الرئيسية" width="540" height="1170" draggable="false"></div>
+   <div class="phone"><img src="img/news.webp" alt="الأخبار" width="540" height="1170" loading="lazy" draggable="false"></div>
+   <div class="phone"><img src="img/lib.webp" alt="المكتبة" width="540" height="1170" loading="lazy" draggable="false"></div>
+   <div class="phone"><img src="img/dash.webp" alt="لوحة الأدمن" width="540" height="1170" loading="lazy" draggable="false"></div>
+  </div>
+  <div class="cnav"><button type="button" id="cp" aria-label="السابق">&#8249;</button><div class="cdots" id="cd"></div><button type="button" id="cn" aria-label="التالي">&#8250;</button></div>
+  <div class="clab" id="cl"></div>
+  <p class="demo">الصور من بيانات تجريبية</p>
+ </div>
 </section>
 
-<section class="card main">
- <a class="btn big" id="b-uni" aria-disabled="true"><span>⬇</span><div><b>تحميل التطبيق</b><small>بيشتغل على كل الموبايلات</small></div></a>
- <p class="hint">نسخة واحدة بتشتغل على كل موبايلات أندرويد، القديم والحديث (32 و64 بت).</p>
-  <dl class="meta"><div><dt>الحجم</dt><dd id="m-size">—</dd></div><div><dt>التاريخ</dt><dd id="m-date">—</dd></div></dl>
+<section>
+ <div class="sec-h"><span class="bar"></span><h2>إزاي تثبّته</h2></div>
+ <div class="steps">
+  <div class="step"><span class="n">1</span><h3>نزّل الملف</h3><p>اضغط زرار التحميل ووافق على تحميل الملف.</p></div>
+  <div class="step"><span class="n">2</span><h3>اسمح بالتثبيت</h3><p>افتح الملف من التنزيلات. لو ظهرت رسالة "غير مسموح"، اضغط <b>الإعدادات</b> وفعّل <b>السماح من المصدر ده</b> وارجع.</p></div>
+  <div class="step"><span class="n">3</span><h3>افتح وادخل</h3><p>اضغط <b>تثبيت</b> وبعدها <b>فتح</b>، وادخل باسمك وكلمة السر أو امسح كارت الـ QR.</p></div>
+ </div>
  <div class="sha"><span>SHA-256</span><code id="m-sha">—</code></div>
 </section>
 
-<section class="card">
- <h2>إزاي تثبّته</h2>
- <ol class="steps">
-  <li><i>١</i><p>اضغط زرار التحميل ووافق على تحميل الملف.</p></li>
-  <li><i>٢</i><p>افتح الملف من التنزيلات.</p></li>
-  <li><i>٣</i><p>لو ظهرت رسالة "غير مسموح"، اضغط <b>الإعدادات</b> وفعّل <b>السماح من المصدر ده</b> وارجع.</p></li>
-  <li><i>٤</i><p>اضغط <b>تثبيت</b> وبعدها <b>فتح</b>.</p></li>
-  <li><i>٥</i><p>ادخل باسمك وكلمة السر، أو امسح كارت الـ QR.</p></li>
- </ol>
- <p class="note">التطبيق بيتحدّث من جوّه: زرار "فحص التحديثات" في الإعدادات.</p>
+<section>
+ <div class="notes">
+  <div class="note"><p><b>اللينك مش بيفتح؟</b> لو بتفتحه من واتساب أو فيسبوك أو إنستجرام، افتحه في كروم أو أي متصفح تاني.</p></div>
+  <div class="note"><p><b>معاك آيفون؟</b> التطبيق لأندرويد بس. افتح <a href="../">الموقع</a> من Safari واعمله «إضافة للشاشة الرئيسية».</p></div>
+  <div class="note"><p>التطبيق بيتحدّث من جوّه: زرار "فحص التحديثات" في حسابي.</p></div>
+ </div>
 </section>
-</main>
+</div></main>
 <footer>Made with ❤️ by <a href="https://github.com/Abanoub-Nassif" rel="noopener noreferrer">Abanoub Nassif</a></footer>
 <script src="dl.js"></script>
 </body></html>
