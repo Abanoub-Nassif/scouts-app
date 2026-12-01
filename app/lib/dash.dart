@@ -51,6 +51,7 @@ class _DashPageState extends State<DashPage> {
     super.initState();
     widget.data.addListener(_tick);
     tab = widget.initialTab;
+    if (Uri.base.queryParameters['drawer'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 600), () => sk.currentState?.openDrawer()));
     if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
   }
 
@@ -627,41 +628,41 @@ class _DashPageState extends State<DashPage> {
     return GestureDetector(
       onTap: () { Navigator.of(context).pop(); setState(() => tab = k); },
       child: Container(
-        height: 52, margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(color: on ? const Color(0x2EFFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+        margin: const EdgeInsets.only(bottom: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(color: on ? const Color(0x26FFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(13)),
         child: Row(children: [
-          Icon(ic, size: 22, color: on ? Colors.white : const Color(0xFFD5D0F2)),
-          const SizedBox(width: 12),
-          Text(t, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: on ? Colors.white : const Color(0xFFD5D0F2))),
+          Icon(ic, size: 19, color: on ? Colors.white : const Color(0xFFD6D0F2)),
+          const SizedBox(width: 11),
+          Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFFD6D0F2), height: 1.5)),
         ]),
       ),
     );
   }
 
   Widget drawer() => Drawer(
-        width: 310,
+        width: 300,
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2D2563), Color(0xFF1D1745)])),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: T.dark ? const [Color(0xFF18133C), Color(0xFF0E0B24), Color(0xFF0A081A)] : const [Color(0xFF2B2360), Color(0xFF241D52), Color(0xFF1E1845)], stops: const [0, .6, 1])),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                    const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, height: 1.5)),
                     const SizedBox(height: 4),
-                    Text(topSub, style: const TextStyle(fontSize: 14, color: Color(0xFFCFC9EE))),
+                    Text(topSub, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB6E4), height: 1.5)),
                   ])),
                   GestureDetector(
                     onTap: () => Navigator.of(context).pop(),
-                    child: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x38FFFFFF))), child: const Icon(Icons.close_rounded, color: Colors.white, size: 22)),
+                    child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x2EFFFFFF))), child: const Icon(Icons.close_rounded, color: Colors.white, size: 22)),
                   ),
                 ]),
                 const SizedBox(height: 14),
-                Container(height: 1, color: const Color(0x26FFFFFF)),
-                const SizedBox(height: 14),
+                Container(height: 1, color: const Color(0x1FFFFFFF)),
+                const SizedBox(height: 10),
                 navItem(Icons.dashboard_outlined, 'نظرة عامة', 0),
                 navItem(Icons.groups_outlined, 'الأعضاء', 1),
                 navItem(Icons.article_outlined, 'النشر', 2),
@@ -671,10 +672,10 @@ class _DashPageState extends State<DashPage> {
                 GestureDetector(
                   onTap: () { Navigator.of(context).pop(); Navigator.of(context).pop(); },
                   child: Container(
-                    height: 54, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x38FFFFFF), width: 1.5)),
+                    height: 48, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x38FFFFFF), width: 1.5)),
                     child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('رجوع للتطبيق', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text('رجوع للتطبيق', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
                       SizedBox(width: 8),
                       Icon(Icons.chevron_left_rounded, color: Colors.white, size: 22),
                     ]),
