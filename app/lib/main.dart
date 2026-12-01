@@ -210,7 +210,7 @@ AppData demoShellData(String role) {
   if (Uri.base.queryParameters['dl'] == '1') downloads.ids.addAll(['l1', 'l3']);
   final now = DateTime.now().millisecondsSinceEpoch;
   return AppData.demo(
-    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
+    {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
     [
       Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
       Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
@@ -246,7 +246,7 @@ class _GateState extends State<Gate> {
     final dm = Uri.base.queryParameters['demo'];
     if (dm != null) {
       demoMode = true;
-      me = {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
+      me = {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
       ready = true;
       if (Uri.base.queryParameters['theme'] == 'light') siteTheme.set(false); // harness theme override
       return;
