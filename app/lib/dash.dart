@@ -564,10 +564,10 @@ class _DashPageState extends State<DashPage> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           gradient: ghost ? null : th.priGrad,
           color: ghost ? (th.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)) : null,
           border: ghost ? Border.all(color: th.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563), width: th.dark ? 1 : 1.5) : null,
@@ -575,7 +575,7 @@ class _DashPageState extends State<DashPage> {
         ),
         child: Center(widthFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 18, color: ghost ? th.secText : Colors.white), const SizedBox(width: 6)],
-          Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ghost ? th.secText : Colors.white)),
+          Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ghost ? th.secText : Colors.white)),
         ])),
       ),
     );
@@ -978,7 +978,6 @@ class _DashPageState extends State<DashPage> {
     final d = widget.data;
     return PageScroll(children: [
       stageChips(),
-      Align(alignment:Alignment.centerRight,child:dbtn('تحميل QR الكل PDF',()=>exportQrPdf(context,fMembers,widget.data),ghost:true)),const SizedBox(height:10),
       Row(children: [
         Expanded(child: Container(
           height: 46, padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -992,10 +991,11 @@ class _DashPageState extends State<DashPage> {
         const SizedBox(width: 9),
         dbtn('عضو جديد', newMember),
       ]),
-      if (d.me['r'] == 'owner') ...[
-        const SizedBox(height: 9),
-        Align(alignment: AlignmentDirectional.centerStart, child: dbtn(revoking ? 'بنبدّل...' : 'إبطال كل الكروت', revoking ? null : revokeAll, ghost: true)),
-      ],
+      const SizedBox(height: 9),
+      Wrap(spacing: 9, runSpacing: 9, children: [
+        dbtn('تحميل QR الكل PDF', () => exportQrPdf(context, fMembers, widget.data), ghost: true),
+        if (d.me['r'] == 'owner') dbtn(revoking ? 'بنبدّل...' : 'إبطال كل الكروت', revoking ? null : revokeAll, ghost: true),
+      ]),
       const SizedBox(height: 12),
       if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
       if (!loadingMembers && shown.isEmpty) card(empty('مفيش عضو بالاسم ده')),
@@ -1044,10 +1044,10 @@ class _DashPageState extends State<DashPage> {
     final tok = '${m['tok'] ?? ''}';
     final owner = m['r'] == 'owner';
     Widget field(String l, String v) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [
-          SizedBox(width: 62, child: Text(l, style: const TextStyle(fontSize: 14, color: muted))),
-          Expanded(child: Text(v, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy))),
+          SizedBox(width: 62, child: Text(l, style: TextStyle(fontSize: 14, color: T.muted))),
+          Expanded(child: Text(v, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading))),
         ]));
-    Widget small(String t, VoidCallback onTap) => Expanded(child: GestureDetector(onTap: onTap, child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0x1F2D2563), width: 1.5)), child: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navy)))));
+    Widget small(String t, VoidCallback onTap) => Expanded(child: GestureDetector(onTap: onTap, child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: T.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(15), border: Border.all(color: T.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563), width: T.dark ? 1 : 1.5)), child: Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: T.heading)))));
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1055,7 +1055,7 @@ class _DashPageState extends State<DashPage> {
           Container(padding: const EdgeInsets.all(3), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), blurRadius: 12, offset: Offset(0, 4))]), child: av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 64)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.titledName(m), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+            Text(d.titledName(m), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: T.heading)),
             const SizedBox(height: 6),
             Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: owner ? navy : const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(d.roleLabel(m), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: owner ? Colors.white : navy))),
           ])),
@@ -1092,9 +1092,9 @@ class _DashPageState extends State<DashPage> {
   Widget sectionTitle(String t, int n) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
         child: Row(children: [
-          Text(t, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: navy)),
+          Text(t, style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: T.heading)),
           const SizedBox(width: 8),
-          Container(width: 34, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(99)), child: Text('$n', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy))),
+          Container(width: 34, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(99)), child: Text('$n', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: T.heading))),
         ]),
       );
 
@@ -1104,9 +1104,9 @@ class _DashPageState extends State<DashPage> {
     return PageScroll(children: [
       stageChips(),
       card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('الأدمنز', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
+        Text('الأدمنز', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: T.heading)),
         const SizedBox(height: 4),
-        const Text('كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل', style: TextStyle(fontSize: 14.5, color: muted, height: 1.6)),
+        Text('كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل', style: TextStyle(fontSize: 14.5, color: T.muted, height: 1.6)),
       ]), pad: const EdgeInsets.fromLTRB(18, 16, 18, 16)),
       const SizedBox(height: 14),
       Wrap(spacing:8,runSpacing:8,children:[if (isSup) dbtn('أدمن جديد',()=>newMember(admin:true)),dbtn('تحميل QR الأدمنز PDF',()=>exportQrPdf(context,[...big,...st],widget.data),ghost:true)]),
