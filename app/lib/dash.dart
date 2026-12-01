@@ -999,30 +999,34 @@ class _DashPageState extends State<DashPage> {
       const SizedBox(height: 12),
       if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
       if (!loadingMembers && shown.isEmpty) card(empty('مفيش عضو بالاسم ده')),
-      for (final m in shown)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: GestureDetector(
-            onTap: () => showMember(m),
-            child: card(Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 40),
-                  const SizedBox(width: 11),
+      if (shown.isNotEmpty)
+        card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < shown.length; i++)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showMember(shown[i]),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(border: i == shown.length - 1 ? null : Border(bottom: BorderSide(color: T.line))),
+                child: Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${m['n'] ?? ''}', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
-                    Text('${m['code'] ?? ''} · ${d.roleLabel(m, stage: false) == 'عضو' ? d.stageLabelOf(m) : d.roleLabel(m, stage: false)} · ${dAge('${m['bd'] ?? ''}')} سنة', style: const TextStyle(fontSize: 14, color: muted)),
+                    Row(children: [
+                      av('${shown[i]['n'] ?? ''}', '${shown[i]['photo'] ?? ''}', 36),
+                      const SizedBox(width: 10),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${shown[i]['n'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: T.heading, height: 1.5)),
+                        Text('${shown[i]['code'] ?? ''} · ${d.stageLabelOf(shown[i])} · ${dAge('${shown[i]['bd'] ?? ''}')} سنة', style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
+                      ])),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('الموبايل  ${'${shown[i]['phone'] ?? ''}'.isEmpty ? '—' : shown[i]['phone']}', style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
+                    Text('الأب  ${'${shown[i]['dadPh'] ?? ''}'.isEmpty ? '—' : shown[i]['dadPh']}', style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
                   ])),
+                  Icon(Icons.chevron_left_rounded, color: T.muted, size: 22),
                 ]),
-                const SizedBox(height: 8),
-                Text('الموبايل  ${'${m['phone'] ?? ''}'.isEmpty ? '—' : m['phone']}', style: const TextStyle(fontSize: 14, color: muted)),
-                const SizedBox(height: 5),
-                Text('الأب  ${'${m['dadPh'] ?? ''}'.isEmpty ? '—' : m['dadPh']}', style: const TextStyle(fontSize: 14, color: muted)),
-              ])),
-              const Icon(Icons.chevron_left_rounded, color: navy, size: 22),
-            ])),
-          ),
-        ),
+              ),
+            ),
+        ])),
       const SizedBox(height: 84),
     ]);
   }
