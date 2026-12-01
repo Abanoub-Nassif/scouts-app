@@ -1,3 +1,4 @@
+import 'video_page.dart';
 import 'site_sheet.dart';
 import 'downloads.dart';
 import 'covers.dart';
@@ -332,8 +333,8 @@ class LibTile extends StatelessWidget {
     );
     return TapScale(
       scale: .97,
-      onTap: () => l.kind == 'pdf' && l.url.isNotEmpty
-          ? Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => ReaderPage(l), transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch)))
+      onTap: () => (l.kind == 'pdf' && l.url.isNotEmpty) || l.kind == 'video'
+          ? Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => l.kind == 'video' ? VideoPage(l) : ReaderPage(l), transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch)))
           : openItem(l),
       child: Container(
         padding: t.dark ? const EdgeInsets.fromLTRB(8, 8, 8, 4) : EdgeInsets.zero,
@@ -573,6 +574,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (!mounted) return;
         if (demoSheet == 'card') exportCard(context, {...widget.d.me}, widget.d, share: false);
         else if (demoSheet == 'crop') demoCrop(context);
+        else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
         else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: const Text('نسخة جديدة 1.2.0'), content: const Text('اتنزّلها وثبّتها فوق القديمة.'),
