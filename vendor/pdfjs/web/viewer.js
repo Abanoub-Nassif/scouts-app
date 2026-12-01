@@ -2477,7 +2477,7 @@ const DEFAULT_SCALE_DELTA = 1.1;
 exports.DEFAULT_SCALE_DELTA = DEFAULT_SCALE_DELTA;
 const MIN_SCALE = 0.1;
 exports.MIN_SCALE = MIN_SCALE;
-const MAX_SCALE = 10.0;
+const MAX_SCALE = 4.0;   /* scouts: cap pinch zoom, big scales re-render huge canvases on low-end phones */
 exports.MAX_SCALE = MAX_SCALE;
 const UNKNOWN_SCALE = 0;
 exports.UNKNOWN_SCALE = UNKNOWN_SCALE;
@@ -2995,7 +2995,7 @@ exports.compatibilityParams = compatibilityParams;
   const isIOS = /\b(iPad|iPhone|iPod)(?=;)/.test(userAgent) || platform === "MacIntel" && maxTouchPoints > 1;
   (function checkCanvasSizeLimitation() {
     if (isIOS || isAndroid) {
-      compatibilityParams.maxCanvasPixels = 5242880;
+      compatibilityParams.maxCanvasPixels = 2097152;   /* scouts: low-end phones, ~8 MB max per page canvas */
     }
   })();
 }
@@ -3012,7 +3012,7 @@ const defaultOptions = {
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   annotationMode: {
-    value: 2,
+    value: 0,   /* scouts: skip the annotation layer, lighter pages on low-end phones */
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   cursorToolOnLoad: {
@@ -3044,7 +3044,7 @@ const defaultOptions = {
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   enableScripting: {
-    value: true,
+    value: false,   /* scouts: no embedded-JS execution, lighter and safer */
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   enableStampEditor: {
@@ -3108,7 +3108,7 @@ const defaultOptions = {
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   textLayerMode: {
-    value: 1,
+    value: 0,   /* scouts: no text layer, thousands fewer DOM nodes on low-end phones */
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   viewerCssTheme: {
@@ -12564,14 +12564,14 @@ var _app_options = __webpack_require__(5);
 class BasePreferences {
   #defaults = Object.freeze({
     "annotationEditorMode": 0,
-    "annotationMode": 2,
+    "annotationMode": 0,
     "cursorToolOnLoad": 0,
     "defaultZoomDelay": 400,
     "defaultZoomValue": "",
     "disablePageLabels": false,
     "enablePermissions": false,
     "enablePrintAutoRotate": true,
-    "enableScripting": true,
+    "enableScripting": false,
     "enableStampEditor": true,
     "externalLinkTarget": 0,
     "historyUpdateUrl": false,
@@ -12583,7 +12583,7 @@ class BasePreferences {
     "sidebarViewOnLoad": -1,
     "scrollModeOnLoad": -1,
     "spreadModeOnLoad": -1,
-    "textLayerMode": 1,
+    "textLayerMode": 0,
     "viewerCssTheme": 0,
     "viewOnLoad": 0,
     "disableAutoFetch": false,
