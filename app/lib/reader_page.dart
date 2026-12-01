@@ -2,7 +2,9 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'data.dart';
+import 'downloads.dart';
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
 
@@ -18,6 +20,8 @@ class _ReaderPageState extends State<ReaderPage> {
   final ctl = PdfViewerController();
   int cur = 1, total = 1;
   bool err = false;
+  String? localPath;
+  bool dlFailed = false;
 
   void _sync() {
     if (!ctl.isReady) return;
@@ -26,9 +30,16 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   @override
-  void initState() { super.initState(); ctl.addListener(_sync); }
+  void initState() {
+    super.initState();
+    ctl.addListener(_sync);
+    downloads.addListener(_dlChanged);
+    _loadLocal();
+  }
+  Future<void> _loadLocal() async { final p = await downloads.pathOf(widget.l); if (mounted && p != localPath) setState(() => localPath = p); }
+  void _dlChanged() { if (mounted) setState(() {}); }
   @override
-  void dispose() { ctl.removeListener(_sync); super.dispose(); }
+  void dispose() { downloads.removeListener(_dlChanged); ctl.removeListener(_sync); super.dispose(); }
 
   Widget _rdBtn(BuildContext c, Widget child, VoidCallback? onTap, {double minW = 40}) {
     final t = Site.of(c);
@@ -46,6 +57,47 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
     );
   }
+
+  /// site .btn.dlprog: white pill with a progress fill; once saved it shows the saved state and offers removal
+  Widget _downloadBtn(BuildContext c, LibItem l, Color navyT) {
+    final t = Site.of(c);
+    final prog = downloads.progress[l.id];
+    final saved = downloads.has(l.id);
+    final busy = prog != null;
+    final label = busy ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل على الموبايل (اضغط للمسح)' : dlFailed ? 'التنزيل فشل، جرّب تاني' : 'تحميل';
+    return TapScale(
+      scale: .97,
+      onTap: busy || kIsWeb ? () { if (kIsWeb && l.url.isNotEmpty) launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } : () async {
+        if (saved) { await downloads.remove(l); return; }
+        setState(() => dlFailed = false);
+        final ok = await downloads.download(l);
+        if (mounted && !ok) setState(() => dlFailed = true);
+      },
+      child: Container(
+        height: 40, alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: (saved || busy) ? null : t.priGrad,
+          color: (saved || busy) ? (t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)) : null,
+          border: (saved || busy) ? Border.all(color: t.line, width: 1.5) : null,
+        ),
+        child: Stack(alignment: Alignment.center, children: [
+          if (busy) Positioned.fill(child: Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: prog.clamp(0.0, 1.0), child: Container(color: const Color(0x294A3D99))))),
+          Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: (saved || busy) ? navyT : Colors.white)),
+        ]),
+      ),
+    );
+  }
+
+  PdfViewerParams _params(SiteTheme t) => PdfViewerParams(
+        backgroundColor: Colors.transparent,
+        margin: 8,
+        maxScale: 4,
+        onViewerReady: (doc, controller) => _sync(),
+        loadingBannerBuilder: (ctx, bytes, total) => Center(child: Text('بيجهّز الملف…', style: TextStyle(fontSize: 15, color: t.muted))),
+        errorBannerBuilder: (ctx, e, st, ref) => Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted)))),
+      );
 
   @override
   Widget build(BuildContext c) {
@@ -106,15 +158,7 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 10),
-          child: TapScale(
-            scale: .97,
-            onTap: () { if (l.url.isNotEmpty) launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); },
-            child: Container(
-              height: 40, alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: t.priGrad),
-              child: const Text('تحميل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-            ),
-          ),
+          child: _downloadBtn(c, l, navyT),
         ),
         Expanded(
           child: Padding(
@@ -125,18 +169,11 @@ class _ReaderPageState extends State<ReaderPage> {
                 color: t.dark ? const Color(0x0FFFFFFF) : const Color(0x0F2D2563),
                 child: l.url.isEmpty || err
                     ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted))))
-                    : PdfViewer.uri(
+                    : (localPath != null ? PdfViewer.file(localPath!, controller: ctl, params: _params(t)) : PdfViewer.uri(
                         Uri.parse(l.url),
                         controller: ctl,
-                        params: PdfViewerParams(
-                          backgroundColor: Colors.transparent,
-                          margin: 8,
-                          maxScale: 4,
-                          onViewerReady: (doc, controller) => _sync(),
-                          loadingBannerBuilder: (ctx, bytes, total) => Center(child: Text('بيجهّز الملف…', style: TextStyle(fontSize: 15, color: t.muted))),
-                          errorBannerBuilder: (ctx, e, st, ref) => Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted)))),
-                        ),
-                      ),
+                        params: _params(t),
+                      )),
               ),
             ),
           ),

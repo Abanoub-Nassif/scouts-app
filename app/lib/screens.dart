@@ -1,4 +1,5 @@
 import 'site_sheet.dart';
+import 'downloads.dart';
 import 'reader_page.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, FontFeature;
@@ -303,6 +304,18 @@ class LibTile extends StatelessWidget {
             const PdfPage(),
           badgeW(badge),
           if (l.dur.isNotEmpty) badgeW(l.dur, start: false),
+          if (!downloads.ready || downloads.has(l.id))
+            PositionedDirectional(
+              bottom: 9, start: 9,
+              child: Opacity(
+                opacity: downloads.ready ? 1 : .6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xEB1E8C5A), borderRadius: BorderRadius.circular(7)),
+                  child: Text(downloads.ready ? '✓ محمّل' : '…', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white, height: 1.5)),
+                ),
+              ),
+            ),
         ]),
       ),
     );
@@ -440,15 +453,15 @@ class LibraryTab extends StatefulWidget {
 
 class _LibraryTabState extends State<LibraryTab> {
   String f = 'all';
-  static const chips = [['all', 'الكل'], ['pdf', 'ملفات PDF'], ['video', 'فيديو'], ['audio', 'صوت']];
+  static const chips = [['all', 'الكل'], ['pdf', 'ملفات PDF'], ['video', 'فيديو'], ['audio', 'صوت'], ['dl', 'المحمّل']];
   @override
   Widget build(BuildContext c) {
     final items = widget.d.library;
     final t = Site.of(c);
-    final shown = f == 'all' ? items : items.where((l) => l.kind == f).toList();
+    final shown = f == 'all' ? items : f == 'dl' ? (downloads.ready ? items.where((l) => downloads.has(l.id)).toList() : <LibItem>[]) : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
-    return PageScroll(padX: M.padX, children: [
+    return ListenableBuilder(listenable: downloads, builder: (c, _) => PageScroll(padX: M.padX, children: [
       const SizedBox(height: 24),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -477,7 +490,7 @@ class _LibraryTabState extends State<LibraryTab> {
         ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l, widget.d.stageLabel(l.stage)))),
       ],
       if (rest.isEmpty && audio.isEmpty) const Empty('مفيش حاجة هنا لسه'),
-    ]);
+    ]));
   }
 }
 

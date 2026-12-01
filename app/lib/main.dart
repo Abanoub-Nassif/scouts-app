@@ -16,6 +16,7 @@ import 'qr.dart';
 import 'netnote.dart';
 import 'screens.dart';
 import 'site_tokens.dart';
+import 'downloads.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF5B6274), gold = Color(0xFFC9A24A);
 // Android-restricted key (package com.marmina.scouts + release cert); the web key is referrer-restricted.
@@ -70,6 +71,7 @@ Future<void> main() async {
       if (j['uid'] == u.uid) cachedMe = Map<String, dynamic>.from(j['me'] as Map);
     }
   } catch (_) {}
+  downloads.init();
   runApp(const ScoutsApp());
 }
 
@@ -205,6 +207,7 @@ class PageScroll extends StatelessWidget {
 /// Splash holds until auth state + (if signed in) the member doc are read.
 /// Preview data for ?demo= harness boots, mirrors the shots_test helper; no Firebase involved.
 AppData demoShellData(String role) {
+  if (Uri.base.queryParameters['dl'] == '1') downloads.ids.addAll(['l1', 'l3']);
   final now = DateTime.now().millisecondsSinceEpoch;
   return AppData.demo(
     {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
