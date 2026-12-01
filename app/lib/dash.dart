@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
-import 'main.dart' show navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
+import 'site_tokens.dart';
+import 'main.dart' show ThemeBtn, navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
 
 
 String randDigits(int n) {
@@ -542,35 +543,46 @@ class _DashPageState extends State<DashPage> {
   List<LibItem> get fLib => widget.data.library.where((l) => sf == 'all' ? (l.stage != 'admins' || widget.data.isAdm) : (l.stage == sf || (l.stage == 'admins' && widget.data.isAdm))).toList();
   List<Map<String, dynamic>> get fMembers => members.where((m) => sf == 'all' || m['s'] == sf).toList();
 
+  SiteTheme get T => Site.of(context);
+
   Widget card(Widget child, {EdgeInsets pad = const EdgeInsets.fromLTRB(16, 15, 16, 15), double? w}) => Container(
         width: w ?? double.infinity,
         padding: pad,
-        decoration: BoxDecoration(color: const Color(0xD6FFFFFF), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xEBFFFFFF)), boxShadow: const [BoxShadow(color: Color(0x17785A1E), blurRadius: 24, offset: Offset(0, 10))]),
+        decoration: T.dark
+            ? BoxDecoration(
+                gradient: const LinearGradient(begin: Alignment(-0.42, -1), end: Alignment(0.42, 1), colors: [Color(0x13FFFFFF), Color(0x06FFFFFF)]),
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: const Color(0x14FFFFFF)),
+                boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 34, offset: Offset(0, 14))])
+            : BoxDecoration(color: const Color(0xD6FFFFFF), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xEBFFFFFF)), boxShadow: const [BoxShadow(color: Color(0x17785A1E), blurRadius: 24, offset: Offset(0, 10))]),
         child: child,
       );
 
-  Widget dbtn(String t, VoidCallback? onTap, {bool ghost = false, IconData? icon}) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: ghost ? null : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]),
-            color: ghost ? const Color(0xE6FFFFFF) : null,
-            border: ghost ? Border.all(color: const Color(0x1F2D2563), width: 1.5) : null,
-            boxShadow: ghost ? null : const [BoxShadow(color: Color(0x472D2563), blurRadius: 18, offset: Offset(0, 8))],
-          ),
-          child: Center(widthFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 18, color: ghost ? navy : Colors.white), const SizedBox(width: 6)],
-            Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ghost ? navy : Colors.white)),
-          ])),
+  Widget dbtn(String t, VoidCallback? onTap, {bool ghost = false, IconData? icon}) {
+    final th = T;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: ghost ? null : th.priGrad,
+          color: ghost ? (th.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)) : null,
+          border: ghost ? Border.all(color: th.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563), width: th.dark ? 1 : 1.5) : null,
+          boxShadow: ghost ? null : th.priShadow,
         ),
-      );
+        child: Center(widthFactor: 1, child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 18, color: ghost ? th.secText : Colors.white), const SizedBox(width: 6)],
+          Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ghost ? th.secText : Colors.white)),
+        ])),
+      ),
+    );
+  }
 
   Widget av(String name, String photo, double size) => Container(
         width: size, height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: T.dark ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF8B7DFF), Color(0xFF5A49C9)]) : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null),
         alignment: Alignment.center,
         child: photo.isEmpty ? Text(name.trim().isEmpty ? '' : name.trim().characters.first, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * .4)) : null,
       );
@@ -581,24 +593,29 @@ class _DashPageState extends State<DashPage> {
   Widget topBar(BuildContext c) {
     final me = widget.data.me;
     return Container(
-      padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(c).top + 12, 14, 14),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2D2563), Color(0xFF241F52)]),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        boxShadow: [BoxShadow(color: Color(0x472D2563), blurRadius: 26, offset: Offset(0, 12))],
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(c).top + 10, 14, 10),
+      decoration: BoxDecoration(
+        gradient: T.dark
+            ? const LinearGradient(begin: Alignment(-.5, -1), end: Alignment(.5, 1), colors: [Color(0xEB18133C), Color(0xEB0A081A)])
+            : const LinearGradient(begin: Alignment(-.5, -1), end: Alignment(.5, 1), colors: [Color(0xFF2F2769), Color(0xFF241D52)]),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
+        boxShadow: const [BoxShadow(color: Color(0x382D2563), blurRadius: 26, offset: Offset(0, 12))],
       ),
       child: Row(children: [
         GestureDetector(
           onTap: () => sk.currentState?.openDrawer(),
-          child: Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x38FFFFFF))), child: const Icon(Icons.menu_rounded, color: Colors.white, size: 24)),
+          child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0x2EFFFFFF))), child: const Icon(Icons.menu_rounded, color: Colors.white, size: 22)),
         ),
         const SizedBox(width: 10),
-        Container(width: 42, height: 42, padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(13)), child: Image.asset('assets/icons/logo-emblem-512.webp', fit: BoxFit.contain)),
+        Container(width: 38, height: 38, padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(13)), child: Image.asset('assets/icons/logo-640.png', fit: BoxFit.contain, cacheWidth: 120)),
         const SizedBox(width: 10),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(topTitle, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white)),
-          Text(topSub, style: const TextStyle(fontSize: 14, color: Color(0xFFCFC9EE))),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(topTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, height: 1.45)),
+          Text(topSub, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB6E4), height: 1.5)),
         ])),
+        const SizedBox(width: 10),
+        SizedBox(width: 38, height: 38, child: FittedBox(child: ThemeBtn())),
+        const SizedBox(width: 10),
         av('${me['n'] ?? ''}', '${me['photo'] ?? ''}', 38),
       ]),
     );
@@ -671,6 +688,7 @@ class _DashPageState extends State<DashPage> {
   Widget stageChips() {
     if (!isSup) return const SizedBox.shrink();
     final d = widget.data;
+    final th = T;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Wrap(spacing: 8, runSpacing: 8, children: [
@@ -678,13 +696,15 @@ class _DashPageState extends State<DashPage> {
           GestureDetector(
             onTap: () => setState(() => stageFilter = k),
             child: Container(
-              height: 44, padding: const EdgeInsets.symmetric(horizontal: 20),
+              height: 40, padding: const EdgeInsets.symmetric(horizontal: 15),
               decoration: BoxDecoration(
-                color: stageFilter == k ? navy : const Color(0xE6FFFFFF),
+                gradient: stageFilter == k && th.dark ? th.priGrad : null,
+                color: stageFilter == k ? (th.dark ? null : navy) : (th.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: stageFilter == k ? navy : const Color(0x1F2D2563)),
+                border: Border.all(color: stageFilter == k ? (th.dark ? const Color(0x00000000) : navy) : (th.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563))),
+                boxShadow: stageFilter == k && th.dark ? const [BoxShadow(color: Color(0x596E5AFF), blurRadius: 18, offset: Offset(0, 6))] : null,
               ),
-              child: Center(widthFactor: 1, child: Text(k == 'all' ? 'كل المراحل' : d.stageLabel(k), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: stageFilter == k ? Colors.white : navy))),
+              child: Center(widthFactor: 1, child: Text(k == 'all' ? 'كل المراحل' : d.stageLabel(k), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: stageFilter == k ? Colors.white : th.secText))),
             ),
           ),
       ]),
@@ -699,7 +719,7 @@ class _DashPageState extends State<DashPage> {
         },
         child: Container(
           width: 56, height: 56,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), boxShadow: const [BoxShadow(color: Color(0x612D2563), blurRadius: 22, offset: Offset(0, 10))]),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: T.priGrad, boxShadow: const [BoxShadow(color: Color(0x612D2563), blurRadius: 22, offset: Offset(0, 10))]),
           child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
         ),
       );
@@ -716,12 +736,11 @@ class _DashPageState extends State<DashPage> {
     }
     return Scaffold(
       key: sk,
-      backgroundColor: const Color(0xFFEFD9AB),
+      backgroundColor: Colors.transparent,
       drawer: drawer(),
       floatingActionButton: fab(),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       body: Container(
-        decoration: bgDeco(),
         child: Column(children: [
           topBar(c),
           Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: body)),
@@ -731,18 +750,18 @@ class _DashPageState extends State<DashPage> {
   }
 
   // ---------------------------------------------------------------- panels
-  Widget empty(String t) => Padding(padding: const EdgeInsets.symmetric(vertical: 34), child: Center(child: Text(t, style: const TextStyle(fontSize: 15, color: muted))));
+  Widget empty(String t) => Padding(padding: const EdgeInsets.symmetric(vertical: 34), child: Center(child: Text(t, style: TextStyle(fontSize: 15, color: T.muted))));
 
   Widget statCard(IconData ic, int n, String label) => Expanded(
         child: card(
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x122D2563), borderRadius: BorderRadius.circular(12)), child: Icon(ic, size: 19, color: navy)),
+              Container(width: 38, height: 38, decoration: BoxDecoration(color: T.dark ? const Color(0x238B7DFF) : const Color(0x122D2563), borderRadius: BorderRadius.circular(12)), child: Icon(ic, size: 19, color: T.dark ? const Color(0xFFCFC9FF) : navy)),
               const SizedBox(width: 10),
-              Text('$n', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy, height: 1)),
+              Text('$n', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: T.heading, height: 1)),
             ]),
             const SizedBox(height: 10),
-            Text(label, style: const TextStyle(fontSize: 14, color: muted)),
+            Text(label, style: TextStyle(fontSize: 14, color: T.muted)),
           ]),
           pad: const EdgeInsets.fromLTRB(15, 14, 15, 14),
         ),
@@ -751,26 +770,26 @@ class _DashPageState extends State<DashPage> {
   Widget cardHead(String t, String em) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy)),
-          Text(em, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: muted)),
+          Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading)),
+          Text(em, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: T.muted)),
         ]),
       );
 
   Widget lineRow(Widget lead, String title, String sub, {Widget? trailing, bool last = false}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0x142D2563)))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: T.line))),
         child: Row(children: [
           lead,
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: navy)),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: muted)),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: T.heading)),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: T.muted)),
           ])),
           if (trailing != null) trailing,
         ]),
       );
 
-  Widget iconBox(IconData ic) => Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0x122D2563), borderRadius: BorderRadius.circular(11)), child: Icon(ic, size: 18, color: navy));
+  Widget iconBox(IconData ic) => Container(width: 34, height: 34, decoration: BoxDecoration(color: T.dark ? const Color(0x248B7DFF) : const Color(0x122D2563), borderRadius: BorderRadius.circular(11)), child: Icon(ic, size: 17, color: T.dark ? const Color(0xFFCFC9FF) : navy));
 
   IconData kindIcon(String k) => k == 'audio' ? Icons.music_note_outlined : (k == 'video' ? Icons.play_circle_outline : (k == 'news' ? Icons.article_outlined : Icons.insert_drive_file_outlined));
 
@@ -811,13 +830,13 @@ class _DashPageState extends State<DashPage> {
     ]);
   }
 
-  Widget _tag(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy)));
+  Widget _tag(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: T.dark ? const Color(0x298B7DFF) : const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: T.dark ? const Color(0xFFC9C2FF) : navy)));
 
   Widget panelHead(String t, String sub, Widget action) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(child: card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: navy)),
+          Text(t, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: T.heading)),
           const SizedBox(height: 4),
-          Text(sub, style: const TextStyle(fontSize: 14.5, color: muted, height: 1.5)),
+          Text(sub, style: TextStyle(fontSize: 14.5, color: T.muted, height: 1.5)),
         ]), pad: const EdgeInsets.fromLTRB(18, 16, 18, 16))),
         const SizedBox(width: 10),
         action,
