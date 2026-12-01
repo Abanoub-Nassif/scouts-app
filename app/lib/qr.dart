@@ -3,7 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'main.dart' show navy, muted, bgDeco, MadeBy;
+import 'main.dart' show MadeBy;
+import 'site_tokens.dart';
 
 String? cardToken(String? text) {
   final t = (text ?? '').trim();
@@ -47,7 +48,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates, facing: CameraFacing.back);
+    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.unrestricted, facing: CameraFacing.back, formats: const [BarcodeFormat.qrCode], cameraResolution: const Size(1280, 720), autoStart: true);
   }
 
   void say(String t, {bool bad = false}) {
@@ -118,16 +119,17 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext c) {
     final side = (MediaQuery.of(c).size.width * .68).clamp(0.0, 248.0);
+    final t = Site.of(c);
     return Scaffold(
+        backgroundColor: Colors.transparent,
         body: Container(
-          decoration: bgDeco(),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
               child: Column(children: [
                 Row(children: [
-                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_back, color: navy, size: 20))),
-                  const Expanded(child: Center(child: Text('امسح الكارت', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)))),
+                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, color: t.dark ? const Color(0x12FFFFFF) : const Color(0xBFFFFFFF), border: Border.all(color: t.line)), child: Icon(Icons.arrow_back, color: t.navy, size: 20))),
+                  Expanded(child: Center(child: Text('امسح الكارت', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: t.heading)))),
                   const SizedBox(width: 40),
                 ]),
                 const SizedBox(height: 48),
@@ -166,22 +168,22 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFB3261E) : muted)),
+                Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFE5645A) : t.muted)),
                 const SizedBox(height: 40),
                 GestureDetector(
                   onTap: fromImage,
                   child: Container(
                     height: 56, width: double.infinity, alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0x0F2D2563), border: Border.all(color: const Color(0x522D2563), width: 1.7), boxShadow: const [BoxShadow(color: Color(0x142D2563), blurRadius: 16, offset: Offset(0, 6))]),
-                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.image_outlined, color: navy, size: 20),
-                      SizedBox(width: 8),
-                      Text('ارفع صورة QR من المعرض', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: navy)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: t.dark ? const Color(0x0FFFFFFF) : const Color(0xD9FFFFFF), border: Border.all(color: t.line, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x142D2563), blurRadius: 16, offset: Offset(0, 6))]),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.image_outlined, color: t.navy, size: 20),
+                      const SizedBox(width: 8),
+                      Text('ارفع صورة QR من المعرض', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.navy)),
                     ]),
                   ),
                 ),
                 const SizedBox(height: 14),
-                GestureDetector(onTap: () => Navigator.pop(c), child: const Padding(padding: EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 15)))),
+                GestureDetector(onTap: () => Navigator.pop(c), child: Padding(padding: const EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: t.navy, fontWeight: FontWeight.w700, fontSize: 15)))),
                 const Spacer(),
                 const MadeBy(),
               ]),

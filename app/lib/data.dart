@@ -9,8 +9,18 @@ const defaultStages = [
 ];
 
 class Media {
-  final String k, src, pid, provider;
-  Media(this.k, this.src, [this.pid = '', this.provider = '']);
+  final String k, src, pid, provider, thumb, poster;
+  Media(this.k, this.src, [this.pid = '', this.provider = '', this.thumb = '', this.poster = '']);
+  /// the site treats everything that is not 'video' as an image (stored kinds vary: img, image, photo...)
+  bool get isVideo => k == 'video';
+  /// site posterOf(): explicit poster, else a Cloudinary frame for videos
+  String get posterUrl {
+    if (poster.isNotEmpty) return poster;
+    if (RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(src)) {
+      return src.replaceFirst('/video/upload/', '/video/upload/so_0.5,w_720/').replaceFirst(RegExp(r'\.(mp4|mov|webm|m4v)(\?.*)?$', caseSensitive: false), '.jpg');
+    }
+    return '';
+  }
 }
 
 class Post {
@@ -28,7 +38,7 @@ class Post {
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         adm: (d['adm'] == true || d['adm'] == 1) ? 1 : 0,
-        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String, (m['pid'] ?? '') as String, (m['provider'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
+        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String, (m['pid'] ?? '') as String, (m['provider'] ?? '') as String, (m['thumb'] ?? '') as String, (m['poster'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
       );
 }
 

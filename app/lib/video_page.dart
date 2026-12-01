@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'data.dart';
 import 'downloads.dart';
@@ -19,6 +20,7 @@ class VideoPage extends StatefulWidget {
 class _VideoPageState extends State<VideoPage> {
   VideoPlayerController? v;
   bool failed = false, dlFailed = false;
+  String errDetail = '';
 
   @override
   void initState() {
@@ -43,8 +45,9 @@ class _VideoPageState extends State<VideoPage> {
       await ctl.initialize();
       await ctl.play();
       if (mounted) setState(() {});
-    } catch (_) {
-      if (mounted) setState(() { failed = true; v = null; });
+    } catch (e) {
+      final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
+      if (mounted) setState(() { failed = true; errDetail = d.length > 140 ? d.substring(0, 140) : d; v = null; });
     }
   }
 
@@ -198,6 +201,18 @@ class _VideoPageState extends State<VideoPage> {
             ]),
             const SizedBox(height: 14),
             Text(note, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
+            if (failed) ...[
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: () => launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication),
+                child: Container(
+                  height: 44, alignment: Alignment.center,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: t.line, width: 1.5), color: t.dark ? const Color(0x0FFFFFFF) : const Color(0xD9FFFFFF)),
+                  child: Text('افتح في مشغل تاني', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.navy)),
+                ),
+              ),
+              if (errDetail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(errDetail, textDirection: TextDirection.ltr, textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: t.muted))),
+            ],
           ]),
         ),
       ]),

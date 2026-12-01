@@ -148,9 +148,15 @@ class NewsCard extends StatelessWidget {
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: m.k == 'img'
-                ? Image.network(m.src, fit: BoxFit.cover, height: 170, width: double.infinity, errorBuilder: (_, __, ___) => const SizedBox.shrink())
-                : Container(height: 170, color: const Color(0xFF141031), alignment: Alignment.center, child: const Icon(Icons.play_circle_outline, size: 44, color: Colors.white)),
+            child: !m.isVideo
+                ? Image.network(m.thumb.isNotEmpty ? m.thumb : m.src, fit: BoxFit.cover, height: 170, width: double.infinity,
+                    loadingBuilder: (c, ch, pr) => pr == null ? ch : Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563)),
+                    errorBuilder: (_, __, ___) => Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted)))
+                : Stack(alignment: Alignment.center, children: [
+                    Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
+                        child: m.posterUrl.isEmpty ? null : Image.network(m.posterUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                    const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
+                  ]),
           ),
         ],
       ]),
