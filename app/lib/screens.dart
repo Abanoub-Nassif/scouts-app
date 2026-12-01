@@ -1,7 +1,9 @@
 import 'site_sheet.dart';
 import 'downloads.dart';
+import 'covers.dart';
 import 'reader_page.dart';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter, FontFeature;
 import 'card_export.dart';
 import 'crop.dart';
@@ -301,7 +303,7 @@ class LibTile extends StatelessWidget {
                 Container(width: 4, height: h, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(3))),
             ])
           else
-            const PdfPage(),
+            ListenableBuilder(listenable: covers, builder: (_, __) { covers.want([l]); return PdfPage(cover: covers.of(l.id)); }),
           badgeW(badge),
           if (l.dur.isNotEmpty) badgeW(l.dur, start: false),
           if (!downloads.ready || downloads.has(l.id))
@@ -344,7 +346,8 @@ class LibTile extends StatelessWidget {
 
 /// site .pp: white page mock, 42% wide, 3:4, rotated -3deg
 class PdfPage extends StatelessWidget {
-  const PdfPage({super.key});
+  final ui.Image? cover;
+  const PdfPage({super.key, this.cover});
   @override
   Widget build(BuildContext c) => LayoutBuilder(builder: (_, bc) {
         final dk = Site.of(c).dark;
@@ -354,9 +357,12 @@ class PdfPage extends StatelessWidget {
           angle: -3 * 3.14159265 / 180,
           child: Container(
             width: w, height: h,
-            padding: EdgeInsets.fromLTRB(px, px, px, 0),
-            decoration: BoxDecoration(color: dk ? const Color(0x1AFFFFFF) : Colors.white, borderRadius: BorderRadius.circular(5), border: dk ? Border.all(color: const Color(0x1AFFFFFF)) : null, boxShadow: dk ? null : const [BoxShadow(color: Color(0x47000000), blurRadius: 16, offset: Offset(0, 8))]),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            padding: cover != null ? EdgeInsets.zero : EdgeInsets.fromLTRB(px, px, px, 0),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: dk && cover == null ? const Color(0x1AFFFFFF) : Colors.white, borderRadius: BorderRadius.circular(5), border: dk ? Border.all(color: const Color(0x1AFFFFFF)) : null, boxShadow: dk ? null : const [BoxShadow(color: Color(0x47000000), blurRadius: 16, offset: Offset(0, 8))]),
+            child: cover != null
+                ? RawImage(image: cover, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(height: (h - px) * .2, decoration: BoxDecoration(color: dk ? const Color(0x47FFFFFF) : const Color(0xFF2D2563), borderRadius: BorderRadius.circular(3))),
               const SizedBox(height: 5), u(1), const SizedBox(height: 5), u(.7), const SizedBox(height: 5), u(1), const SizedBox(height: 5), u(.55),
             ]),
