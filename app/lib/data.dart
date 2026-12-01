@@ -34,8 +34,8 @@ class Post {
 
 class LibItem {
   final String id, title, kind, stage, url, poster, size, dur, pid, provider;
-  final int pin, ts, pages;
-  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0});
+  final int pin, ts, pages, col;
+  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0});
   factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
         id: id,
         title: (d['t'] ?? '') as String,
@@ -50,6 +50,7 @@ class LibItem {
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pages: (d['pg'] ?? 0) is int ? (d['pg'] ?? 0) as int : 0,
+        col: (d['col'] ?? 0) is num ? ((d['col'] ?? 0) as num).toInt().clamp(0, 3) : 0,
       );
 }
 

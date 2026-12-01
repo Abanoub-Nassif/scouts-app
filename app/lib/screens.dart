@@ -217,18 +217,16 @@ class LibGrid extends StatelessWidget {
   const LibGrid(this.items, {super.key});
   @override
   Widget build(BuildContext c) => LayoutBuilder(builder: (ctx, bc) {
-        final dark = Site.of(ctx).dark;
-        final w = (bc.maxWidth - 12) / 2;
-        final ts = MediaQuery.textScalerOf(ctx).scale(1.0).clamp(1.0, 1.6);
-        final pad = dark ? 16.0 : 0.0;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 12, mainAxisExtent: (w - pad) * 4 / 5 + pad / 2 + 8 + 4 + 62 * ts),
-          itemBuilder: (_, i) => LibTile(items[i]),
-        );
+        final rows = <Widget>[];
+        for (var i = 0; i < items.length; i += 2) {
+          if (i > 0) rows.add(const SizedBox(height: 14));
+          rows.add(IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: LibTile(items[i])),
+            const SizedBox(width: 12),
+            Expanded(child: i + 1 < items.length ? LibTile(items[i + 1]) : const SizedBox()),
+          ])));
+        }
+        return Column(children: rows);
       });
 }
 
@@ -238,6 +236,12 @@ Future<void> openItem(LibItem l) async {
   try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) {}
 }
 
+const _covGradsDark = [
+  [Color(0xFF2A2160), Color(0xFF14102F)],
+  [Color(0xFF4D3A1C), Color(0xFF1E150A)],
+  [Color(0xFF1F3A4D), Color(0xFF0E1C2A)],
+  [Color(0xFF4A2A52), Color(0xFF1B0F26)],
+];
 const _covGrads = [
   [Color(0xFF4A3D99), Color(0xFF2D2563)],
   [Color(0xFFD9B25A), Color(0xFFA97F2A)],
@@ -253,7 +257,7 @@ class LibTile extends StatelessWidget {
   Widget build(BuildContext c) {
     final t = Site.of(c);
     final isPdf = l.kind == 'pdf', isVid = l.kind == 'video';
-    final col = _covGrads[l.id.codeUnits.fold<int>(0, (a, b) => a + b) % 4];
+    final col = (t.dark ? _covGradsDark : _covGrads)[l.col];
     final badge = isPdf ? 'PDF${l.pages > 0 ? ' · ${l.pages} صفحة' : ''}' : isVid ? 'فيديو' : 'صوت';
     Widget badgeW(String s, {bool start = true}) => Positioned(
           top: start ? 9 : null, bottom: start ? null : 9,
@@ -279,7 +283,7 @@ class LibTile extends StatelessWidget {
             Container(
               width: 46, height: 46, alignment: Alignment.center,
               decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xEDFFFFFF), boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 18, offset: Offset(0, 8))]),
-              child: Padding(padding: const EdgeInsets.only(left: 2), child: Icon(Icons.play_arrow_rounded, size: 26, color: t.dark ? const Color(0xFF2D2563) : t.navy)),
+              child: Padding(padding: const EdgeInsets.only(left: 2), child: Icon(Icons.play_arrow_rounded, size: 26, color: t.navy)),
             )
           else if (!isPdf)
             Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -287,7 +291,7 @@ class LibTile extends StatelessWidget {
                 Container(width: 4, height: h, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(3))),
             ])
           else
-            Icon(Icons.description_outlined, size: 38, color: Colors.white.withOpacity(.9)),
+            const PdfPage(),
           badgeW(badge),
           if (l.dur.isNotEmpty) badgeW(l.dur, start: false),
         ]),
@@ -299,7 +303,7 @@ class LibTile extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
         const SizedBox(height: 3),
-        Text('$kindName${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.6)),
+        Text('$kindName${l.size.isEmpty ? '' : ' · ${l.size}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.6)),
       ]),
     );
     return TapScale(
@@ -312,6 +316,29 @@ class LibTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// site .pp: white page mock, 42% wide, 3:4, rotated -3deg
+class PdfPage extends StatelessWidget {
+  const PdfPage({super.key});
+  @override
+  Widget build(BuildContext c) => LayoutBuilder(builder: (_, bc) {
+        final dk = Site.of(c).dark;
+        final w = bc.maxWidth * .42, h = w * 4 / 3, px = w * .09;
+        Widget u(double f) => Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: f, child: Container(height: 4, decoration: BoxDecoration(color: dk ? const Color(0x47FFFFFF) : const Color(0xFFD9DDEA), borderRadius: BorderRadius.circular(2)))));
+        return Transform.rotate(
+          angle: -3 * 3.14159265 / 180,
+          child: Container(
+            width: w, height: h,
+            padding: EdgeInsets.fromLTRB(px, px, px, 0),
+            decoration: BoxDecoration(color: dk ? const Color(0x1AFFFFFF) : Colors.white, borderRadius: BorderRadius.circular(5), border: dk ? Border.all(color: const Color(0x1AFFFFFF)) : null, boxShadow: dk ? null : const [BoxShadow(color: Color(0x47000000), blurRadius: 16, offset: Offset(0, 8))]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(height: (h - px) * .2, decoration: BoxDecoration(color: dk ? const Color(0x47FFFFFF) : const Color(0xFF2D2563), borderRadius: BorderRadius.circular(3))),
+              const SizedBox(height: 5), u(1), const SizedBox(height: 5), u(.7), const SizedBox(height: 5), u(1), const SizedBox(height: 5), u(.55),
+            ]),
+          ),
+        );
+      });
 }
 
 /// site .sec-title + .more: 15px w800 heading, 32px round button with a 16px chevron
@@ -690,7 +717,7 @@ class AudioMini extends StatelessWidget {
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.4)),
-                  SizedBox(height: 31, child: Align(alignment: AlignmentDirectional.topStart, child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('صوت${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', style: const TextStyle(fontSize: 10.5, color: Color(0xB3FFFFFF), height: 1.8))))),
+                  SizedBox(height: 31, child: Align(alignment: AlignmentDirectional.topStart, child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('صوت${l.size.isEmpty ? '' : ' · ${l.size}'}', style: const TextStyle(fontSize: 10.5, color: Color(0xB3FFFFFF), height: 1.8))))),
                   const SizedBox(height: 7),
                   Directionality(
                     textDirection: TextDirection.ltr,
