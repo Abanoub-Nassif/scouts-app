@@ -577,6 +577,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (demoSheet == 'card') exportCard(context, {...widget.d.me}, widget.d, share: false);
         else if (demoSheet == 'crop') demoCrop(context);
         else if (demoSheet == 'audio') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AudioPage(LibItem(id: 'l2', title: 'ترنيمة المعسكر', kind: 'audio', dur: '0:30', size: '4 MB', url: Uri.base.resolve('test.wav').toString()), 'الكل')));
+        else if (demoSheet == 'dash') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DashPage(widget.d, previewMembers: const [], initialTab: int.tryParse(Uri.base.queryParameters['dtab'] ?? '') ?? 0)));
         else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
         else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
