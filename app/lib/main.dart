@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,6 +15,7 @@ import 'data.dart';
 import 'qr.dart';
 import 'netnote.dart';
 import 'screens.dart';
+import 'site_tokens.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF5B6274), gold = Color(0xFFC9A24A);
 // Android-restricted key (package com.marmina.scouts + release cert); the web key is referrer-restricted.
@@ -23,6 +26,8 @@ const fbOptions = FirebaseOptions(
   projectId: 'scouts-marmina',
   storageBucket: 'scouts-marmina.firebasestorage.app',
 );
+
+final siteTheme = SiteThemeCtl();
 
 String nameKey(String n) => n.trim().replaceAll(RegExp(r'\s+'), ' ');
 String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
@@ -48,6 +53,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent, systemNavigationBarIconBrightness: Brightness.dark, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarContrastEnforced: false));
+  await siteTheme.load();
   await Firebase.initializeApp(options: fbOptions);
   try {
     final pr = await SharedPreferences.getInstance();
@@ -70,15 +76,32 @@ Future<void> main() async {
 class ScoutsApp extends StatelessWidget {
   const ScoutsApp({super.key});
   @override
-  Widget build(BuildContext c) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'كشافة مارمينا وأبي سيفين',
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-        theme: ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: navy), useMaterial3: true),
-        builder: (context, child) => NetNotice(child: child ?? const SizedBox.shrink()),
-        home: const Gate(),
+  Widget build(BuildContext c) => AnimatedBuilder(
+        animation: siteTheme,
+        builder: (c, _) {
+          final t = siteTheme.t;
+          return Site(
+            ctl: siteTheme,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              title: 'كشافة مارمينا وأبي سيفين',
+              locale: const Locale('ar'),
+              supportedLocales: const [Locale('ar')],
+              localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+              theme: () {
+                // the site's default letter-spacing is normal (0); Material's text theme carries its own
+                // letterSpacing values (e.g. bodyMedium 0.25) which widen Arabic text, so zero them all
+                final base = ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: t.navy, brightness: siteTheme.dark ? Brightness.dark : Brightness.light), useMaterial3: true);
+                TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0.0);
+                TextTheme zz(TextTheme th) => th.copyWith(displayLarge: z(th.displayLarge), displayMedium: z(th.displayMedium), displaySmall: z(th.displaySmall), headlineLarge: z(th.headlineLarge), headlineMedium: z(th.headlineMedium), headlineSmall: z(th.headlineSmall), titleLarge: z(th.titleLarge), titleMedium: z(th.titleMedium), titleSmall: z(th.titleSmall), bodyLarge: z(th.bodyLarge), bodyMedium: z(th.bodyMedium), bodySmall: z(th.bodySmall), labelLarge: z(th.labelLarge), labelMedium: z(th.labelMedium), labelSmall: z(th.labelSmall));
+                return base.copyWith(textTheme: zz(base.textTheme), primaryTextTheme: zz(base.primaryTextTheme));
+              }(),
+              // one full-screen gradient behind every route, so no screen or scroll can show a flat band
+              builder: (context, child) => NetNotice(child: SiteBackground(child: child ?? const SizedBox.shrink())),
+              home: const Gate(),
+            ),
+          );
+        },
       );
 }
 
@@ -118,13 +141,14 @@ class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext c) {
     if (MediaQuery.of(c).viewInsets.bottom > 0) return const SizedBox.shrink();
-    const st = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: muted, letterSpacing: .2);
+    // site: .madeby{font-size:10.5px;font-weight:600;opacity:.8;letter-spacing:.2px;padding:10px 0 2px}
+    const st = TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: muted, letterSpacing: .2);
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Opacity(
-        opacity: .85,
+        opacity: .8,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 2),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Text('Made with ', style: st),
             ScaleTransition(
@@ -135,7 +159,8 @@ class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
                 TweenSequenceItem(tween: Tween(begin: 1.14, end: 1.0), weight: 10),
                 TweenSequenceItem(tween: ConstantTween(1.0), weight: 60),
               ]).animate(beat),
-              child: const Icon(Icons.favorite, size: 13, color: Color(0xFFE5484D)),
+              // site: .madeby .hb{font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35))}
+              child: const Icon(Icons.favorite, size: 12, color: Color(0xFFE5484D), shadows: [Shadow(color: Color(0x59E5484D), offset: Offset(0, 1), blurRadius: 2)]),
             ),
             const Text(' by ', style: st),
             GestureDetector(
@@ -162,6 +187,25 @@ class PageScroll extends StatelessWidget {
 }
 
 /// Splash holds until auth state + (if signed in) the member doc are read.
+/// Preview data for ?demo= harness boots, mirrors the shots_test helper; no Firebase involved.
+AppData demoShellData(String role) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return AppData.demo(
+    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042'},
+    [
+      Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
+      Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
+      Post(id: 'p3', title: 'نتيجة مسابقة الإشارات', body: 'مبروك لفريق النسور، وشكراً لكل المشاركين.', by: 'قائد المرحلة', ts: now - 400000000),
+    ],
+    [
+      LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', size: '2.4 MB', pages: 18, pin: 1, ts: now),
+      LibItem(id: 'l2', title: 'ترنيمة المعسكر', kind: 'audio', dur: '3:12', size: '4 MB', ts: now - 1),
+      LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', dur: '5:40', size: '38 MB', pin: 1, ts: now - 2),
+      LibItem(id: 'l4', title: 'قوانين الكشافة', kind: 'pdf', size: '800 KB', pages: 6, ts: now - 3),
+    ],
+  );
+}
+
 class Gate extends StatefulWidget {
   const Gate({super.key});
   @override
@@ -170,6 +214,7 @@ class Gate extends StatefulWidget {
 
 class _GateState extends State<Gate> {
   bool ready = false;
+  bool demoMode = false;
   User? user;
   Map<String, dynamic>? me;
   String notice = '';
@@ -178,6 +223,15 @@ class _GateState extends State<Gate> {
   @override
   void initState() {
     super.initState();
+    // harness: ?demo=<role> boots straight into the shell with preview data, no Firebase
+    final dm = Uri.base.queryParameters['demo'];
+    if (dm != null) {
+      demoMode = true;
+      me = {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
+      ready = true;
+      if (Uri.base.queryParameters['theme'] == 'light') siteTheme.set(false); // harness theme override
+      return;
+    }
     final t0 = DateTime.now();
     if (cachedMe != null && FirebaseAuth.instance.currentUser != null) {
       user = FirebaseAuth.instance.currentUser; me = cachedMe; ready = true; // instant open from the saved session
@@ -229,8 +283,8 @@ class _GateState extends State<Gate> {
   Widget build(BuildContext c) {
     Widget child;
     if (!ready) child = const Splash(key: ValueKey('s'));
-    else if (user == null) child = LoginHome(key: const ValueKey('l'), notice: notice);
-    else child = Shell(key: const ValueKey('h'), me: me ?? {});
+    else if (user == null && !demoMode) child = LoginHome(key: const ValueKey('l'), notice: notice);
+    else child = Shell(key: const ValueKey('h'), me: me ?? {}, preset: demoMode ? demoShellData((me!['r'] ?? 'member') as String) : null);
     return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
   }
 }
@@ -239,11 +293,12 @@ class Splash extends StatelessWidget {
   const Splash({super.key});
   @override
   Widget build(BuildContext c) => Scaffold(
-        body: Container(
-          decoration: bgDeco(),
+        backgroundColor: Colors.transparent,
+        body: SiteBackground(
+          child: Container(
           alignment: Alignment.center,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset('assets/icons/logo-emblem-512.webp', width: 190, height: 190),
+            const Emblem(190),
             const SizedBox(height: 18),
             const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
             const SizedBox(height: 4),
@@ -252,77 +307,274 @@ class Splash extends StatelessWidget {
             const SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3, color: navy2, backgroundColor: Color(0x1A2D2563))),
           ]),
         ),
+        ),
       );
+}
+
+/// The emblem, decoded at the size it is drawn (cheap on a 2GB phone) from the PNG so every
+/// renderer shows it; the site ships the same mark as webp.
+class Emblem extends StatelessWidget {
+  final double size;
+  const Emblem(this.size, {super.key});
+  @override
+  Widget build(BuildContext c) => DecoratedBox(
+      // site: .logo{filter:drop-shadow(0 8px 14px rgba(45,37,99,.2))}
+      decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), offset: Offset(0, 8), blurRadius: 14)]),
+      child: Image.asset('assets/icons/logo-640.png',
+      width: size, height: size, fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      cacheWidth: (size * (MediaQuery.devicePixelRatioOf(c).clamp(1, 3))).round(),
+      errorBuilder: (c, e, s) => Image.asset('assets/icons/logo-emblem-512.webp', width: size, height: size, fit: BoxFit.contain)));
 }
 
 class Brand extends StatelessWidget {
   const Brand({super.key});
   @override
-  Widget build(BuildContext c) => Row(children: [
-        Image.asset('assets/icons/logo-emblem-512.webp', width: 58, height: 58),
-        const SizedBox(width: 12),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('كشافة مارمينا وأبي سيفين', maxLines: 2, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
-          Text('شبرا الخيمة', style: TextStyle(fontSize: 13, color: muted)),
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final narrow = MediaQuery.of(c).size.width <= M.narrow;
+    return Padding(
+      // the site reserves this room at the brand's inline-end for the floating theme button
+      padding: const EdgeInsetsDirectional.only(end: M.brandReserve),
+      child: Row(children: [
+        const Emblem(M.logo),
+        const SizedBox(width: M.brandGap),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text('كشافة مارمينا وأبي سيفين', maxLines: 2, textAlign: TextAlign.start,
+              style: TextStyle(fontSize: narrow ? M.brandTitleNarrow : M.brandTitle, fontWeight: FontWeight.w800, color: t.brandTitleColor, height: 1.55)),
+          Text('شبرا الخيمة', style: TextStyle(fontSize: narrow ? M.brandSmallNarrow : M.brandSmall, color: t.muted)),
         ])),
-      ]);
+      ]),
+    );
+  }
 }
 
-class PriBtn extends StatelessWidget {
-  final String text; final VoidCallback? onTap; final bool sec; final bool busy;
-  const PriBtn(this.text, this.onTap, {super.key, this.sec = false, this.busy = false});
+class PriBtn extends StatefulWidget {
+  final String text; final VoidCallback? onTap; final bool sec; final bool busy; final Widget? glyph;
+  const PriBtn(this.text, this.onTap, {super.key, this.sec = false, this.busy = false, this.glyph});
   @override
-  Widget build(BuildContext c) => GestureDetector(
-        onTap: busy ? null : onTap,
+  State<PriBtn> createState() => _PriBtnState();
+}
+
+class _PriBtnState extends State<PriBtn> with SingleTickerProviderStateMixin {
+  bool down = false;
+  // site: .btn.pri:after sweeps a 45%-wide white sheen across on :active over .8s var(--e)
+  late final AnimationController shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+  @override
+  void dispose() { shine.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final sec = widget.sec;
+    return GestureDetector(
+      onTapDown: (_) { setState(() => down = true); if (!sec && !widget.busy) shine.forward(from: 0); },
+      onTapUp: (_) { setState(() => down = false); if (!sec) shine.reverse(); },
+      onTapCancel: () { setState(() => down = false); if (!sec) shine.reverse(); },
+      onTap: widget.busy ? null : widget.onTap,
+      child: AnimatedScale(
+        scale: down ? M.pressScale : 1,
+        duration: M.press,
+        curve: M.ease,
         child: Container(
-          height: 56, width: double.infinity, alignment: Alignment.center,
+          height: M.btnH, width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: sec ? null : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [navy2, navy]),
-            color: sec ? const Color(0xFFEDEAF7) : null,
-            border: sec ? Border.all(color: const Color(0x592D2563), width: 1.5) : null,
-            boxShadow: sec ? null : const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 24, offset: Offset(0, 12))],
+            borderRadius: BorderRadius.circular(M.btnR),
+            gradient: sec ? null : t.priGrad,
+            color: sec ? t.secBg : null,
+            border: sec ? Border.all(color: t.secBorder, width: 1.7) : null,
+            boxShadow: sec ? t.secShadow : t.priShadow,
           ),
-          child: busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: sec ? navy : Colors.white)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(M.btnR),
+            child: Stack(children: [
+              if (!sec) Positioned.fill(child: AnimatedBuilder(
+                animation: shine,
+                builder: (c, _) {
+                  // CSS: .btn.pri:after is 45% wide and slides translateX(-260%) -> (260%) of its own
+                  // width; as an Align alignment that is -5.25 -> 3.25 for a .45 widthFactor child
+                  final v = M.ease.transform(shine.value);
+                  return Align(
+                    alignment: Alignment(-5.25 + 8.5 * v, 0),
+                    child: FractionallySizedBox(
+                      widthFactor: .45, heightFactor: 1,
+                      child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                        begin: Alignment(-1, -0.17), end: Alignment(1, 0.17), // CSS 100deg
+                        colors: [Colors.transparent, Color(0x52FFFFFF), Colors.transparent]))),
+                    ),
+                  );
+                },
+              )),
+              Center(child: widget.busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                  : Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                      if (widget.glyph != null) ...[widget.glyph!, const SizedBox(width: 8)],
+                      Text(widget.text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: sec ? t.secText : Colors.white)),
+                    ])),
+            ]),
+          ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// site: .page.show .screen>*{animation:rise .5s var(--e) both} - each top-level block
+/// fades in while rising 16px and scaling .99 -> 1
+class Rise extends StatelessWidget {
+  final Widget child;
+  const Rise({super.key, required this.child});
+  @override
+  Widget build(BuildContext c) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 500),
+    curve: M.ease,
+    builder: (c, v, ch) => Opacity(
+      opacity: v,
+      child: Transform.translate(offset: Offset(0, 16 * (1 - v)), child: Transform.scale(scale: .99 + .01 * v, child: ch)),
+    ),
+    child: child,
+  );
+}
+
+/// The site's QR mark on the primary button (same path, 20px, stroked).
+class QrGlyph extends StatelessWidget {
+  final Color color;
+  const QrGlyph({super.key, required this.color});
+  @override
+  Widget build(BuildContext c) => CustomPaint(size: const Size(20, 20), painter: _QrPainter(color));
+}
+
+class _QrPainter extends CustomPainter {
+  final Color color;
+  _QrPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final u = s.width / 24, p = Paint()
+      ..color = color ..style = PaintingStyle.stroke ..strokeWidth = 2 * u
+      ..strokeCap = StrokeCap.round ..strokeJoin = StrokeJoin.round;
+    Path box(double x, double y, double w, double h) => Path()..addRect(Rect.fromLTWH(x * u, y * u, w * u, h * u));
+    canvas.drawPath(box(3, 3, 7, 7), p);
+    canvas.drawPath(box(14, 3, 7, 7), p);
+    canvas.drawPath(box(3, 14, 7, 7), p);
+    canvas.drawPath(box(14, 14, 3, 3), p);
+    canvas.drawPath(box(19, 19, 2, 2), p);
+  }
+  @override
+  bool shouldRepaint(_QrPainter old) => old.color != color;
+}
+
+/// Sun <-> moon theme button, same 44px circle and morph as the site.
+class ThemeBtn extends StatefulWidget {
+  const ThemeBtn({super.key});
+  @override
+  State<ThemeBtn> createState() => _ThemeBtnState();
+}
+
+class _ThemeBtnState extends State<ThemeBtn> with SingleTickerProviderStateMixin {
+  late final AnimationController ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  bool? lastDark;
+  @override
+  void dispose() { ctl.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext c) {
+    final dark = Site.of(c).dark;
+    if (lastDark != dark) {
+      lastDark = dark;
+      if (dark) { ctl.forward(); } else { ctl.reverse(); }
+    }
+    final t = Site.of(c);
+    return Semantics(
+      button: true,
+      label: dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن',
+      child: GestureDetector(
+        onTap: () => Site.ctlOf(c).toggle(),
+        child: Container(
+          width: M.themeBtn, height: M.themeBtn,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: t.themeBtnBg, border: Border.all(color: t.themeBtnBorder)),
+          child: AnimatedBuilder(
+            animation: ctl,
+            builder: (c, _) => CustomPaint(painter: _ThemePainter(ctl.value, t.sunColor, t.moonColor)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemePainter extends CustomPainter {
+  final double t; // 0 = sun, 1 = moon
+  final Color sun, moon;
+  _ThemePainter(this.t, this.sun, this.moon);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final u = s.width / 26, c = Offset(s.width / 2, s.height / 2);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(6.28318530718 * t); // the site turns the group a full circle
+    canvas.translate(-c.dx, -c.dy);
+    final sunP = Paint()..color = sun.withOpacity(1 - t)..style = PaintingStyle.stroke..strokeWidth = 1.8 * u..strokeCap = StrokeCap.round;
+    if (t < 1) {
+      canvas.drawCircle(c, 4.2 * u, sunP);
+      for (var i = 0; i < 8; i++) {
+        final a = 0.7853981634 * i;
+        final o = Offset(0, 0);
+        canvas.drawLine(c + Offset(o.dx + 7.8 * u * _cos(a), o.dy + 7.8 * u * _sin(a)), c + Offset(9.4 * u * _cos(a), 9.4 * u * _sin(a)), sunP);
+      }
+    }
+    if (t > 0) {
+      final moonP = Paint()..color = moon.withOpacity(t)..style = PaintingStyle.stroke..strokeWidth = 1.8 * u..strokeJoin = StrokeJoin.round;
+      final outer = Path()..addOval(Rect.fromCircle(center: c.translate(-0.6 * u, 0), radius: 7.4 * u));
+      final bite = Path()..addOval(Rect.fromCircle(center: c.translate(4.4 * u, -4.2 * u), radius: 7.2 * u));
+      canvas.drawPath(Path.combine(PathOperation.difference, outer, bite), moonP);
+    }
+    canvas.restore();
+  }
+  double _cos(double a) => math.cos(a);
+  double _sin(double a) => math.sin(a);
+  @override
+  bool shouldRepaint(_ThemePainter o) => o.t != t || o.sun != sun || o.moon != moon;
 }
 
 class LoginHome extends StatelessWidget {
   final String notice;
   const LoginHome({super.key, this.notice = ''});
   @override
-  Widget build(BuildContext c) => Scaffold(
-        body: Container(
-          decoration: bgDeco(),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Brand(),
-                const Spacer(),
-                if (notice.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(color: const Color(0x1AC9A24A), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x33C9A24A))),
-                    child: Text(notice, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: ink)),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                const Text('تسجيل دخول', textAlign: TextAlign.center, style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: navy)),
-                const SizedBox(height: 22),
-                PriBtn('امسح الكارت', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const QrScanPage()))),
-                const SizedBox(height: 12),
-                PriBtn('دخول بالاسم', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const NameLogin())), sec: true),
-                const Spacer(),
-                const MadeBy(),
-              ]),
-            ),
-          ),
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final pad = MediaQuery.paddingOf(c);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(children: [
+        Padding(
+          // the site pads the screen box itself (24 top), then floats the button at 18 + safe area
+          padding: EdgeInsetsDirectional.fromSTEB(M.padX, pad.top + M.padTop, M.padX, pad.bottom + M.padBottom),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Rise(child: Brand()),
+            const Spacer(),
+            Rise(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              if (notice.isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(color: t.gold.withOpacity(.1), borderRadius: BorderRadius.circular(14), border: Border.all(color: t.gold.withOpacity(.2))),
+                  child: Text(notice, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: t.ink)),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Text('تسجيل دخول', textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: M.loginH1, fontWeight: FontWeight.w900, color: t.heading, height: 1.25, letterSpacing: -0.2)),
+              const SizedBox(height: 22),
+              PriBtn('امسح الكارت', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const QrScanPage())), glyph: QrGlyph(color: Colors.white)),
+              const SizedBox(height: 12),
+              PriBtn('دخول بالاسم', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const NameLogin())), sec: true),
+            ])),
+            const Spacer(),
+            const Rise(child: MadeBy()),
+          ]),
         ),
-      );
+        PositionedDirectional(top: pad.top + M.themeTop, end: M.themeInset, child: const ThemeBtn()),
+      ]),
+    );
+  }
 }
 
 class NameLogin extends StatefulWidget {
@@ -419,8 +671,6 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int i = 0;
   late final AppData data = widget.preset ?? AppData();
-  static const tabs = [['الرئيسية'], ['الأخبار'], ['المكتبة'], ['حسابي']];
-
   @override
   void initState() {
     super.initState();
@@ -442,60 +692,152 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext c) {
     final n = (data.me['n'] ?? '') as String;
     final photo = (data.me['photo'] ?? '') as String;
+    const titles = ['', 'الأخبار', 'المكتبة', 'حسابي'];
     return Scaffold(
-      backgroundColor: const Color(0xFFEFD9AB),
-      body: Container(
-        decoration: bgDeco(),
-        child: Column(children: [
-         Expanded(child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('أهلاً', style: TextStyle(fontSize: 14, color: muted)),
-                  Text(n, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
-                ]),
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: navy,
-                  backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
-                  child: photo.isEmpty ? Text(n.isEmpty ? '' : n.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)) : null,
-                ),
-              ]),
-              const SizedBox(height: 8),
-              Tag('مرحلة ${data.stageLabel(data.stageKey)}'),
-              const SizedBox(height: 6),
-              if (i == 0) ...[
-                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
-                const SizedBox(height: 6),
-                Expanded(child: HomeTab(data, (k) => setState(() => i = k))),
-              ] else if (i == 1) ...[
-                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
-                const SizedBox(height: 6),
-                Expanded(child: NewsTab(data)),
-              ] else if (i == 2) ...[
-                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
-                const SizedBox(height: 6),
-                Expanded(child: LibraryTab(data)),
-              ] else ...[
-                Text(tabs[i][0], style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: navy)),
-                const SizedBox(height: 6),
-                Expanded(child: ProfileTab(data, logout)),
-              ],
-            ]),
-          ),
-        )),
-         NavBar(index: i, onTap: (k) => setState(() => i = k)),
+      backgroundColor: Colors.transparent, // the app-level SiteBackground shows through
+      body: Stack(children: [
+        Column(children: [
+          TopBar(title: i == 0 ? null : titles[i], name: n, photo: photo, onAvatar: () => setState(() => i = 3)),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.fromLTRB(M.padX, 0, M.padX, M.tabBottom + M.tabH + 14), // room for the floating tabbar
+            child: switch (i) {
+              0 => HomeTab(data, (k) => setState(() => i = k)),
+              1 => NewsTab(data),
+              2 => LibraryTab(data),
+              _ => ProfileTab(data, logout),
+            },
+          )),
         ]),
+        Positioned(left: 0, right: 0, bottom: 0, child: NavBar(index: i, onTap: (k) => setState(() => i = k))),
+      ]),
+    );
+  }
+}
+
+/// The site's .top sticky bar: translucent blurred header, greeting + name on home, page title on the other tabs, avatar at the end.
+class TopBar extends StatelessWidget {
+  final String? title;
+  final String name, photo;
+  final VoidCallback onAvatar;
+  const TopBar({super.key, this.title, required this.name, required this.photo, required this.onAvatar});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: t.dark ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC080712), Color(0x80080712)]) : null,
+            color: t.dark ? null : const Color(0xE0FFFAF0), // rgba(255,250,240,.88)
+            border: t.dark ? const Border(bottom: BorderSide(color: Color(0x0FFFFFFF))) : null,
+          ),
+          padding: const EdgeInsets.fromLTRB(M.padX, 12, M.padX, 10),
+          child: SafeArea(
+            bottom: false,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(children: [
+                Expanded(
+                  child: title != null
+                      ? Align(alignment: AlignmentDirectional.centerStart, child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: t.heading)))
+                      : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text('أهلاً', style: TextStyle(fontSize: M.meta, color: t.muted, height: 1.6)),
+                          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: t.heading, height: 1.5)),
+                        ]),
+                ),
+                const SizedBox(width: 10),
+                TopAvatar(name: name, photo: photo, onTap: onAvatar),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
+/// The site's .avatar: 44px circle, navy gradient (purple glow in dark), photo or first letter, :active scale .9.
+class TopAvatar extends StatelessWidget {
+  final String name, photo;
+  final VoidCallback onTap;
+  const TopAvatar({super.key, required this.name, required this.photo, required this.onTap});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return TapScale(
+      onTap: onTap,
+      child: Container(
+        width: M.avatar, height: M.avatar,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: t.priGrad, // 140deg navy2->navy in light, the purple --gl in dark
+          boxShadow: t.dark ? const [BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 0, spreadRadius: .5), BoxShadow(color: Color(0x663C50C8), blurRadius: 18, offset: Offset(0, 6))] : null,
+          image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null,
+        ),
+        child: photo.isEmpty
+            ? Center(child: Text(name.isEmpty ? '' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)))
+            : null,
+      ),
+    );
+  }
+}
 
-/// Bottom navigation, same look as the site: white rounded bar, a tinted rounded pill behind the active tab that slides.
+/// The site's :active scale press feedback (.2s var(--e)).
+class TapScale extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  const TapScale({super.key, required this.child, this.onTap, this.scale = .9});
+  @override
+  State<TapScale> createState() => _TapScaleState();
+}
+
+class _TapScaleState extends State<TapScale> {
+  bool down = false;
+  @override
+  Widget build(BuildContext c) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => down = true),
+        onTapUp: (_) => setState(() => down = false),
+        onTapCancel: () => setState(() => down = false),
+        child: AnimatedScale(scale: down ? widget.scale : 1, duration: M.press, curve: M.ease, child: widget.child),
+      );
+}
+
+/// The site's @keyframes pop on the active tab icon (.45s var(--e)): y+4/s.85 -> y-3/s1.08 at 60% -> rest.
+class TabPop extends StatelessWidget {
+  final bool active;
+  final Widget child;
+  const TabPop({super.key, required this.active, required this.child});
+  @override
+  Widget build(BuildContext c) => TweenAnimationBuilder<double>(
+        key: ValueKey(active),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 450),
+        curve: M.ease,
+        builder: (c, v, ch) {
+          if (!active) return ch!;
+          final double y, s;
+          if (v < .6) {
+            final u = v / .6;
+            y = 4 - 7 * u;
+            s = .85 + .23 * u;
+          } else {
+            final u = (v - .6) / .4;
+            y = -3 + 3 * u;
+            s = 1.08 - .08 * u;
+          }
+          return Transform.translate(offset: Offset(0, y), child: Transform.scale(scale: s, child: ch));
+        },
+        child: child,
+      );
+}
+
+
+/// Bottom navigation, exact site .tabbar spec: floating glass bar 66px, sliding .tab-ind pill, pop on the active icon.
 class NavBar extends StatelessWidget {
   final int index;
   final void Function(int) onTap;
@@ -503,56 +845,84 @@ class NavBar extends StatelessWidget {
   static const labels = ['الرئيسية', 'الأخبار', 'المكتبة', 'حسابي'];
   @override
   Widget build(BuildContext c) {
+    final t = Site.of(c);
     final ts = MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15);
-    return Container(
-      margin: EdgeInsets.fromLTRB(14, 6, 14, 12 + MediaQuery.paddingOf(c).bottom),
-      height: 66,
-      child: CustomPaint(
-        painter: SoftBox(24, color: const Color(0xE6FFFFFF), shadows: const [Shadow(color: Color(0x2E2D2563), blurRadius: 34, offset: Offset(0, 14)), Shadow(color: Color(0x142D2563), blurRadius: 8, offset: Offset(0, 2))]),
-        child: _inner(ts),
-      ),
-    );
-  }
-
-  Widget _inner(TextScaler ts) {
+    final off = t.dark ? const Color(0xFF8E8CAB) : t.muted;
+    final on = t.dark ? const Color(0xFFD4CFFF) : t.navy2;
     return Padding(
-      padding: const EdgeInsets.all(6),
-      child: Stack(children: [
-        AnimatedAlign(
-          duration: const Duration(milliseconds: 340),
-          curve: Curves.easeOutCubic,
-          alignment: AlignmentDirectional(-1 + 2 * index / 3, 0),
-          child: FractionallySizedBox(
-            widthFactor: .25,
-            heightFactor: 1,
-            child: CustomPaint(
-              painter: SoftBox(18,
-                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0x2E4A3D99), Color(0x174A3D99)]),
-                  border: const Color(0x1A4A3D99),
-                  shadows: const [Shadow(color: Color(0x334A3D99), blurRadius: 16, offset: Offset(0, 5))]),
+      padding: EdgeInsets.fromLTRB(14, 0, 14, M.tabBottom + MediaQuery.paddingOf(c).bottom),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: M.tabMax),
+          child: Container(
+            height: M.tabH,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(M.tabR),
+              boxShadow: t.dark
+                  ? const [BoxShadow(color: Color(0x99000000), blurRadius: 38, offset: Offset(0, 16))]
+                  : const [BoxShadow(color: Color(0x2E2D2563), blurRadius: 34, offset: Offset(0, 14)), BoxShadow(color: Color(0x142D2563), blurRadius: 8, offset: Offset(0, 2))],
             ),
-          ),
-        ),
-        Row(children: [
-          for (var k = 0; k < 4; k++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: k == index,
-                label: labels[k],
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(k),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    SizedBox(width: 22, height: 22, child: CustomPaint(painter: NavIcon(k, k == index ? navy2 : muted))),
-                    const SizedBox(height: 3),
-                    Text(labels[k], maxLines: 1, textScaler: ts, style: TextStyle(fontSize: 12, fontWeight: k == index ? FontWeight.w800 : FontWeight.w500, color: k == index ? navy2 : muted)),
-                  ]),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(M.tabR),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: t.dark ? 12 : 16, sigmaY: t.dark ? 12 : 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: t.dark ? null : const Color(0xE6FFFFFF), // rgba(255,255,255,.9)
+                    gradient: t.dark ? const LinearGradient(begin: Alignment(-0.36, -1), end: Alignment(0.36, 1), colors: [Color(0x1AFFFFFF), Color(0x08FFFFFF)]) : null, // 160deg
+                    border: t.dark ? Border.all(color: const Color(0x17FFFFFF)) : null,
+                    borderRadius: BorderRadius.circular(M.tabR),
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  child: LayoutBuilder(builder: (c, bc) {
+                    final tw = bc.maxWidth / 4;
+                    return Stack(children: [
+                      // .tab-ind: the sliding pill, 150deg tint + inset hairline, .34s var(--e)
+                      AnimatedPositionedDirectional(
+                        duration: M.tabSlide,
+                        curve: M.ease,
+                        start: index * tw,
+                        top: 0, bottom: 0, width: tw,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            gradient: LinearGradient(
+                              begin: const Alignment(-0.58, -1), end: const Alignment(0.58, 1),
+                              colors: t.dark ? const [Color(0x4D8B7DFF), Color(0x1A8B7DFF)] : const [Color(0x2E4A3D99), Color(0x174A3D99)],
+                            ),
+                            border: Border.all(color: t.dark ? const Color(0x47AA9EFF) : const Color(0x1A4A3D99)),
+                            boxShadow: t.dark
+                                ? const [BoxShadow(color: Color(0x598B7DFF), blurRadius: 22)]
+                                : const [BoxShadow(color: Color(0x334A3D99), blurRadius: 16, offset: Offset(0, 5))],
+                          ),
+                        ),
+                      ),
+                      Row(children: [
+                        for (var k = 0; k < 4; k++)
+                          Expanded(
+                            child: Semantics(
+                              button: true,
+                              selected: k == index,
+                              label: labels[k],
+                              child: TapScale(
+                                onTap: () => onTap(k),
+                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  TabPop(active: k == index, child: SizedBox(width: 22, height: 22, child: CustomPaint(painter: NavIcon(k, k == index ? on : off)))),
+                                  const SizedBox(height: 3),
+                                  Text(labels[k], maxLines: 1, textScaler: ts, style: TextStyle(fontSize: M.tab, fontWeight: k == index ? FontWeight.w800 : FontWeight.w500, color: k == index ? on : off)),
+                                ]),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    ]);
+                  }),
                 ),
               ),
             ),
-        ]),
-      ]),
+          ),
+        ),
+      ),
     );
   }
 }
