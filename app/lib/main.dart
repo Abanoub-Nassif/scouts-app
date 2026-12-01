@@ -182,7 +182,7 @@ class PageScroll extends StatelessWidget {
   @override
   Widget build(BuildContext c) => CustomScrollView(slivers: [
         SliverList(delegate: SliverChildListDelegate(children)),
-        const SliverFillRemaining(hasScrollBody: false, child: Align(alignment: Alignment.bottomCenter, child: MadeBy())),
+        SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom), child: const Align(alignment: Alignment.bottomCenter, child: MadeBy()))),
       ]);
 }
 
@@ -199,7 +199,7 @@ AppData demoShellData(String role) {
     ],
     [
       LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', size: '2.4 MB', pages: 18, pin: 1, ts: now),
-      LibItem(id: 'l2', title: 'ترنيمة المعسكر', kind: 'audio', dur: '3:12', size: '4 MB', ts: now - 1),
+      LibItem(id: 'l2', title: 'ترنيمة المعسكر', kind: 'audio', dur: '0:30', size: '4 MB', url: Uri.base.resolve('test.wav').toString(), ts: now - 1),
       LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', dur: '5:40', size: '38 MB', pin: 1, ts: now - 2),
       LibItem(id: 'l4', title: 'قوانين الكشافة', kind: 'pdf', size: '800 KB', pages: 6, ts: now - 3),
     ],
@@ -699,7 +699,7 @@ class _ShellState extends State<Shell> {
         Column(children: [
           TopBar(title: i == 0 ? null : titles[i], name: n, photo: photo, onAvatar: () => setState(() => i = 3)),
           Expanded(child: Padding(
-            padding: const EdgeInsets.fromLTRB(M.padX, 0, M.padX, M.tabBottom + M.tabH + 14), // room for the floating tabbar
+            padding: const EdgeInsets.fromLTRB(M.padX, 0, M.padX, 0), // content scrolls under the floating tabbar, like the site
             child: switch (i) {
               0 => HomeTab(data, (k) => setState(() => i = k)),
               1 => NewsTab(data),

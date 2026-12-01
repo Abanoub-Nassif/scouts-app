@@ -24,6 +24,7 @@ dependencies:
   connectivity_plus: ^6.0.5
   image: ^4.3.0
   pdf: ^3.11.1
+  just_audio: ^0.9.40
 dev_dependencies:
   flutter_test:
     sdk: flutter

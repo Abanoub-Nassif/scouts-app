@@ -16,6 +16,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
 import 'main.dart' show navy, muted, appToast, PageScroll, TapScale;
 import 'site_tokens.dart';
+import 'audio_page.dart';
 
 /// site .card / .post / .lit surface: light = white 78% + soft warm shadow; dark = glass gradient + hairline + inset highlight (no blur, like the site)
 BoxDecoration cardDeco([BuildContext? c, double r = 22]) {
@@ -374,7 +375,7 @@ class HomeTab extends StatelessWidget {
         const Empty('مفيش ملفات مثبّتة')
       else
         LibGrid(pl),
-      for (final l in d.library.where((l) => l.pin == 1 && l.kind == 'audio')) Padding(padding: const EdgeInsets.only(top: 12), child: AudioMini(l)),
+      for (final l in d.library.where((l) => l.pin == 1 && l.kind == 'audio')) Padding(padding: const EdgeInsets.only(top: 12), child: AudioMini(l, d.stageLabel(l.stage))),
     ]);
   }
 }
@@ -435,7 +436,7 @@ class _LibraryTabState extends State<LibraryTab> {
         LibGrid(rest),
       if (audio.isNotEmpty) ...[
         const SizedBox(height: 2),
-        ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l))),
+        ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l, widget.d.stageLabel(l.stage)))),
       ],
       if (rest.isEmpty && audio.isEmpty) const Empty('مفيش حاجة هنا لسه'),
     ]);
@@ -656,13 +657,14 @@ class _ProfileTabState extends State<ProfileTab> {
 /// site .apl.mini: purple gradient card (gold glow circle), big white play button, title + kind, 30-bar wave, times.
 class AudioMini extends StatelessWidget {
   final LibItem l;
-  const AudioMini(this.l, {super.key});
+  final String stageName;
+  const AudioMini(this.l, this.stageName, {super.key});
   @override
   Widget build(BuildContext c) {
     final dark = Site.of(c).dark;
     return TapScale(
       scale: .98,
-      onTap: () => openItem(l),
+      onTap: () => Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => AudioPage(l, stageName), transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch))),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
