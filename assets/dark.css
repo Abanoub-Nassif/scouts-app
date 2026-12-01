@@ -18,6 +18,9 @@ html[data-theme=dark] .theme-tg .tg-rot{transform:rotate(360deg)}
 .dtopm .theme-tg+.avatar{margin-inline-start:0}
 .dtopm .theme-tg svg{width:23px;height:23px}
 #pg-login .screen{position:relative}
+/* reserve room for the floating theme button so it never sits on the title */
+#pg-login .brand{padding-inline-end:50px}#pg-login .brand>div{min-width:0}
+@media(max-width:430px){#pg-login .brand b{font-size:14px}#pg-login .brand small{font-size:12px}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 @media (prefers-reduced-motion:reduce){.theme-tg *{transition:none!important}}
 
