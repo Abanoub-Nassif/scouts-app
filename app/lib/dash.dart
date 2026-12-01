@@ -51,6 +51,10 @@ class _DashPageState extends State<DashPage> {
     super.initState();
     widget.data.addListener(_tick);
     tab = widget.initialTab;
+    final dlg = Uri.base.queryParameters['dlg'];
+    if (dlg != null) WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 700), () {
+      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
+    }));
     if (Uri.base.queryParameters['drawer'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 600), () => sk.currentState?.openDrawer()));
     if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
   }
@@ -79,7 +83,7 @@ class _DashPageState extends State<DashPage> {
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('خبر جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
@@ -130,7 +134,7 @@ class _DashPageState extends State<DashPage> {
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('ملف جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
@@ -238,7 +242,7 @@ class _DashPageState extends State<DashPage> {
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: Text(admin?'أدمن جديد':'عضو جديد', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
@@ -323,7 +327,7 @@ class _DashPageState extends State<DashPage> {
       }
       await loadMembers();
       if (mounted) {
-        await showSiteDialog(context: context, builder: (c) => AlertDialog(
+        await showSiteDialog(context: context, builder: (c) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('العضو اتضاف ✓', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -353,7 +357,7 @@ class _DashPageState extends State<DashPage> {
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('تعديل العضو', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
@@ -470,7 +474,7 @@ class _DashPageState extends State<DashPage> {
   }
 
   Future<bool> confirm(String what, [String verb = 'تمسح']) async {
-    final ok = await showSiteDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showSiteDialog<bool>(context: context, builder: (c) => SiteAlert(
       backgroundColor: const Color(0xFFFFFDF8),
       title: Text('$verb $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
       actions: [
@@ -1135,7 +1139,7 @@ class _DashPageState extends State<DashPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFDF8),
+      backgroundColor: Site.of(context).dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (c) => DraggableScrollableSheet(
         expand: false, initialChildSize: .86, minChildSize: .5, maxChildSize: .95,

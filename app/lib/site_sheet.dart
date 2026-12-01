@@ -141,3 +141,50 @@ class DBtn extends StatelessWidget {
     );
   }
 }
+
+/// Drop-in for AlertDialog: renders the site .msheet look (dark aware).
+/// TextButton actions become site buttons: first = ghost, last = primary (red when its text is red).
+class SiteAlert extends StatelessWidget {
+  final Color? backgroundColor; final Widget? title; final Widget? content; final List<Widget> actions;
+  const SiteAlert({super.key, this.backgroundColor, this.title, this.content, this.actions = const []});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final ttl = title is Text ? ((title as Text).data ?? '') : '';
+    final base = Theme.of(c);
+    final themed = base.copyWith(
+      textTheme: base.textTheme.apply(bodyColor: t.ink, displayColor: t.heading),
+      listTileTheme: ListTileThemeData(textColor: t.ink, iconColor: t.navy),
+      dropdownMenuTheme: DropdownMenuThemeData(textStyle: TextStyle(color: t.ink)),
+      canvasColor: t.dark ? const Color(0xFF17142F) : const Color(0xFFFFFDF8),
+      inputDecorationTheme: InputDecorationTheme(
+        labelStyle: TextStyle(color: t.muted, fontSize: 13),
+        hintStyle: TextStyle(color: t.muted),
+        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: t.line)),
+        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: t.navy, width: 1.5)),
+      ),
+    );
+    final btns = <Widget>[];
+    for (var i = 0; i < actions.length; i++) {
+      final a = actions[i];
+      if (a is TextButton) {
+        final ch = a.child;
+        final txt = ch is Text ? (ch.data ?? '') : '';
+        final red = ch is Text && ch.style?.color != null && ch.style!.color!.red > 150 && ch.style!.color!.green < 90;
+        final last = i == actions.length - 1;
+        if (btns.isNotEmpty) btns.add(const SizedBox(width: 10));
+        btns.add(Expanded(child: DBtn(txt, a.onPressed, ghost: !last, danger: red)));
+      } else {
+        btns.add(a);
+      }
+    }
+    return Theme(
+      data: themed,
+      child: SiteSheet(
+        title: ttl,
+        child: content ?? const SizedBox.shrink(),
+        foot: btns,
+      ),
+    );
+  }
+}
