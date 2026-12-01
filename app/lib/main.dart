@@ -871,7 +871,7 @@ class NavBar extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: t.dark ? 12 : 16, sigmaY: t.dark ? 12 : 16),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: t.dark ? null : const Color(0xE6FFFFFF), // rgba(255,255,255,.9)
+                    color: t.dark ? null : const Color(0x9EFFFFFF), // light: .62 glass (site .9 read as solid white)
                     gradient: t.dark ? const LinearGradient(begin: Alignment(-0.36, -1), end: Alignment(0.36, 1), colors: [Color(0x1AFFFFFF), Color(0x08FFFFFF)]) : null, // 160deg
                     border: t.dark ? Border.all(color: const Color(0x17FFFFFF)) : null,
                     borderRadius: BorderRadius.circular(M.tabR),

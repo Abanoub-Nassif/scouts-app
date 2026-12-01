@@ -262,10 +262,17 @@ class LibTile extends StatelessWidget {
     Widget badgeW(String s, {bool start = true}) => Positioned(
           top: start ? 9 : null, bottom: start ? null : 9,
           left: start ? null : 9, right: start ? 9 : null,
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: start ? 8 : 8, vertical: start ? 3 : 2),
-            decoration: BoxDecoration(color: Color(start ? 0x57000000 : 0x8C000000), borderRadius: BorderRadius.circular(7)),
-            child: Text(s, style: TextStyle(fontSize: start ? 9.5 : 10.5, fontWeight: start ? FontWeight.w800 : FontWeight.w700, color: Colors.white, height: 1.5)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: () {
+              final box = Container(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: start ? 3 : 2),
+                color: Color(start ? 0x57000000 : 0x8C000000),
+                child: Text(s, style: TextStyle(fontSize: start ? 9.5 : 10.5, fontWeight: start ? FontWeight.w800 : FontWeight.w700, color: Colors.white, height: 1.5)),
+              );
+              // site: .bd blur(4px); .dur has none
+              return start ? BackdropFilter(filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4), child: box) : box;
+            }(),
           ),
         );
     final cover = AspectRatio(
