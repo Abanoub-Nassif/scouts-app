@@ -14,7 +14,7 @@ import 'photo.dart';
 import 'dash.dart' show DashPage, siteLink;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
-import 'main.dart' show navy, muted, appToast, PageScroll, TapScale;
+import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn;
 import 'site_tokens.dart';
 import 'audio_page.dart';
 
@@ -364,7 +364,7 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext c) {
     final pinned = d.posts.where((p) => p.pin == 1).toList();
     final pl = d.library.where((l) => l.pin == 1 && l.kind != 'audio').toList();
-    return PageScroll(children: [
+    return PageScroll(padX: M.padX, children: [
       const SizedBox(height: 22),
       Align(alignment: AlignmentDirectional.centerStart, child: Tag('مرحلة ${d.stageLabel(d.stageKey)}')),
       const SizedBox(height: 6),
@@ -386,7 +386,8 @@ class NewsTab extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final all = d.posts;
-    return PageScroll(children: [
+    return PageScroll(padX: M.padX, children: [
+      const SizedBox(height: 24),
       if (all.isEmpty) const Empty('مفيش حاجة هنا لسه') else ...all.map((p) => NewsCard(p, d.stageLabel(p.stage))),
     ]);
   }
@@ -409,17 +410,16 @@ class _LibraryTabState extends State<LibraryTab> {
     final shown = f == 'all' ? items : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
-    return PageScroll(children: [
-      SizedBox(
-        height: 38,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
+    return PageScroll(padX: M.padX, children: [
+      const SizedBox(height: 24),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
           for (final ch in chips)
             GestureDetector(
               onTap: () => setState(() => f = ch[0]),
               child: Container(
-                margin: const EdgeInsets.only(left: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                 decoration: BoxDecoration(
                   color: f == ch[0] ? (t.dark ? const Color(0xFF6C5CE7) : navy) : (t.dark ? const Color(0x12FFFFFF) : const Color(0xB8FFFFFF)),
                   borderRadius: BorderRadius.circular(999),
@@ -551,25 +551,30 @@ class _ProfileTabState extends State<ProfileTab> {
     final d = widget.d;
     final code = (d.me['code'] ?? '') as String;
     final tk = token;
-    return PageScroll(children: [
+    final t = Site.of(c);
+    final navyT = t.dark ? const Color(0xFFD4CFFF) : navy;
+    return PageScroll(padX: M.padX, children: [
+      const SizedBox(height: 24),
       Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment(-.35, -1), end: Alignment(.35, 1), colors: [Colors.white, Color(0xFFFBF1DA)]),
+          gradient: t.dark
+              ? const LinearGradient(begin: Alignment(-.35, -1), end: Alignment(.35, 1), colors: [Color(0x1AFFFFFF), Color(0x14C9A24A)])
+              : const LinearGradient(begin: Alignment(-.35, -1), end: Alignment(.35, 1), colors: [Colors.white, Color(0xFFFBF1DA)]),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0x59B98A3E)),
-          boxShadow: const [BoxShadow(color: Color(0x29785A1E), blurRadius: 30, offset: Offset(0, 14))],
+          border: Border.all(color: t.dark ? const Color(0x52D8B45C) : const Color(0x59B98A3E)),
+          boxShadow: t.dark ? const [BoxShadow(color: Color(0x80000000), blurRadius: 34, offset: Offset(0, 14))] : const [BoxShadow(color: Color(0x29785A1E), blurRadius: 30, offset: Offset(0, 14))],
         ),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Image.asset('assets/icons/logo-emblem-512.webp', height: 54, fit: BoxFit.contain),
             const SizedBox(width: 8),
-            const Text('كارت العضوية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: navy)),
+            Text('كارت العضوية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: t.heading)),
           ]),
           const SizedBox(height: 9),
-          Container(height: 1, color: const Color(0x1F2D2563)),
-          const SizedBox(height: 10),
+          Container(height: 1, color: t.line),
+          const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
@@ -577,18 +582,21 @@ class _ProfileTabState extends State<ProfileTab> {
                 ? SizedBox(width: 200, height: 200, child: Center(child: Text(tokenLoading ? 'بنجهّز الكارت…' : 'الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: muted, height: 1.7))))
                 : QrImageView(data: siteLink(tk), size: 200, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
           ),
-          const SizedBox(height: 10),
-          Text(d.titledName(d.me), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
-          const SizedBox(height: 4),
-          Text(d.stageLabelOf(d.me), style: const TextStyle(fontSize: 14.5, color: muted)),
+          const SizedBox(height: 8),
+          Text(d.titledName(d.me), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
+          Text(d.stageLabelOf(d.me), style: TextStyle(fontSize: M.meta, color: t.muted, height: 1.6)),
+          if (d.isAdm && d.roleLabel(d.me, stage: false) != 'عضو') ...[
+            const SizedBox(height: 6),
+            Tag(d.me['r'] == 'stage' ? (d.me['g'] == 'f' ? 'شفتان' : 'القائد') : d.roleLabel(d.me)),
+          ],
           if (code.isNotEmpty) ...[
             const SizedBox(height: 6),
             GestureDetector(
               onTap: () => copy(code),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(code, style: const TextStyle(fontSize: 14, color: muted, letterSpacing: 1)),
+                Text(code, style: TextStyle(fontSize: 13, color: t.muted, letterSpacing: 1)),
                 const SizedBox(width: 6),
-                const Icon(Icons.copy_rounded, size: 14, color: muted),
+                Icon(Icons.copy_rounded, size: 14, color: t.muted),
               ]),
             ),
           ],
@@ -597,58 +605,53 @@ class _ProfileTabState extends State<ProfileTab> {
             onTap: changePhoto,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-              decoration: BoxDecoration(color: const Color(0x1F2D2563), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: t.dark ? const Color(0x298B7DFF) : const Color(0x1F2D2563), borderRadius: BorderRadius.circular(16)),
               child: busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: navy))
-                  : const Text('تغيير الصورة الشخصية', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navy)),
+                  ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: navyT))
+                  : Text('تغيير الصورة الشخصية', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navyT)),
             ),
           ),
-          if(token.isNotEmpty) Wrap(alignment:WrapAlignment.center,spacing:8,children:[TextButton.icon(onPressed:()=>exportCard(context,{...d.me,'tok':token},d,share:false),icon:const Icon(Icons.download_outlined),label:const Text('حفظ كصورة')),TextButton.icon(onPressed:()=>exportCard(context,{...d.me,'tok':token},d,share:true),icon:const Icon(Icons.share_outlined),label:const Text('مشاركة'))]),
-          if (d.isAdm) ...[const SizedBox(height: 8), Tag(d.roleLabel(d.me, stage: false) == 'عضو' ? '' : (d.me['r'] == 'stage' ? (d.me['g'] == 'f' ? 'شفتان' : 'القائد') : d.roleLabel(d.me)))],
+          if (token.isNotEmpty)
+            Theme(
+              data: Theme.of(c).copyWith(textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: navyT))),
+              child: Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'tok': token}, d, share: false), icon: const Icon(Icons.download_outlined), label: const Text('حفظ كصورة')),
+                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'tok': token}, d, share: true), icon: const Icon(Icons.share_outlined), label: const Text('مشاركة')),
+              ]),
+            ),
         ]),
       ),
       if (d.isAdm) ...[
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment(-.6, -1), end: Alignment(.6, 1), colors: [Color(0xFF4A3D99), navy]), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x382D2563), blurRadius: 30, offset: Offset(0, 14))]),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: const Alignment(-.57, -.82), end: const Alignment(.57, .82), colors: t.dark ? const [Color(0xFF2A2160), Color(0xFF15112F)] : const [Color(0xFF4A3D99), navy]),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: t.dark ? const [BoxShadow(color: Color(0x80000000), blurRadius: 36, offset: Offset(0, 16))] : const [BoxShadow(color: Color(0x382D2563), blurRadius: 30, offset: Offset(0, 14))],
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Text('★', style: TextStyle(fontSize: 17, color: Colors.white))),
+              Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.star_rounded, size: 22, color: Colors.white)),
               const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(d.roleLabel(d.me), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
-                Text(d.isSuper ? 'تدير كل المراحل والأدمنز' : 'عندك صلاحية النشر وإدارة الأعضاء', style: const TextStyle(fontSize: 12, color: Color(0xFFCFC9EE))),
+                Text(d.isSuper ? 'تدير كل المراحل والأدمنز' : 'عندك صلاحية النشر وإدارة الأعضاء', style: const TextStyle(fontSize: 11, color: Color(0xFFCFC9EE))),
               ])),
             ]),
             const SizedBox(height: 12),
-            GestureDetector(
+            TapScale(
+              scale: M.pressScale,
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashPage(d))),
-              child: Container(height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('فتح الداشبورد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: navy))),
+              child: Container(height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: t.dark ? const Color(0xEBFFFFFF) : Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('فتح الداشبورد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: navy))),
             ),
           ]),
         ),
       ],
-      const SizedBox(height: 14),
-      GestureDetector(
-        onTap: checkUpdate,
-        child: Container(
-          height: 54,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1A2D2563), width: 1.5)),
-          child: Text(checking ? 'بنفحص...' : 'فحص التحديثات (النسخة $appVersion)', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: navy)),
-        ),
-      ),
-      const SizedBox(height: 10),
-      GestureDetector(
-        onTap: widget.onLogout,
-        child: Container(
-          height: 54,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1A2D2563), width: 1.5)),
-          child: const Text('تسجيل خروج', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: navy)),
-        ),
-      ),
+      const SizedBox(height: 16),
+      PriBtn(checking ? 'بنفحص...' : 'فحص التحديثات (النسخة $appVersion)', checkUpdate, sec: true),
+      const SizedBox(height: 16),
+      PriBtn('خروج', widget.onLogout, sec: true),
     ]);
   }
 }

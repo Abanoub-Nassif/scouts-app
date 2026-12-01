@@ -178,10 +178,11 @@ class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
 /// scrolling page whose footer sits at the bottom of the screen when the content is short, after the content when it is long
 class PageScroll extends StatelessWidget {
   final List<Widget> children;
-  const PageScroll({super.key, required this.children});
+  final double padX;
+  const PageScroll({super.key, required this.children, this.padX = 0});
   @override
   Widget build(BuildContext c) => CustomScrollView(slivers: [
-        SliverList(delegate: SliverChildListDelegate(children)),
+        SliverPadding(padding: EdgeInsets.symmetric(horizontal: padX), sliver: SliverList(delegate: SliverChildListDelegate(children))),
         SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom), child: const Align(alignment: Alignment.bottomCenter, child: MadeBy()))),
       ]);
 }
@@ -699,7 +700,7 @@ class _ShellState extends State<Shell> {
         Column(children: [
           TopBar(title: i == 0 ? null : titles[i], name: n, photo: photo, onAvatar: () => setState(() => i = 3)),
           Expanded(child: Padding(
-            padding: const EdgeInsets.fromLTRB(M.padX, 0, M.padX, 0), // content scrolls under the floating tabbar, like the site
+            padding: EdgeInsets.zero, // content scrolls under the floating tabbar, like the site; PageScroll pads inside the scroller so card shadows are not clipped
             child: switch (i) {
               0 => HomeTab(data, (k) => setState(() => i = k)),
               1 => NewsTab(data),
