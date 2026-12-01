@@ -526,7 +526,7 @@ async function pdfCoverURL(l){
 }
 function patchCover(l){
  if(!l.coverURL)return;
- $$('[data-lid="'+l.id+'"] .cv').forEach(el=>{el.classList.add('img');el.style.background='#fff';el.style.backgroundImage='url('+l.coverURL+')';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'});
+ $$('[data-lid="'+l.id+'"] .cv').forEach(el=>{let pp=el.querySelector('.pp');if(!pp){pp=document.createElement('div');pp.className='pp';el.insertBefore(pp,el.firstChild)}pp.classList.add('pi');pp.innerHTML='<img src="'+l.coverURL+'" alt="">'});
  const vb=$('#v-body .vmedia.pdfv');
  if(vb&&VIEW&&VIEW.id===l.id){vb.innerHTML=`<img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px">`;vb.style.background='#fff';vb.style.padding='10px'}
 }

@@ -121,7 +121,7 @@ function wave(){const h=[10,22,14,30,18,34,12,26,16,8,24,14];return '<div class=
 function cover(l){
  let bg=l.poster?` style="background:#000 url(${l.poster}) center/cover"`:'';
  let inner='',xcls='';
- if(l.k==='pdf'&&l.coverURL){xcls=' img';bg=` style="background:#fff url(${l.coverURL}) center/contain no-repeat"`;inner=`<span class="bd">PDF${l.pg?' · '+l.pg+' صفحة':''}</span>`}
+ if(l.k==='pdf'&&l.coverURL){inner=`<div class="pp pi"><img src="${l.coverURL}" alt=""></div><span class="bd">PDF${l.pg?' · '+l.pg+' صفحة':''}</span>`}
  else if(l.k==='pdf')inner=`<div class="pp"><b></b><u></u><u></u><u></u><u></u></div><span class="bd">PDF${l.pg?' · '+l.pg+' صفحة':''}</span>`;
  else if(l.k==='video')inner=`<div class="pl">${PLAYSVG}</div><span class="bd">فيديو</span><span class="dur">${l.dur||''}</span>`;
  else inner=wave()+`<span class="bd">صوت</span><span class="dur">${l.dur||''}</span>`;
