@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'downloads.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, FontFeature;
 import 'package:flutter/material.dart';
@@ -42,13 +44,18 @@ class _AudioPageState extends State<AudioPage> {
       if (s.processingState == ProcessingState.completed) { player.pause(); player.seek(Duration.zero); }
       setState(() { playing = s.playing && s.processingState != ProcessingState.completed; loading = s.processingState == ProcessingState.loading || s.processingState == ProcessingState.buffering; });
     }));
+    downloads.addListener(_dl);
     _load();
   }
+
+  bool dlFailed = false;
+  void _dl() { if (mounted) setState(() {}); }
 
   Future<void> _load() async {
     try {
       if (widget.l.url.isEmpty) throw 'no url';
-      await player.setUrl(widget.l.url, preload: true);
+      final lp = await downloads.pathOf(widget.l);
+      if (lp != null) { await player.setFilePath(lp); } else { await player.setUrl(widget.l.url, preload: true); }
       if (mounted) setState(() => failed = false);
     } catch (e) {
       debugPrint('AUDIO load error: $e');
@@ -57,7 +64,7 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   @override
-  void dispose() { for (final s in subs) { s.cancel(); } player.dispose(); super.dispose(); }
+  void dispose() { downloads.removeListener(_dl); for (final s in subs) { s.cancel(); } player.dispose(); super.dispose(); }
 
   double get progress {
     if (dur.inMilliseconds <= 0) return 0;
@@ -122,12 +129,40 @@ class _AudioPageState extends State<AudioPage> {
                 if (l.size.isNotEmpty) _chip(t, '\u2066${l.size}\u2069'),
                 if (l.dur.isNotEmpty) _chip(t, l.dur),
                 if (widget.stageName.isNotEmpty) _chip(t, widget.stageName),
+                if (downloads.has(l.id)) _chip(t, 'بدون نت ✓'),
               ]),
+              const SizedBox(height: 14),
+              _dlBtn(t, l),
+              const SizedBox(height: 12),
+              Text(downloads.has(l.id) ? 'اتحمّل على موبايلك، تقدر تسمعه من غير نت.' : '"تحميل" بيحفظه على موبايلك وتسمعه من غير نت.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
               if (failed) Padding(padding: const EdgeInsets.only(top: 14), child: Text('الملف مش متاح دلوقتي، جرّب تاني بعد شوية.', style: TextStyle(fontSize: 13.5, color: t.muted, height: 1.7))),
             ]),
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _dlBtn(SiteTheme t, LibItem l) {
+    final prog = downloads.progress[l.id];
+    final saved = downloads.has(l.id);
+    final label = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل (اضغط للمسح)' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    return TapScale(
+      scale: .965,
+      onTap: prog != null || kIsWeb || l.url.isEmpty ? null : () async {
+        if (saved) { await downloads.remove(l); return; }
+        setState(() => dlFailed = false);
+        final ok = await downloads.download(l);
+        if (mounted && !ok) setState(() => dlFailed = true);
+      },
+      child: Container(
+        height: 52, width: double.infinity, alignment: Alignment.center, clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), border: Border.all(color: t.line, width: 1.5)),
+        child: Stack(alignment: Alignment.center, children: [
+          if (prog != null) Positioned.fill(child: Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: prog.clamp(0.0, 1.0), child: Container(color: const Color(0x294A3D99))))),
+          Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFFD4CFFF) : t.navy)),
+        ]),
+      ),
     );
   }
 
