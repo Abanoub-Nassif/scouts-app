@@ -94,7 +94,22 @@ class ScoutsApp extends StatelessWidget {
                 final base = ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: t.navy, brightness: siteTheme.dark ? Brightness.dark : Brightness.light), useMaterial3: true);
                 TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0.0);
                 TextTheme zz(TextTheme th) => th.copyWith(displayLarge: z(th.displayLarge), displayMedium: z(th.displayMedium), displaySmall: z(th.displaySmall), headlineLarge: z(th.headlineLarge), headlineMedium: z(th.headlineMedium), headlineSmall: z(th.headlineSmall), titleLarge: z(th.titleLarge), titleMedium: z(th.titleMedium), titleSmall: z(th.titleSmall), bodyLarge: z(th.bodyLarge), bodyMedium: z(th.bodyMedium), bodySmall: z(th.bodySmall), labelLarge: z(th.labelLarge), labelMedium: z(th.labelMedium), labelSmall: z(th.labelSmall));
-                return base.copyWith(textTheme: zz(base.textTheme), primaryTextTheme: zz(base.primaryTextTheme));
+                final dk = siteTheme.dark;
+                return base.copyWith(
+                  textTheme: zz(base.textTheme), primaryTextTheme: zz(base.primaryTextTheme),
+                  // site .msheet look for every AlertDialog
+                  dialogTheme: DialogTheme(
+                    backgroundColor: dk ? const Color(0xFF110E26) : const Color(0xFFFFFDF8),
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 24,
+                    shadowColor: dk ? const Color(0xA6000000) : const Color(0x61120C28),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: dk ? const BorderSide(color: Color(0x17FFFFFF)) : BorderSide.none),
+                    titleTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 17, fontWeight: FontWeight.w800, color: t.heading, height: 1.5),
+                    contentTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 13.5, color: t.muted, height: 1.6),
+                    insetPadding: const EdgeInsets.all(18),
+                  ),
+                  textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: t.navy2, textStyle: const TextStyle(fontFamily: 'Kufi', fontSize: 14, fontWeight: FontWeight.w700))),
+                );
               }(),
               // one full-screen gradient behind every route, so no screen or scroll can show a flat band
               builder: (context, child) => NetNotice(child: SiteBackground(child: child ?? const SizedBox.shrink())),
@@ -192,7 +207,7 @@ class PageScroll extends StatelessWidget {
 AppData demoShellData(String role) {
   final now = DateTime.now().millisecondsSinceEpoch;
   return AppData.demo(
-    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042'},
+    {'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
     [
       Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
       Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', by: 'قائد المرحلة', ts: now - 90000000, pin: 1),

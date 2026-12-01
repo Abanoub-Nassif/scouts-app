@@ -1,3 +1,4 @@
+import 'site_sheet.dart';
 import 'crop.dart';
 import 'card_export.dart';
 import 'age.dart';
@@ -72,7 +73,7 @@ class _DashPageState extends State<DashPage> {
     final t = TextEditingController(), b = TextEditingController();
     String aud = isSup ? 'all' : ownStage;
     bool pin = false;
-    final ok = await showDialog<bool>(
+    final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -123,7 +124,7 @@ class _DashPageState extends State<DashPage> {
     final t = TextEditingController(), u = TextEditingController(), sz = TextEditingController(), dur = TextEditingController();
     String kind = 'pdf', aud = isSup ? 'all' : ownStage, upPid = '';
     bool pin = false, upBusy = false;
-    final ok = await showDialog<bool>(
+    final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -231,7 +232,7 @@ class _DashPageState extends State<DashPage> {
     final mom = TextEditingController(), momPh = TextEditingController(), bd = TextEditingController(), addr = TextEditingController();
     String st = widget.data.stageKey == 'all' ? 'k' : widget.data.stageKey;
     String g = 'm', role = 'stage';
-    final ok = await showDialog<bool>(
+    final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -319,7 +320,7 @@ class _DashPageState extends State<DashPage> {
       }
       await loadMembers();
       if (mounted) {
-        await showDialog(context: context, builder: (c) => AlertDialog(
+        await showSiteDialog(context: context, builder: (c) => AlertDialog(
           backgroundColor: const Color(0xFFFFFDF8),
           title: const Text('العضو اتضاف ✓', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -346,7 +347,7 @@ class _DashPageState extends State<DashPage> {
     final mom = TextEditingController(text: v('mom')), momPh = TextEditingController(text: v('momPh')), bd = TextEditingController(text: v('bd'));
     final addr = TextEditingController(text: v('addr')), notes = TextEditingController(text: v('notes'));
     String st = v('s'), g = v('g') == 'f' ? 'f' : 'm', photo = v('photo');
-    final ok = await showDialog<bool>(
+    final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -466,7 +467,7 @@ class _DashPageState extends State<DashPage> {
   }
 
   Future<bool> confirm(String what, [String verb = 'تمسح']) async {
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showSiteDialog<bool>(context: context, builder: (c) => AlertDialog(
       backgroundColor: const Color(0xFFFFFDF8),
       title: Text('$verb $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
       actions: [

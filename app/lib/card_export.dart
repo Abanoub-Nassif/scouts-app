@@ -9,15 +9,15 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'age.dart';
 import 'data.dart';
 import 'main.dart' show appToast;
+import 'site_sheet.dart';
+import 'site_tokens.dart';
 
 const _channel=MethodChannel('com.marmina.scouts/files');
 Future<void> exportCard(BuildContext context,Map<String,dynamic> m,AppData d,{required bool share}) async {
  final key=GlobalKey();bool busy=false;
- await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:const Color(0xFFFFFDF8),builder:(c)=>StatefulBuilder(builder:(c,set)=>SafeArea(child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,children:[
- RepaintBoundary(key:key,child:MembershipExportCard(member:m,data:d)),const SizedBox(height:16),
- FilledButton.icon(onPressed:busy?null:()async{set(()=>busy=true);try{await Future<void>.delayed(const Duration(milliseconds:40));final boundary=key.currentContext!.findRenderObject() as RenderRepaintBoundary;final image=await boundary.toImage(pixelRatio:2.5);final bytes=await image.toByteData(format:ui.ImageByteFormat.png);image.dispose();if(bytes==null)throw Exception('image');final result=await _channel.invokeMethod<String>(share?'shareImage':'saveImage',{'bytes':Uint8List.view(bytes.buffer),'name':'card-${m['code']??'scouts'}.png'});if(context.mounted&&result=='saved')appToast(context,'اتحفظ الكارت ✓');}catch(_){if(context.mounted)appToast(context,'مقدرتش أطلع الصورة، حاول تاني',true);}finally{if(c.mounted)set(()=>busy=false);}},icon:Icon(share?Icons.share_outlined:Icons.download_outlined),label:Text(busy?'بيجهّز الصورة…':share?'مشاركة الصورة':'احفظ الصورة على موبايلك')),
- TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إغلاق')),
- ]))))));
+ await showSiteDialog<void>(context:context,builder:(c)=>StatefulBuilder(builder:(c,set)=>SiteSheet(title:'كارت العضوية',sub:share?'شارك صورة الكارت':'احفظ صورة الكارت على موبايلك',
+  child:Center(child:RepaintBoundary(key:key,child:MembershipExportCard(member:m,data:d))),
+  foot:[Expanded(child:DBtn(busy?'بيجهّز الصورة…':share?'مشاركة الصورة':'احفظ الصورة',busy?null:()async{set(()=>busy=true);try{await Future<void>.delayed(const Duration(milliseconds:40));final boundary=key.currentContext!.findRenderObject() as RenderRepaintBoundary;final image=await boundary.toImage(pixelRatio:2.5);final bytes=await image.toByteData(format:ui.ImageByteFormat.png);image.dispose();if(bytes==null)throw Exception('image');final result=await _channel.invokeMethod<String>(share?'shareImage':'saveImage',{'bytes':Uint8List.view(bytes.buffer),'name':'card-${m['code']??'scouts'}.png'});if(context.mounted&&result=='saved')appToast(context,'اتحفظ الكارت ✓');}catch(_){if(context.mounted)appToast(context,'مقدرتش أطلع الصورة، حاول تاني',true);}finally{if(c.mounted)set(()=>busy=false);}},icon:share?Icons.share_outlined:Icons.download_outlined))])));
 }
 class MembershipExportCard extends StatelessWidget{
  final Map<String,dynamic> member;final AppData data;
@@ -35,7 +35,7 @@ class MembershipExportCard extends StatelessWidget{
 
 Future<void> exportQrPdf(BuildContext context,List<Map<String,dynamic>> members,AppData data) async {
  if(members.isEmpty){appToast(context,'مفيش حد في الاختيار ده',true);return;}
- final bw=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('نسخة الطباعة'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('ملون')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('أبيض وأسود'))]));
+ final bw=await showSiteDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('نسخة الطباعة'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('ملون')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('أبيض وأسود'))]));
  if(bw==null||!context.mounted)return;
  try{appToast(context,'بيجهّز الـPDF…');final bytes=await qrPdfBytes(members,data,bw:bw);await _channel.invokeMethod<String>('savePdf',{'bytes':bytes,'name':'scouts-qr-cards.pdf'});if(context.mounted)appToast(context,'ملف الـPDF جاهز');}catch(_){if(context.mounted)appToast(context,'مقدرتش أحفظ الـPDF',true);}
 }

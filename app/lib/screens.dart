@@ -1,3 +1,4 @@
+import 'site_sheet.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, FontFeature;
 import 'card_export.dart';
@@ -522,7 +523,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (ver.isEmpty || url.isEmpty || !isNewer(ver, cur)) { appToast(context, 'إنت على آخر نسخة ✓'); }
         else if (!url.startsWith('https://github.com/Abanoub-Nassif/scouts-app/releases/')) { appToast(context, 'مقدرتش أفحص دلوقتي', true); }
         else {
-          await showDialog<void>(context: context, builder: (c) => AlertDialog(
+          await showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: Text('نسخة جديدة $ver'),
             content: Text(sha.isEmpty ? 'اتنزّلها وثبّتها فوق القديمة.' : 'اتنزّلها وثبّتها فوق القديمة.\nSHA-256:\n$sha'),
             actions: [
@@ -543,6 +544,18 @@ class _ProfileTabState extends State<ProfileTab> {
     super.initState();
     if (widget.d.demo) // ignore: invalid_use_of_visible_for_testing_member
        { tokenLoading = false; token = widget.d.me['tok'] as String? ?? ''; } else { loadToken(); }
+    final demoSheet = Uri.base.queryParameters['sheet'];
+    if (widget.d.demo && demoSheet != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (!mounted) return;
+        if (demoSheet == 'card') exportCard(context, {...widget.d.me}, widget.d, share: false);
+        else if (demoSheet == 'crop') demoCrop(context);
+        else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
+            title: const Text('نسخة جديدة 1.2.0'), content: const Text('اتنزّلها وثبّتها فوق القديمة.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')), TextButton(onPressed: () => Navigator.pop(c), child: const Text('نزّل'))]));
+      });
+    }
     PackageInfo.fromPlatform().then((i) { if (mounted) setState(() => appVersion = i.version); }).catchError((_) {});
   }
 
