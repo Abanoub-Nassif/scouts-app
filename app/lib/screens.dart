@@ -273,7 +273,7 @@ class LibTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: col),
+          gradient: LinearGradient(begin: const Alignment(-.57, -1), end: const Alignment(.57, 1), colors: col),
           boxShadow: const [BoxShadow(color: Color(0x292D2563), blurRadius: 22, offset: Offset(0, 10))],
         ),
         clipBehavior: Clip.antiAlias,
