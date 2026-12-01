@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
 import 'site_tokens.dart';
+import 'screens.dart' show LibTile;
 import 'main.dart' show ThemeBtn, navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
 
 
@@ -842,6 +843,25 @@ class _DashPageState extends State<DashPage> {
         action,
       ]);
 
+  Future<void> togglePin(String col, String id, int cur) async {
+    try { await FirebaseFirestore.instance.collection(col).doc(id).update({'pin': cur == 1 ? 0 : 1}); } catch (_) { toast('مقدرش أثبّت، جرب تاني', true); }
+  }
+
+  Widget roundBtn(IconData ic, VoidCallback f, {bool on = false, bool danger = false, double size = 34}) {
+    final th = T;
+    return GestureDetector(
+      onTap: f,
+      child: Container(
+        width: size, height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(11),
+          color: on ? const Color(0xFFC9A24A) : danger ? (th.dark ? const Color(0x24FF6B5B) : const Color(0x14B3261E)) : (th.dark ? const Color(0x248B7DFF) : const Color(0x122D2563)),
+        ),
+        child: Icon(ic, size: 17, color: on ? Colors.white : danger ? (th.dark ? const Color(0xFFFF8A7A) : const Color(0xFFB3261E)) : (th.dark ? const Color(0xFFCFC9FF) : navy)),
+      ),
+    );
+  }
+
   Widget postsPanel() {
     final d = widget.data;
     final ps = fPosts;
@@ -849,13 +869,29 @@ class _DashPageState extends State<DashPage> {
       stageChips(),
       panelHead(sf == 'all' ? 'كل المنشورات' : 'منشورات ${d.stageLabel(sf)}', 'اختار المرحلة اللي تنشر لها', dbtn('نشر جديد', newPost)),
       const SizedBox(height: 12),
-      if (ps.isEmpty) card(empty('لسه مفيش منشورات')),
-      for (final p in ps)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: card(lineRow(iconBox(Icons.article_outlined), p.title.isEmpty ? '(بدون عنوان)' : p.title, '${d.stageLabel(p.stage)} · ${ago(p.ts)}${p.pin == 1 ? ' · مثبّت' : ''}',
-              trailing: canTouch(p.stage) ? GestureDetector(onTap: () => removePost(p), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 19))) : null, last: true), pad: const EdgeInsets.fromLTRB(14, 4, 14, 4)),
-        ),
+      card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (ps.isEmpty) empty('لسه مفيش منشورات'),
+        for (var i = 0; i < ps.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(border: i == ps.length - 1 ? null : Border(bottom: BorderSide(color: T.line))),
+            child: Row(children: [
+              iconBox(Icons.article_outlined),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(ps[i].title.isEmpty ? '(بدون عنوان)' : ps[i].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: T.heading, height: 1.5)),
+                Text(ago(ps[i].ts), style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
+              ])),
+              _tag(d.stageLabel(ps[i].stage)),
+              if (canTouch(ps[i].stage)) ...[
+                const SizedBox(width: 8),
+                roundBtn(Icons.push_pin_outlined, () => togglePin('posts', ps[i].id, ps[i].pin), on: ps[i].pin == 1),
+                const SizedBox(width: 6),
+                roundBtn(Icons.delete_outline_rounded, () => removePost(ps[i]), danger: true),
+              ],
+            ]),
+          ),
+      ])),
       const SizedBox(height: 84),
     ]);
   }
@@ -863,18 +899,30 @@ class _DashPageState extends State<DashPage> {
   Widget libraryPanel() {
     final d = widget.data;
     final ls = fLib;
+    final vis = ls.where((l) => l.kind != 'audio').toList();
+    Widget tile(LibItem l) => Stack(children: [
+          LibTile(l),
+          if (canTouch(l.stage))
+            Positioned(
+              top: 8, left: 8,
+              child: Row(children: [
+                roundBtn(Icons.push_pin_outlined, () => togglePin('library', l.id, l.pin), on: l.pin == 1, size: 32),
+                const SizedBox(width: 6),
+                roundBtn(Icons.delete_outline_rounded, () => removeLib(l), danger: true, size: 32),
+              ]),
+            ),
+        ]);
     return PageScroll(children: [
       stageChips(),
       panelHead('ملفات وصوتيات المرحلة', 'اللي بيظهر لأعضاء ${sf == 'all' ? 'المراحل' : d.stageLabel(sf)} في المكتبة', dbtn('رفع ملف', newLib)),
       const SizedBox(height: 12),
       if (ls.isEmpty) card(empty('لسه مفيش ملفات')),
-      for (final l in ls) Padding(padding: const EdgeInsets.only(bottom: 12), child: libCard(l, d)),
+      for (final l in vis) Padding(padding: const EdgeInsets.only(bottom: 14), child: tile(l)),
+      for (final l in ls.where((l) => l.kind == 'audio')) Padding(padding: const EdgeInsets.only(bottom: 12), child: tile(l)),
       const SizedBox(height: 84),
     ]);
   }
 
-  /* a library item shows what it is: a poster when the upload produced one,
-     and a drawn preview otherwise, so nothing looks like a bare name row */
   Widget libCard(LibItem l, AppData d) {
     final audio = l.kind == 'audio', vid = l.kind == 'video';
     return GestureDetector(
@@ -934,11 +982,11 @@ class _DashPageState extends State<DashPage> {
       Row(children: [
         Expanded(child: Container(
           height: 46, padding: const EdgeInsets.symmetric(horizontal: 13),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x2E2D2563), width: 1.5)),
+          decoration: BoxDecoration(color: T.dark ? const Color(0x12FFFFFF) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.dark ? const Color(0x1AFFFFFF) : const Color(0x2E2D2563), width: 1.5)),
           child: Row(children: [
-            const Icon(Icons.search_rounded, size: 19, color: muted),
+            Icon(Icons.search_rounded, size: 19, color: T.muted),
             const SizedBox(width: 8),
-            Expanded(child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 15, color: ink), decoration: const InputDecoration(border: InputBorder.none, isDense: true, hintText: 'دوّر بالاسم أو الكود أو الرقم', hintStyle: TextStyle(color: muted, fontSize: 14.5)))),
+            Expanded(child: TextField(onChanged: (v) => setState(() => query = v), style: TextStyle(fontSize: 15, color: T.dark ? const Color(0xFFE9E7F5) : ink), decoration: const InputDecoration(border: InputBorder.none, isDense: true, hintText: 'دوّر بالاسم أو الكود أو الرقم', hintStyle: TextStyle(color: muted, fontSize: 14.5)))),
           ]),
         )),
         const SizedBox(width: 9),
