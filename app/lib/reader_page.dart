@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'data.dart';
 import 'downloads.dart';
 import 'site_tokens.dart';
@@ -18,6 +19,25 @@ class ReaderPage extends StatefulWidget {
 
 class _ReaderPageState extends State<ReaderPage> {
   final ctl = PdfViewerController();
+  late final PdfTextSearcher searcher = PdfTextSearcher(ctl)..addListener(_sr);
+  final searchCtl = TextEditingController();
+  bool searching = false, full = false;
+  void _sr() { if (mounted) setState(() {}); }
+  Future<void> _jump(BuildContext c) async {
+    final t = Site.of(c);
+    final tc = TextEditingController(text: '$cur');
+    final n = await showDialog<int>(context: c, builder: (d) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+      backgroundColor: t.dark ? const Color(0xFF16142B) : const Color(0xFFFFFAF0),
+      title: Text('روح لصفحة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: t.heading)),
+      content: TextField(controller: tc, autofocus: true, keyboardType: TextInputType.number, style: TextStyle(color: t.heading), decoration: InputDecoration(hintText: '1 - $total', hintStyle: TextStyle(color: t.muted)), onSubmitted: (v) => Navigator.pop(d, int.tryParse(v))),
+      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text('إلغاء', style: TextStyle(color: t.muted))), TextButton(onPressed: () => Navigator.pop(d, int.tryParse(tc.text)), child: Text('روح', style: TextStyle(color: t.navy, fontWeight: FontWeight.w800)))],
+    )));
+    if (n != null && n >= 1 && n <= total) ctl.goToPage(pageNumber: n);
+  }
+  void _toggleFull() {
+    setState(() => full = !full);
+    SystemChrome.setEnabledSystemUIMode(full ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+  }
   int cur = 1, total = 1;
   bool err = false;
   String? localPath;
@@ -39,7 +59,7 @@ class _ReaderPageState extends State<ReaderPage> {
   Future<void> _loadLocal() async { final p = await downloads.pathOf(widget.l); if (mounted && p != localPath) setState(() => localPath = p); }
   void _dlChanged() { if (mounted) setState(() {}); }
   @override
-  void dispose() { downloads.removeListener(_dlChanged); ctl.removeListener(_sync); super.dispose(); }
+  void dispose() { if (full) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge); searcher.removeListener(_sr); searcher.dispose(); searchCtl.dispose(); downloads.removeListener(_dlChanged); ctl.removeListener(_sync); super.dispose(); }
 
   Widget _rdBtn(BuildContext c, Widget child, VoidCallback? onTap, {double minW = 40}) {
     final t = Site.of(c);
@@ -95,6 +115,7 @@ class _ReaderPageState extends State<ReaderPage> {
         margin: 8,
         maxScale: 4,
         onViewerReady: (doc, controller) => _sync(),
+        pagePaintCallbacks: [searcher.pageTextMatchPaintCallback],
         loadingBannerBuilder: (ctx, bytes, total) => Center(child: Text('بيجهّز الملف…', style: TextStyle(fontSize: 15, color: t.muted))),
         errorBannerBuilder: (ctx, e, st, ref) => Center(child: Padding(padding: const EdgeInsets.all(16), child: Text('الملف مش راضي يفتح، جرّب تاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.9, color: t.muted)))),
       );
@@ -107,7 +128,7 @@ class _ReaderPageState extends State<ReaderPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(children: [
-        ClipRRect(
+        if (!full) ClipRRect(
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
@@ -141,9 +162,9 @@ class _ReaderPageState extends State<ReaderPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(M.padX - 2, 8, M.padX - 2, 10),
+          padding: const EdgeInsets.fromLTRB(M.padX - 2, 8, M.padX - 2, 6),
           child: Row(children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
+            TapScale(scale: .96, onTap: ctl.isReady ? () => _jump(c) : null, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text('صفحة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
               const SizedBox(width: 6),
               Text('$cur', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
@@ -151,12 +172,47 @@ class _ReaderPageState extends State<ReaderPage> {
               Text('من', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
               const SizedBox(width: 6),
               Text('$total', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
-            ]),
-            const SizedBox(width: 12),
+            ])),
+            const Spacer(),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_up, size: 22, color: navyT), ctl.isReady && cur > 1 ? () => ctl.goToPage(pageNumber: cur - 1) : null),
+            const SizedBox(width: 6),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_down, size: 22, color: navyT), ctl.isReady && cur < total ? () => ctl.goToPage(pageNumber: cur + 1) : null),
+            const SizedBox(width: 6),
             _rdBtn(c, Text('ملائم', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navyT)), ctl.isReady ? () => ctl.goToPage(pageNumber: cur) : null, minW: 56),
           ]),
         ),
         Padding(
+          padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 8),
+          child: Row(children: [
+            _rdBtn(c, Icon(Icons.zoom_in, size: 22, color: navyT), ctl.isReady ? () => ctl.zoomUp() : null),
+            const SizedBox(width: 6),
+            _rdBtn(c, Icon(Icons.zoom_out, size: 22, color: navyT), ctl.isReady ? () => ctl.zoomDown() : null),
+            const SizedBox(width: 6),
+            _rdBtn(c, Icon(searching ? Icons.search_off : Icons.search, size: 21, color: navyT), ctl.isReady ? () { setState(() { searching = !searching; if (!searching) { searcher.resetTextSearch(); searchCtl.clear(); } }); } : null),
+            const SizedBox(width: 6),
+            _rdBtn(c, Icon(full ? Icons.fullscreen_exit : Icons.fullscreen, size: 22, color: navyT), _toggleFull),
+          ]),
+        ),
+        if (searching) Padding(
+          padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 8),
+          child: Row(children: [
+            Expanded(child: Container(
+              height: 40, padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), border: Border.all(color: t.line)),
+              child: TextField(controller: searchCtl, textInputAction: TextInputAction.search, style: TextStyle(fontSize: 14.5, color: t.heading),
+                decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: 'دوّر في الملف', hintStyle: TextStyle(color: t.muted, fontSize: 14), contentPadding: const EdgeInsets.symmetric(vertical: 12)),
+                onChanged: (v) { if (v.trim().isEmpty) { searcher.resetTextSearch(); } else { searcher.startTextSearch(v.trim()); } },
+                onSubmitted: (v) { if (v.trim().isNotEmpty) searcher.goToNextMatch(); }),
+            )),
+            const SizedBox(width: 8),
+            Text(searchCtl.text.trim().isEmpty ? '' : searcher.matches.isEmpty ? (searcher.isSearching ? '…' : 'مفيش') : '${(searcher.currentIndex ?? 0) + 1}/${searcher.matches.length}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navyT)),
+            const SizedBox(width: 8),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_up, size: 22, color: navyT), searcher.hasMatches ? () => searcher.goToPrevMatch() : null),
+            const SizedBox(width: 6),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_down, size: 22, color: navyT), searcher.hasMatches ? () => searcher.goToNextMatch() : null),
+          ]),
+        ),
+        if (!full) Padding(
           padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 10),
           child: _downloadBtn(c, l, navyT),
         ),

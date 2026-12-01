@@ -244,6 +244,12 @@ class _GateState extends State<Gate> {
     super.initState();
     // harness: ?demo=<role> boots straight into the shell with preview data, no Firebase
     final dm = Uri.base.queryParameters['demo'];
+    if (dm == 'splash' || dm == 'login' || dm == 'qr' || dm == 'name') { // harness: logged-out screens
+      if (Uri.base.queryParameters['theme'] == 'light') siteTheme.set(false);
+      ready = dm != 'splash'; user = null;
+      if (dm == 'qr' || dm == 'name') WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => dm == 'qr' ? const QrScanPage(fakeCamera: ColoredBox(color: Color(0xFF111111))) : const NameLogin())); });
+      return;
+    }
     if (dm != null) {
       demoMode = true;
       me = {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
@@ -311,23 +317,23 @@ class _GateState extends State<Gate> {
 class Splash extends StatelessWidget {
   const Splash({super.key});
   @override
-  Widget build(BuildContext c) => Scaffold(
+  Widget build(BuildContext c) { final t = Site.of(c); return Scaffold(
         backgroundColor: Colors.transparent,
         body: SiteBackground(
           child: Container(
           alignment: Alignment.center,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Emblem(190),
-            const SizedBox(height: 18),
-            const Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
+            const Emblem(250),
+            const SizedBox(height: 20),
+            Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: t.heading)),
             const SizedBox(height: 4),
-            const Text('شبرا الخيمة', style: TextStyle(fontSize: 14, color: muted)),
+            Text('شبرا الخيمة', style: TextStyle(fontSize: 14, color: t.muted)),
             const SizedBox(height: 22),
-            const SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3, color: navy2, backgroundColor: Color(0x1A2D2563))),
+            SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3, color: t.dark ? const Color(0xFF8B7FFF) : navy2, backgroundColor: t.line)),
           ]),
         ),
         ),
-      );
+      ); }
 }
 
 /// The emblem, decoded at the size it is drawn (cheap on a 2GB phone) from the PNG so every
@@ -634,39 +640,39 @@ class _NameLoginState extends State<NameLogin> {
     }
   }
 
-  Widget field(String label, TextEditingController ctl, {bool pw = false}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: navy)),
+  Widget field(BuildContext c, String label, TextEditingController ctl, {bool pw = false}) { final t = Site.of(c); return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.navy)),
         const SizedBox(height: 6),
         Container(
           height: 54, padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1A2D2563), width: 1.5)),
+          decoration: BoxDecoration(color: t.dark ? const Color(0x12FFFFFF) : const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line, width: 1.5)),
           child: Row(children: [
-            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: const TextStyle(color: muted, fontSize: 14)), style: const TextStyle(fontSize: 15, color: ink))),
-            if (pw) GestureDetector(onTap: () => setState(() => show = !show), child: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: navy.withOpacity(.6), size: 20)),
+            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: TextStyle(color: t.muted, fontSize: 14)), style: const TextStyle(fontSize: 15, color: ink))),
+            if (pw) GestureDetector(onTap: () => setState(() => show = !show), child: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: t.muted, size: 20)),
           ]),
         ),
-      ]);
+      ]); }
 
   @override
-  Widget build(BuildContext c) => Scaffold(
+  Widget build(BuildContext c) { final t = Site.of(c); return Scaffold(
+        backgroundColor: Colors.transparent,
         body: Container(
-          decoration: bgDeco(),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               child: Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.arrow_back, color: navy, size: 20))),
-                  const Text('دخول', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: navy)),
+                  GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: t.dark ? const Color(0x12FFFFFF) : const Color(0xBFFFFFFF), border: Border.all(color: t.line), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.arrow_back, color: t.navy, size: 20))),
+                  Text('دخول', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: t.heading)),
                   const SizedBox(width: 40),
                 ]),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xC7FFFFFF), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x1A785A1E), blurRadius: 26, offset: Offset(0, 10))]),
+                  decoration: BoxDecoration(color: t.dark ? const Color(0x0FFFFFFF) : const Color(0xC7FFFFFF), borderRadius: BorderRadius.circular(22), border: Border.all(color: t.line)),
                   child: Column(children: [
-                    field('الاسم', name), const SizedBox(height: 12),
-                    field('كلمة السر', pass, pw: true), const SizedBox(height: 12),
+                    field(c, 'الاسم', name), const SizedBox(height: 12),
+                    field(c, 'كلمة السر', pass, pw: true), const SizedBox(height: 12),
                     PriBtn('دخول', go, busy: busy),
                   ]),
                 ),
@@ -676,7 +682,7 @@ class _NameLoginState extends State<NameLogin> {
             ),
           ),
         ),
-      );
+      ); }
 }
 
 class Shell extends StatefulWidget {
