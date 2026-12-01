@@ -1,6 +1,14 @@
+(function(){var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(!ios)return;window.__ios=true;
+var a=document.getElementById('b-uni');if(!a)return;
+a.href='../';a.removeAttribute('aria-disabled');a.removeAttribute('rel');
+a.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>افتح الموقع الآن';
+var h=document.querySelector('.hint');if(h)h.textContent='على الآيفون الموقع بيشتغل زي التطبيق. افتحه من Safari واختار «إضافة إلى الشاشة الرئيسية».';
+var m=document.querySelector('.meta');if(m)m.style.display='none';
+var pl=document.querySelector('.pill');if(pl)pl.lastChild.textContent=' للآيفون والأندرويد';
+})();
 fetch('release.json',{cache:'no-store'}).then(r=>r.json()).then(r=>{
  const $=s=>document.querySelector(s);
- const set=(id,o)=>{const a=$(id);if(o&&/^https:\/\/github\.com\/Abanoub-Nassif\/scouts-app\/releases\//.test(o.url||'')){a.href=o.url;a.removeAttribute('aria-disabled');a.rel='noopener noreferrer'}};
+ const set=(id,o)=>{if(window.__ios)return;const a=$(id);if(o&&/^https:\/\/github\.com\/Abanoub-Nassif\/scouts-app\/releases\//.test(o.url||'')){a.href=o.url;a.removeAttribute('aria-disabled');a.rel='noopener noreferrer'}};
  if(r.version){$('#ver').textContent='النسخة '+r.version}
  set('#b-uni',r.universal);
  if(r.universal&&r.universal.size)$('#m-size').textContent=r.universal.size;
