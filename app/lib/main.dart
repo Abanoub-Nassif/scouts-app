@@ -850,7 +850,7 @@ class NavBar extends StatelessWidget {
   Widget build(BuildContext c) {
     final t = Site.of(c);
     final ts = MediaQuery.textScalerOf(c).clamp(maxScaleFactor: 1.15);
-    final off = t.dark ? const Color(0xFF8E8CAB) : t.muted;
+    final off = t.dark ? const Color(0xFF8E8CAB) : const Color(0xFF3A3566); // site: .tabbar div colour in light
     final on = t.dark ? const Color(0xFFD4CFFF) : t.navy2;
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, M.tabBottom + MediaQuery.paddingOf(c).bottom),
