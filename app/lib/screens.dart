@@ -260,7 +260,9 @@ class LibTile extends StatelessWidget {
   final LibItem l;
   const LibTile(this.l, {super.key});
   @override
-  Widget build(BuildContext c) {
+  Widget build(BuildContext c) => ListenableBuilder(listenable: downloads, builder: (c, _) => _build(c));
+
+  Widget _build(BuildContext c) {
     final t = Site.of(c);
     final isPdf = l.kind == 'pdf', isVid = l.kind == 'video';
     final col = (t.dark ? _covGradsDark : _covGrads)[l.col];
