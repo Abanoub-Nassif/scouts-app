@@ -435,7 +435,7 @@ class _LibraryTabState extends State<LibraryTab> {
       if (rest.isNotEmpty)
         LibGrid(rest),
       if (audio.isNotEmpty) ...[
-        const SizedBox(height: 2),
+        const SizedBox(height: 14),
         ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l, widget.d.stageLabel(l.stage)))),
       ],
       if (rest.isEmpty && audio.isEmpty) const Empty('مفيش حاجة هنا لسه'),
