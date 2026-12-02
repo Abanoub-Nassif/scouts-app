@@ -1,3 +1,4 @@
+import 'bg_dl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -75,6 +76,7 @@ Future<void> main() async {
   } catch (_) {}
   downloads.init();
   runApp(const ScoutsApp());
+  Bg.init();
 }
 
 class ScoutsApp extends StatelessWidget {

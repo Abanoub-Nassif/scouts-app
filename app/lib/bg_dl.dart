@@ -19,7 +19,10 @@ class Bg {
         progressBar: true,
         tapOpensFile: true,
       );
+      // run every download as a foreground service so it survives leaving the app / screen off / Doze
+      await FileDownloader().configure(androidConfig: [(Config.runInForeground, Config.always)]);
       await FileDownloader().trackTasks();
+      await FileDownloader().resumeFromBackground();
       final st = await FileDownloader().permissions.status(PermissionType.notifications);
       if (st != PermissionStatus.granted) await FileDownloader().permissions.request(PermissionType.notifications);
     } catch (_) {}
