@@ -73,20 +73,15 @@ class SiteTheme {
   List<double> get pagePositions => dark ? const [0, .5, 1] : const [0, .45, 1];
 
   // the three fixed radial glows the site paints over the dark background
-  List<SiteGlow> get glows => dark
-      ? const [
-          SiteGlow(Alignment(.76, -.88), Size(.60, .38), Color(0x386E5AFF)), // 60% 38% at 88% 6%
-          SiteGlow(Alignment(-.88, .04), Size(.55, .34), Color(0x29503CC8)), // 55% 34% at 6% 52%
-          SiteGlow(Alignment(.60, .92), Size(.50, .30), Color(0x17C9A24A)), // 50% 30% at 80% 96%
-        ]
-      : const [];
+  // glows removed (1.0.6): calmer background, blur only
+  List<SiteGlow> get glows => const [];
 
   // buttons
   LinearGradient get priGrad => dark
       ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8B7DFF), Color(0xFF5A49C9)]) // 140deg
       : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A3D99), Color(0xFF2D2563)]);
   List<BoxShadow> get priShadow => dark
-      ? const [BoxShadow(color: Color(0x616E5AFF), blurRadius: 28, offset: Offset(0, 10)), BoxShadow(color: Color(0x40FFFFFF), blurRadius: 1, offset: Offset(0, 1))]
+      ? const [BoxShadow(color: Color(0x40000000), blurRadius: 14, offset: Offset(0, 6))]
       : const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 24, offset: Offset(0, 12))];
   Color get secBg => dark ? const Color(0x0FFFFFFF) : const Color(0x0F2D2563);
   Color get secText => dark ? const Color(0xFFD4CFFF) : const Color(0xFF2D2563);

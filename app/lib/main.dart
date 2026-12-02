@@ -852,7 +852,7 @@ class TopAvatar extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: t.priGrad, // 140deg navy2->navy in light, the purple --gl in dark
-          boxShadow: t.dark ? const [BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 0, spreadRadius: .5), BoxShadow(color: Color(0x663C50C8), blurRadius: 18, offset: Offset(0, 6))] : null,
+          boxShadow: t.dark ? const [BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 0, spreadRadius: .5)] : null,
           image: photo.isNotEmpty ? DecorationImage(image: CachedNetworkImageProvider(photo), fit: BoxFit.cover) : null,
         ),
         child: photo.isEmpty
@@ -971,7 +971,7 @@ class NavBar extends StatelessWidget {
                             ),
                             border: Border.all(color: t.dark ? const Color(0x47AA9EFF) : const Color(0x1A4A3D99)),
                             boxShadow: t.dark
-                                ? const [BoxShadow(color: Color(0x598B7DFF), blurRadius: 22)]
+                                ? null
                                 : const [BoxShadow(color: Color(0x334A3D99), blurRadius: 16, offset: Offset(0, 5))],
                           ),
                         ),

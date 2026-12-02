@@ -108,7 +108,7 @@ class PostAvatar extends StatelessWidget {
     final t = Site.of(c);
     return Container(
       width: 36, height: 36, alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, gradient: t.priGrad, boxShadow: t.dark ? const [BoxShadow(color: Color(0x663C50C8), blurRadius: 14, offset: Offset(0, 4))] : null),
+      decoration: BoxDecoration(shape: BoxShape.circle, gradient: t.priGrad, boxShadow: null),
       child: Text(ini, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
     );
   }
@@ -500,7 +500,7 @@ class _LibraryTabState extends State<LibraryTab> {
                   color: f == ch[0] ? (t.dark ? const Color(0xFF6C5CE7) : navy) : (t.dark ? const Color(0x12FFFFFF) : const Color(0xB8FFFFFF)),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: f == ch[0] ? (t.dark ? const Color(0xFF8B7DFF) : navy) : t.line),
-                  boxShadow: f == ch[0] && t.dark ? const [BoxShadow(color: Color(0x598B7DFF), blurRadius: 18)] : null,
+                  boxShadow: null,
                 ),
                 child: Text(ch[1], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : (t.dark ? const Color(0xFFD4CFFF) : navy))),
               ),
