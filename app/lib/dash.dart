@@ -238,7 +238,7 @@ class _DashPageState extends State<DashPage> {
 
   Future<void> newMember({bool admin = false}) async {
     final n = TextEditingController(), dad = TextEditingController(), dadPh = TextEditingController();
-    final mom = TextEditingController(), momPh = TextEditingController(), bd = TextEditingController(), addr = TextEditingController();
+    final mom = TextEditingController(), momPh = TextEditingController(), bd = TextEditingController(), addr = TextEditingController(), ownPh = TextEditingController();
     String st = widget.data.stageKey == 'all' ? 'k' : widget.data.stageKey;
     String g = 'm', role = 'stage';
     final ok = await showSiteDialog<bool>(
@@ -251,12 +251,17 @@ class _DashPageState extends State<DashPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if(admin) DropdownButtonFormField<String>(value:role,decoration:const InputDecoration(labelText:'الصلاحية'),items:const[DropdownMenuItem(value:'stage',child:Text('أدمن مرحلة')),DropdownMenuItem(value:'super',child:Text('أدمن كبير'))],onChanged:(v)=>set(()=>role=v??'stage')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
+              if (admin) ...[
+                TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه')),
+                TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب (اختياري)')),
+              ] else ...[
               TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
               TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
               TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
               TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
               TextField(controller: bd, decoration: const InputDecoration(labelText: 'تاريخ الميلاد')),
               TextField(controller: addr, decoration: const InputDecoration(labelText: 'العنوان')),
+              ],
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: st,
@@ -267,7 +272,7 @@ class _DashPageState extends State<DashPage> {
                 ],
                 onChanged: (v) => set(() => st = v ?? st),
               ),
-              DropdownButtonFormField<String>(
+              if (!admin) DropdownButtonFormField<String>(
                 value: g,
                 decoration: const InputDecoration(labelText: 'النوع'),
                 items: const [
@@ -287,6 +292,7 @@ class _DashPageState extends State<DashPage> {
     );
     if (ok != true) return;
     if (n.text.trim().isEmpty) { toast('اكتب اسم العضو', true); return; }
+    if (admin && ownPh.text.trim().isEmpty) { toast('اكتب تليفون الأدمن', true); return; }
     if (!admin && dadPh.text.trim().isEmpty && momPh.text.trim().isEmpty) { toast('لازم رقم واحد على الأقل من أولياء الأمور', true); return; }
     if (!isSup && st != widget.data.stageKey) { toast('تقدر تضيف في مرحلتك بس', true); return; }
     try {
@@ -310,7 +316,7 @@ class _DashPageState extends State<DashPage> {
       final lk = loginKey(key);
       try {
         await db.collection('members').doc(uid).set({
-          'n': key, 'key': key, 's': admin && role=='super'?'all':st, 'g': g, 'bd': bd.text.trim(), 'phone': '',
+          'n': key, 'key': key, 's': admin && role=='super'?'all':st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(),
           'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(),
           'addr': addr.text.trim(), 'notes': '', 'e': email, 'code': code,
           'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,

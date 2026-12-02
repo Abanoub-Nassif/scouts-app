@@ -352,6 +352,7 @@ function openAdm(a){
  $d('#adm-name').value=a?unesc(a.n):'';segSet('adm-g',a?a.g:'');syncBY('adm');$d('#adm-bd').value=a?a.bd||'':'';$d('#adm-phone').value=a?unesc(a.phone||''):'';
  $d('#adm-role').value=a&&a.role!=='stage'?'super':'stage';$d('#adm-stage').value=a&&a.role==='stage'?a.s:(dSF!=='all'?dSF:'k');
  $d('#adm-pass').value=a?(a.pw||genPw()):genPw();
+ $d('#adm-dadph').value=a?unesc(a.dadPh||''):'';['#adm-phrow','#adm-byw','#adm-bdw'].forEach(s=>{$d(s).style.display=a?'':'none'});$d('#adm-dadw').style.display=a?'none':'';
  const own=a&&a.role==='owner';$d('#adm-role').disabled=!!own||(a&&a.id===(me&&me.i));
  $d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none';
  setAdmPhoto(a?a.photo:'');syncBY('adm');try{wireCopy($d('#modal-adm'))}catch(e){}openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
@@ -366,8 +367,9 @@ D2('#adm-new','click',()=>openAdm(null));
 D2('#adm-save','click',()=>{
  const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن',1);$d('#adm-name').focus();return}
  if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود',1);return}
+ if(!admEdit&&!$d('#adm-phone').value.trim()){toast('اكتب رقم الأدمن',1);$d('#adm-phone').focus();return}
  const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان',1);return}
- const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
+ const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),dadPh:admEdit?(admEdit.dadPh||''):$d('#adm-dadph').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
  else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
  closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
