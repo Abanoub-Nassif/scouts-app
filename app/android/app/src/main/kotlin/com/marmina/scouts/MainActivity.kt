@@ -59,14 +59,14 @@ class MainActivity: FlutterActivity() {
                     }
                     "saveImage", "savePdf" -> {
                         val pdf=call.method=="savePdf"
-                        val mime=if(pdf)"application/pdf" else "image/png"
+                        val mime=if(pdf)"application/pdf" else (call.argument<String>("mime") ?: "image/png")
                         if(Build.VERSION.SDK_INT>=29){
-                            val values=ContentValues().apply {put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,mime);put(MediaStore.Images.Media.RELATIVE_PATH,if(pdf)"Download/Scouts" else "Pictures/Scouts");put(MediaStore.Images.Media.IS_PENDING,1)}
+                            val values=ContentValues().apply {put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,mime);put(MediaStore.Images.Media.RELATIVE_PATH,if(pdf)"Download/Scouts-QR-Cards" else "Pictures/Scouts");put(MediaStore.Images.Media.IS_PENDING,1)}
                             val uri=contentResolver.insert(if(pdf)MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: throw Exception("insert failed")
                             try {contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: throw Exception("write failed");values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);contentResolver.update(uri,values,null,null)
                                 var shown=name
                                 try{contentResolver.query(uri,arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),null,null,null)?.use{c->if(c.moveToFirst())shown=c.getString(0)}}catch(e:Exception){}
-                                result.success("saved|"+uri.toString()+"|"+(if(pdf)"Download/Scouts/" else "Pictures/Scouts/")+shown)}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
+                                result.success("saved|"+uri.toString()+"|"+(if(pdf)"Download/Scouts-QR-Cards/" else "Pictures/Scouts/")+shown)}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
                         }else{
                             if(pendingResult!=null){result.error("busy","Save already open",null);return@setMethodCallHandler}
                             pendingBytes=bytes;pendingResult=result

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -39,7 +40,7 @@ String loginKey(String n) => sha256.convert(utf8.encode(nameKey(n))).toString();
 Map<String, dynamic>? cachedMe;
 Object? _enc(Object? o) => o is Timestamp ? o.millisecondsSinceEpoch : o.toString();
 Future<void> saveSess(String uid, Map<String, dynamic> me) async {
-  try { (await SharedPreferences.getInstance()).setString('sess_me', jsonEncode({'uid': uid, 'me': {for (final k in const ['n', 's', 'g', 'r', 'code', 'photo']) k: me[k]}}, toEncodable: _enc)); } catch (_) {}
+  try { (await SharedPreferences.getInstance()).setString('sess_me', jsonEncode({'uid': uid, 'me': {for (final k in const ['n', 's', 'g', 'r', 'code', 'photo', 'tok']) k: me[k]}}, toEncodable: _enc)); } catch (_) {}
 }
 Future<void> wipeSess() async {
   try {
@@ -214,7 +215,7 @@ AppData demoShellData(String role) {
     {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
     [
       Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
-      Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
+      Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', media: [Media('image', Uri.base.resolve('img1.png').toString()), Media('image', Uri.base.resolve('img2.png').toString())], by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
       Post(id: 'p3', title: 'نتيجة مسابقة الإشارات', body: 'مبروك لفريق النسور، وشكراً لكل المشاركين.', by: 'قائد المرحلة', ts: now - 400000000),
     ],
     [
@@ -843,7 +844,7 @@ class TopAvatar extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: t.priGrad, // 140deg navy2->navy in light, the purple --gl in dark
           boxShadow: t.dark ? const [BoxShadow(color: Color(0x1FFFFFFF), blurRadius: 0, spreadRadius: .5), BoxShadow(color: Color(0x663C50C8), blurRadius: 18, offset: Offset(0, 6))] : null,
-          image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null,
+          image: photo.isNotEmpty ? DecorationImage(image: CachedNetworkImageProvider(photo), fit: BoxFit.cover) : null,
         ),
         child: photo.isEmpty
             ? Center(child: Text(name.isEmpty ? '' : name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)))

@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'net_img.dart';
 import 'site_sheet.dart';
 import 'crop.dart';
 import 'card_export.dart';
@@ -53,7 +55,7 @@ class _DashPageState extends State<DashPage> {
     tab = widget.initialTab;
     final dlg = Uri.base.queryParameters['dlg'];
     if (dlg != null) WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 700), () {
-      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'qrok') qrSavedDialog(context, 'x://demo', 'Download/Scouts/scouts-qr-cards.pdf'); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
+      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'qrok') qrSavedDialog(context, 'x://demo', 'Download/Scouts-QR-Cards/scouts-qr-cards.pdf'); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
     }));
     if (Uri.base.queryParameters['drawer'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 600), () => sk.currentState?.openDrawer()));
     if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
@@ -588,7 +590,7 @@ class _DashPageState extends State<DashPage> {
 
   Widget av(String name, String photo, double size) => Container(
         width: size, height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: T.dark ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF8B7DFF), Color(0xFF5A49C9)]) : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), image: photo.isNotEmpty ? DecorationImage(image: NetworkImage(photo), fit: BoxFit.cover) : null),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: T.dark ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF8B7DFF), Color(0xFF5A49C9)]) : const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3D99), navy]), image: photo.isNotEmpty ? DecorationImage(image: CachedNetworkImageProvider(photo), fit: BoxFit.cover) : null),
         alignment: Alignment.center,
         child: photo.isEmpty ? Text(name.trim().isEmpty ? '' : name.trim().characters.first, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * .4)) : null,
       );
@@ -939,7 +941,7 @@ class _DashPageState extends State<DashPage> {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(color: const Color(0xD6FFFFFF), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xEBFFFFFF)), boxShadow: const [BoxShadow(color: Color(0x17785A1E), blurRadius: 24, offset: Offset(0, 10))]),
         child: Row(children: [
-          SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => libArt(l)) : libArt(l)),
+          SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? NetImg(l.poster, fit: BoxFit.cover, error: libArt(l)) : libArt(l)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy, height: 1.4)),

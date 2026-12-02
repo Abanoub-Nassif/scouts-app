@@ -1,3 +1,4 @@
+import 'net_img.dart';
 import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -139,7 +140,7 @@ class _VideoPageState extends State<VideoPage> {
                 aspectRatio: 16 / 9,
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
-                  if (l.poster.isNotEmpty && !ready) Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  if (l.poster.isNotEmpty && !ready) NetImg(l.poster, fit: BoxFit.cover, error: const SizedBox.shrink()),
                   if (ready) Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!))),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,

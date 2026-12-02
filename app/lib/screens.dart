@@ -1,3 +1,5 @@
+import 'net_img.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'video_page.dart';
 import 'site_sheet.dart';
 import 'downloads.dart';
@@ -24,6 +26,7 @@ import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn;
 import 'site_tokens.dart';
 import 'audio_page.dart';
 import 'update_dialog.dart';
+import 'image_viewer.dart';
 
 /// site .card / .post / .lit surface: light = white 78% + soft warm shadow; dark = glass gradient + hairline + inset highlight (no blur, like the site)
 BoxDecoration cardDeco([BuildContext? c, double r = 22]) {
@@ -150,12 +153,18 @@ class NewsCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: !m.isVideo
-                ? Image.network(m.thumb.isNotEmpty ? m.thumb : m.src, fit: BoxFit.cover, height: 170, width: double.infinity,
-                    loadingBuilder: (c, ch, pr) => pr == null ? ch : Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563)),
-                    errorBuilder: (_, __, ___) => Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted)))
+                ? (full
+                    ? GestureDetector(
+                        onTap: () { final imgs = p.media.where((x) => !x.isVideo).toList(); ImageViewer.open(c, imgs.map((x) => x.src).toList(), imgs.indexOf(m), 'post'); },
+                        child: NetImg(m.src, fit: BoxFit.fitWidth, width: double.infinity,
+                            loading: Container(height: 220, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3))),
+                            error: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted))))
+                    : NetImg(m.thumb.isNotEmpty ? m.thumb : m.src, fit: BoxFit.cover, height: 170, width: double.infinity,
+                        loading: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563)),
+                        error: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted))))
                 : Stack(alignment: Alignment.center, children: [
                     Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
-                        child: m.posterUrl.isEmpty ? null : Image.network(m.posterUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                        child: m.posterUrl.isEmpty ? null : NetImg(m.posterUrl, fit: BoxFit.cover, error: const SizedBox.shrink())),
                     const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
                   ]),
           ),
@@ -300,7 +309,7 @@ class LibTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(alignment: Alignment.center, children: [
-          if (l.poster.isNotEmpty) Positioned.fill(child: Image.network(l.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          if (l.poster.isNotEmpty) Positioned.fill(child: NetImg(l.poster, fit: BoxFit.cover, error: const SizedBox.shrink())),
           if (isVid)
             Container(
               width: 46, height: 46, alignment: Alignment.center,
@@ -523,12 +532,23 @@ class _ProfileTabState extends State<ProfileTab> {
 
   Future<void> loadToken() async {
     final own = (widget.d.me['tok'] ?? '') as String;
-    if (RegExp(r'^[A-Za-z0-9]{24}$').hasMatch(own)) { if (mounted) setState(() { token = own; tokenLoading = false; }); return; }
+    final ok = RegExp(r'^[A-Za-z0-9]{24}$');
+    if (ok.hasMatch(own)) { if (mounted) setState(() { token = own; tokenLoading = false; }); return; }
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    // the saved card shows on the first frame; a fresh read below only replaces it if different
     try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final c = (await SharedPreferences.getInstance()).getString('sess_tok');
+      if (c != null && uid != null && c.startsWith('$uid|') && ok.hasMatch(c.substring(uid.length + 1)) && mounted) {
+        setState(() { token = c.substring(uid.length + 1); tokenLoading = false; });
+      }
+    } catch (_) {}
+    try {
       if (uid != null) {
         final q = await FirebaseFirestore.instance.collection('qr').where('uid', isEqualTo: uid).limit(1).get();
-        if (q.docs.isNotEmpty && mounted) { token = q.docs.first.id; }
+        if (q.docs.isNotEmpty && mounted) {
+          token = q.docs.first.id;
+          if (ok.hasMatch(token)) { try { (await SharedPreferences.getInstance()).setString('sess_tok', '$uid|$token'); } catch (_) {} }
+        }
       }
     } catch (_) {}
     if (mounted) setState(() => tokenLoading = false);
@@ -588,6 +608,8 @@ class _ProfileTabState extends State<ProfileTab> {
         else if (demoSheet == 'dash') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DashPage(widget.d, previewMembers: const [{'uid': 'u1', 'n': 'مارمينا نصيف', 'r': 'owner', 'code': 'owner', 'bd': '1998-01-01', 'phone': '01000000000'}, {'uid': 'a2', 'n': 'كيرلس سمير', 'r': 'stage', 's': 'a', 'code': 'a2', 'bd': '1999-05-05', 'phone': '01000000001'}, {'uid': 'm1', 'n': 'بيشوي عادل', 's': 'm', 'bd': '2009-01-19', 'code': 'm3', 'phone': '', 'dadPh': ''}, {'uid': 'm2', 'n': 'مريم جورج', 's': 'k', 'bd': '2012-06-11', 'code': 'm2', 'phone': '01212345678', 'dadPh': '01512345678'}, {'uid': 'm3', 'n': 'يوسف مينا', 's': 'a', 'bd': '2015-03-02', 'code': 'm1', 'phone': '', 'dadPh': ''}], initialTab: int.tryParse(Uri.base.queryParameters['dtab'] ?? '') ?? 0)));
         else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
+        else if (demoSheet == 'imgv') ImageViewer.open(context, [Uri.base.resolve('img1.png').toString(), Uri.base.resolve('img2.png').toString()], 0, 'post');
+        else if (demoSheet == 'postfull') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostPage(widget.d.posts.firstWhere((x) => x.id == 'p2'), 'كل المراحل')));
         else if (demoSheet != null && demoSheet.startsWith('upd-')) UpdateDialog.demoShow(context, demoSheet.substring(4));
         else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: const Text('نسخة جديدة 1.2.0'), content: const Text('اتنزّلها وثبّتها فوق القديمة.'),

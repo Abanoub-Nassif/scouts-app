@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -164,22 +166,66 @@ class AppData extends ChangeNotifier {
 
   void updateMe(String k, dynamic v) { me[k] = v; notifyListeners(); }
 
+  Object? _enc(Object? o) => o is Timestamp ? o.millisecondsSinceEpoch : o.toString();
+
+  /// keys start with sess_ so a sign-out wipes them with the session
+  Future<void> _saveList(String key, QuerySnapshot<Map<String, dynamic>> sn) async {
+    try {
+      final rows = [for (final d in sn.docs) {'id': d.id, 'd': d.data()}];
+      (await SharedPreferences.getInstance()).setString('sess_c_$key', jsonEncode(rows, toEncodable: _enc));
+    } catch (_) {}
+  }
+
+  List<Map<String, dynamic>> _readList(SharedPreferences p, String key) {
+    try {
+      final raw = p.getString('sess_c_$key');
+      if (raw == null) return const [];
+      return [for (final r in jsonDecode(raw) as List) {'id': r['id'], 'd': Map<String, dynamic>.from(r['d'] as Map)}];
+    } catch (_) { return const []; }
+  }
+
+  /// show what was saved last time on the very first frame
+  Future<void> _restore() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final st = stageKey;
+      var any = false;
+      for (final v in {'all', st}) {
+        final a = _readList(p, 'posts_$v');
+        if (a.isNotEmpty) { _p[v] = a.map((r) => Post.from(r['id'] as String, r['d'] as Map<String, dynamic>)).where((x) => x.kind == 'news').toList(); any = true; }
+        final b = _readList(p, 'library_$v');
+        if (b.isNotEmpty) { _l[v] = b.map((r) => LibItem.from(r['id'] as String, r['d'] as Map<String, dynamic>)).toList(); any = true; }
+      }
+      if (isAdm) {
+        final c = _readList(p, 'posts_admins');
+        if (c.isNotEmpty) { _p['admins'] = c.map((r) => Post.from(r['id'] as String, r['d'] as Map<String, dynamic>)).toList(); any = true; }
+      }
+      final sj = p.getString('sess_c_stages');
+      if (sj != null) { final l = jsonDecode(sj) as List; if (l.isNotEmpty) stages = l.map((e) => Map<String, dynamic>.from(e as Map)).toList(); }
+      if (any) loaded = true;
+    } catch (_) {}
+  }
+
   Future<void> load(Map<String, dynamic> member) async {
     me = member;
+    await _restore();
+    notifyListeners();
     try {
       final c = await FirebaseFirestore.instance.collection('config').doc('app').get();
       final st = c.data()?['stages'];
-      if (st is List && st.isNotEmpty) stages = st.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (st is List && st.isNotEmpty) { stages = st.map((e) => Map<String, dynamic>.from(e as Map)).toList(); try { (await SharedPreferences.getInstance()).setString('sess_c_stages', jsonEncode(stages)); } catch (_) {} }
     } catch (_) {}
     watch();
     notifyListeners();
   }
 
   void watch() {
-    stop();
+    for (final s in _subs) { s.cancel(); }
+    _subs.clear();
     final st = stageKey;
     void pq(String val, String kind) {
       _subs.add(FirebaseFirestore.instance.collection(kind).where('s', isEqualTo: val).orderBy('ts', descending: true).limit(120).snapshots().listen((sn) {
+        if (!sn.metadata.isFromCache || sn.docs.isNotEmpty) { _saveList('${kind}_$val', sn); }
         if (kind == 'library') {
           _l[val] = sn.docs.map((d) => LibItem.from(d.id, d.data())).toList();
         } else {
@@ -196,6 +242,7 @@ class AppData extends ChangeNotifier {
     pq(st, 'library');
     if (isAdm) {
       _subs.add(FirebaseFirestore.instance.collection('posts').where('s', isEqualTo: 'admins').orderBy('ts', descending: true).limit(120).snapshots().listen((sn) {
+        _saveList('posts_admins', sn);
         _p['admins'] = sn.docs.map((d) => Post.from(d.id, d.data())).toList();
         notifyListeners();
       }, onError: (_) {}));

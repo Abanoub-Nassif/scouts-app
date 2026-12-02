@@ -57,7 +57,7 @@ Future<void> exportQrPdf(BuildContext context,List<Map<String,dynamic>> members,
 /// shown after the PDF is saved (also used by the harness)
 Future<void> qrSavedDialog(BuildContext context,String uri,String where)=>showSiteDialog<void>(context:context,builder:(c)=>AlertDialog(
    title:const Text('ملف الـPDF جاهز'),
-   content:Text(where.isNotEmpty?'اتحفظ في:\n$where\n(في تطبيق الملفات > Download > Scouts)':'اتحفظ في المكان اللي اخترته.',style:const TextStyle(height:1.7)),
+   content:Text(where.isNotEmpty?'اتحفظ في:\n$where\n(في تطبيق الملفات > Download > Scouts-QR-Cards)':'اتحفظ في المكان اللي اخترته.',style:const TextStyle(height:1.7)),
    actions:[
     TextButton(onPressed:uri.isEmpty?null:()async{try{await _channel.invokeMethod<String>('openPdf',{'uri':uri});}catch(_){if(context.mounted)appToast(context,'مفيش تطبيق يفتح الـPDF',true);}},child:const Text('افتح')),
     TextButton(onPressed:uri.isEmpty?null:()async{try{await _channel.invokeMethod<String>('sharePdf',{'uri':uri});}catch(_){if(context.mounted)appToast(context,'مقدرتش أفتح المشاركة',true);}},child:const Text('شارك/اطبع')),
