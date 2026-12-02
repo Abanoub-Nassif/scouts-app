@@ -155,6 +155,7 @@ class NewsCard extends StatelessWidget {
             final imgs = p.media.where((x) => !x.isVideo).toList();
             return MediaGrid(
               urls: [for (final m in imgs) (full || m.thumb.isEmpty) ? m.src : m.thumb],
+              stack: full,
               placeholder: t.dark ? const Color(0xFF141031) : const Color(0x142D2563),
               onTap: full ? (i) => ImageViewer.open(c, imgs.map((x) => x.src).toList(), i, 'post') : null,
             );

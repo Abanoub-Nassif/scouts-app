@@ -11,7 +11,9 @@ class MediaGrid extends StatefulWidget {
   final List<String> urls;
   final void Function(int index)? onTap;
   final Color placeholder;
-  const MediaGrid({super.key, required this.urls, this.onTap, required this.placeholder});
+  /// post page: photos stacked one under the other, each its own rounded frame, real shape kept
+  final bool stack;
+  const MediaGrid({super.key, required this.urls, this.onTap, required this.placeholder, this.stack = false});
   @override
   State<MediaGrid> createState() => _MediaGridState();
 }
@@ -30,7 +32,7 @@ class _MediaGridState extends State<MediaGrid> {
   void dispose() { _drop(); super.dispose(); }
 
   void _resolve() {
-    for (final u in widget.urls.take(5)) {
+    for (final u in (widget.stack ? widget.urls : widget.urls.take(5))) {
       if (_ar.containsKey(u)) continue;
       final ImageProvider p = kIsWeb ? NetworkImage(u) : CachedNetworkImageProvider(u);
       final s = p.resolve(const ImageConfiguration());
@@ -65,6 +67,24 @@ class _MediaGridState extends State<MediaGrid> {
     final n = widget.urls.length;
     if (n == 0) return const SizedBox.shrink();
     const g = 4.0;
+    if (widget.stack) {
+      final k = widget.urls.length;
+      return Column(children: [
+        for (var i = 0; i < k; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          AspectRatio(
+            aspectRatio: (_ar[widget.urls[i]] ?? 4 / 3).clamp(0.6, 2.0),
+            child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Stack(fit: StackFit.expand, children: [
+              _tile(i),
+              if (k > 1) Positioned(top: 8, left: 8, child: IgnorePointer(child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: const Color(0x73000000), borderRadius: BorderRadius.circular(10)),
+                child: Text('${i + 1} / $k', style: const TextStyle(color: Colors.white, fontSize: 11))))),
+            ])),
+          ),
+        ],
+      ]);
+    }
     return LayoutBuilder(builder: (ctx, bc) {
         final W = bc.maxWidth;
         final sh = [for (final u in widget.urls) _shape(u)];

@@ -457,3 +457,5 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .rd-embed iframe{display:block;width:100%;height:calc(100dvh - 150px);border:0;background:transparent}
 body.rd-embed-on #rd-zr,body.rd-embed-on .rd-pg{display:none}
 [hidden]{display:none!important}
+
+.pst{display:flex;flex-direction:column;gap:6px;margin-top:12px}.pst figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:#141031}.pst img{display:block;width:100%;height:auto;min-height:120px;object-fit:cover}.pst-n{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;border-radius:10px;padding:2px 8px;pointer-events:none;direction:ltr}
