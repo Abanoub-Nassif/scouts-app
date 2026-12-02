@@ -87,7 +87,7 @@ class _DashPageState extends State<DashPage> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: const Text('خبر جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text('خبر جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: t, decoration: const InputDecoration(labelText: 'العنوان')),
@@ -138,7 +138,7 @@ class _DashPageState extends State<DashPage> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: const Text('ملف جديد', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text('ملف جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: t, decoration: const InputDecoration(labelText: 'الاسم')),
@@ -246,7 +246,7 @@ class _DashPageState extends State<DashPage> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: Text(admin?'أدمن جديد':'عضو جديد', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text(admin?'أدمن جديد':'عضو جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if(admin) DropdownButtonFormField<String>(value:role,decoration:const InputDecoration(labelText:'الصلاحية'),items:const[DropdownMenuItem(value:'stage',child:Text('أدمن مرحلة')),DropdownMenuItem(value:'super',child:Text('أدمن كبير'))],onChanged:(v)=>set(()=>role=v??'stage')),
@@ -331,13 +331,13 @@ class _DashPageState extends State<DashPage> {
       if (mounted) {
         await showSiteDialog(context: context, builder: (c) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: const Text('العضو اتضاف ✓', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text('العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('الاسم: $key', style: const TextStyle(fontSize: 14, color: ink)),
             const SizedBox(height: 6),
-            Text('كلمة السر: $pass', style: const TextStyle(fontSize: 15, color: navy, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            Text('كلمة السر: $pass', style: TextStyle(fontSize: 15, color: T.heading, fontWeight: FontWeight.w800, letterSpacing: 1)),
             const SizedBox(height: 6),
-            Text('الكود: $code', style: const TextStyle(fontSize: 14, color: muted)),
+            Text('الكود: $code', style: TextStyle(fontSize: 14, color: T.muted)),
           ]),
           actions: [
             TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: pass)); toast('اتنسخت ✓'); }, child: const Text('انسخ كلمة السر')),
@@ -361,7 +361,7 @@ class _DashPageState extends State<DashPage> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: const Text('تعديل العضو', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text('تعديل العضو', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextButton.icon(onPressed: () async {final picked=await pickPhoto();if(picked==null||!c.mounted)return;final f=await cropPhoto(c,picked);if(f==null)return;try{final up=await uploadImage(f);set(()=>photo=up['url']!);}catch(_){toast('مش قادر أرفع الصورة',true);}},icon:const Icon(Icons.photo_outlined),label:const Text('تغيير الصورة الشخصية')),
@@ -478,7 +478,7 @@ class _DashPageState extends State<DashPage> {
   Future<bool> confirm(String what, [String verb = 'تمسح']) async {
     final ok = await showSiteDialog<bool>(context: context, builder: (c) => SiteAlert(
       backgroundColor: const Color(0xFFFFFDF8),
-      title: Text('$verb $what؟', style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 17)),
+      title: Text('$verb $what؟', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لأ', style: TextStyle(fontSize: 15))),
         TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('امسح', style: TextStyle(fontSize: 15, color: Color(0xFFB3261E), fontWeight: FontWeight.w800))),
@@ -826,7 +826,7 @@ class _DashPageState extends State<DashPage> {
       ])),
       const SizedBox(height: 12),
       card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('نشر سريع', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy))),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('نشر سريع', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading))),
         Wrap(spacing: 8, runSpacing: 8, children: [
           dbtn('خبر جديد', newPost),
           dbtn('ملف جديد', newLib, ghost: true),
@@ -944,7 +944,7 @@ class _DashPageState extends State<DashPage> {
           SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? NetImg(l.poster, fit: BoxFit.cover, error: libArt(l)) : libArt(l)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: navy, height: 1.4)),
+            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.4)),
             const SizedBox(height: 4),
             Text('${l.kind == 'pdf' ? 'PDF' : audio ? 'صوتية' : vid ? 'فيديو' : l.kind}${l.size.isEmpty ? '' : ' · ${l.size}'} · ${d.stageLabel(l.stage)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
             if (audio) const Padding(padding: EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.play_circle_fill_rounded, size: 22, color: navy), SizedBox(width: 6), Text('شغّل الصوت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy))])),
@@ -1128,54 +1128,126 @@ class _DashPageState extends State<DashPage> {
   }
 
   // ---------------------------------------------------------------- member sheet
+  Widget _mSec(String title, IconData ic, List<Widget> rows) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        decoration: BoxDecoration(color: T.secBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: T.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(ic, size: 18, color: T.navy2),
+            const SizedBox(width: 8),
+            Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: T.navy2)),
+          ]),
+          const SizedBox(height: 6),
+          ...rows,
+        ]),
+      );
+
+  Widget _mRow(String label, String val, {bool phone = false, bool last = false}) {
+    final empty = val == '—';
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: T.line))),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: TextStyle(fontSize: 12.5, color: T.muted)),
+          const SizedBox(height: 3),
+          Text(val, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: empty ? T.muted : T.ink, height: 1.4)),
+        ])),
+        if (phone && !empty) ...[
+          _mAct(Icons.call_rounded, () => launchUrl(Uri.parse('tel:$val'))),
+          const SizedBox(width: 8),
+          _mAct(Icons.copy_rounded, () { Clipboard.setData(ClipboardData(text: val)); toast('اتنسخ ✓'); }),
+        ],
+      ]),
+    );
+  }
+
+  Widget _mAct(IconData ic, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(width: 38, height: 38, decoration: BoxDecoration(color: T.dark ? const Color(0x238B7DFF) : const Color(0x122D2563), borderRadius: BorderRadius.circular(12)), child: Icon(ic, size: 18, color: T.navy2)),
+      );
+
+  Widget _mChip(String t, {bool strong = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: strong ? (T.dark ? const Color(0x338B7DFF) : const Color(0x1F2D2563)) : T.secBg, borderRadius: BorderRadius.circular(99), border: Border.all(color: T.line)),
+        child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: strong ? T.secText : T.muted, letterSpacing: .4)),
+      );
+
   Future<void> showMember(Map<String, dynamic> m) async {
     final d = widget.data;
     final tok = '${m['tok'] ?? ''}';
     final link = tok.isEmpty ? '' : siteLink(tok);
     String v(String k) => '${m[k] ?? ''}'.isEmpty ? '—' : '${m[k]}';
-    final rows = [
-      ['الاسم الكامل', v('n')], ['النوع', m['g'] == 'f' ? 'بنت' : 'ولد'], ['تاريخ الميلاد', dDate('${m['bd'] ?? ''}')], ['السن', '${dAge('${m['bd'] ?? ''}')} سنة'],
-      ['الموبايل', v('phone')], ['اسم الأب', v('dad')], ['رقم الأب', v('dadPh')], ['اسم الأم', v('mom')], ['رقم الأم', v('momPh')], ['العنوان', v('addr')],
-      ['ملاحظات', v('notes')], ['المرحلة', d.stageLabelOf(m)],
-    ];
+    final age = '${m['bd'] ?? ''}'.isEmpty ? '—' : '${dAge('${m['bd'] ?? ''}')} سنة';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Site.of(context).dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
+      backgroundColor: T.dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (c) => DraggableScrollableSheet(
-        expand: false, initialChildSize: .86, minChildSize: .5, maxChildSize: .95,
-        builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(18, 10, 18, 24), children: [
-          Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0x332D2563), borderRadius: BorderRadius.circular(9)))),
+        expand: false, initialChildSize: .9, minChildSize: .5, maxChildSize: .96,
+        builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
+          Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: T.line, borderRadius: BorderRadius.circular(9)))),
           const SizedBox(height: 14),
-          Row(children: [
-            av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 54),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.titledName(m), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
-              Text('${m['code'] ?? ''}', style: const TextStyle(fontSize: 14.5, color: muted, letterSpacing: 1)),
-            ])),
-            GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x142D2563), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.close_rounded, color: navy, size: 20))),
+          // profile header
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: T.dark ? const [Color(0x338B7DFF), Color(0x0FFFFFFF)] : const [Color(0x1F4A3D99), Color(0x0A2D2563)]),
+              borderRadius: BorderRadius.circular(22), border: Border.all(color: T.line)),
+            child: Row(children: [
+              av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 66),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(d.titledName(m), style: TextStyle(fontSize: 19.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.3)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if ('${m['code'] ?? ''}'.isNotEmpty) _mChip('${m['code']}', strong: true),
+                  _mChip(d.stageLabelOf(m)),
+                  _mChip(d.roleLabel(m, stage: false)),
+                ]),
+              ])),
+              GestureDetector(onTap: () => Navigator.pop(c), child: Container(width: 38, height: 38, decoration: BoxDecoration(color: T.secBg, borderRadius: BorderRadius.circular(13), border: Border.all(color: T.line)), child: Icon(Icons.close_rounded, color: T.ink, size: 20))),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          // QR card
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(color: T.secBg, borderRadius: BorderRadius.circular(22), border: Border.all(color: T.line)),
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))]),
+                child: link.isEmpty
+                    ? SizedBox(width: 170, height: 170, child: Center(child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: const Color(0xFF5B6274), height: 1.7))))
+                    : QrImageView(data: link, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+              ),
+              const SizedBox(height: 10),
+              Text('كارت العضو', style: TextStyle(fontSize: 13, color: T.muted)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          _mSec('البيانات الأساسية', Icons.person_rounded, [
+            _mRow('الاسم الكامل', v('n')),
+            _mRow('النوع', m['g'] == 'f' ? 'بنت' : 'ولد'),
+            _mRow('تاريخ الميلاد', dDate('${m['bd'] ?? ''}')),
+            _mRow('السن', age),
+            _mRow('المرحلة', d.stageLabelOf(m), last: true),
           ]),
-          const SizedBox(height: 14),
-          Center(child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1F2D2563))),
-            child: link.isEmpty
-                ? const SizedBox(width: 170, height: 170, child: Center(child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: muted, height: 1.7))))
-                : QrImageView(data: link, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
-          )),
-          const SizedBox(height: 14),
-          for (final r in rows)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x142D2563)))),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 110, child: Text(r[0], style: const TextStyle(fontSize: 14, color: muted))),
-                Expanded(child: Text(r[1], style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: navy))),
-              ]),
-            ),
-          const SizedBox(height: 16),
+          _mSec('التواصل', Icons.phone_rounded, [
+            _mRow('الموبايل', v('phone'), phone: true),
+            _mRow('العنوان', v('addr'), last: true),
+          ]),
+          _mSec('ولي الأمر', Icons.family_restroom_rounded, [
+            _mRow('اسم الأب', v('dad')),
+            _mRow('رقم الأب', v('dadPh'), phone: true),
+            _mRow('اسم الأم', v('mom')),
+            _mRow('رقم الأم', v('momPh'), phone: true, last: true),
+          ]),
+          _mSec('ملاحظات', Icons.sticky_note_2_rounded, [_mRow('ملاحظات', v('notes'), last: true)]),
+          const SizedBox(height: 4),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (isSup || m['r'] == 'member') dbtn('تعديل', () { Navigator.pop(c); editMember(m); }),
             if (isSup && tok.isNotEmpty) dbtn('إعادة إصدار الكارت', () async {
