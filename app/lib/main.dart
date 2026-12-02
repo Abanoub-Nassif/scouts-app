@@ -16,6 +16,7 @@ import 'qr.dart';
 import 'netnote.dart';
 import 'screens.dart';
 import 'site_tokens.dart';
+import 'splash_path.dart';
 import 'downloads.dart';
 
 const navy = Color(0xFF2D2563), navy2 = Color(0xFF4A3D99), ink = Color(0xFF1C2A44), muted = Color(0xFF5B6274), gold = Color(0xFFC9A24A);
@@ -238,12 +239,14 @@ class _GateState extends State<Gate> {
   Map<String, dynamic>? me;
   String notice = '';
   StreamSubscription? sub;
+  bool introDone = false;
 
   @override
   void initState() {
     super.initState();
     // harness: ?demo=<role> boots straight into the shell with preview data, no Firebase
     final dm = Uri.base.queryParameters['demo'];
+    if (dm != null) introDone = true;
     if (dm == 'splash' || dm == 'login' || dm == 'qr' || dm == 'name') { // harness: logged-out screens
       if (Uri.base.queryParameters['theme'] == 'light') siteTheme.set(false);
       ready = dm != 'splash'; user = null;
@@ -258,6 +261,7 @@ class _GateState extends State<Gate> {
       return;
     }
     final t0 = DateTime.now();
+    Future.delayed(const Duration(milliseconds: 2000), () { if (mounted) setState(() => introDone = true); });
     if (cachedMe != null && FirebaseAuth.instance.currentUser != null) {
       user = FirebaseAuth.instance.currentUser; me = cachedMe; ready = true; // instant open from the saved session
     }
@@ -281,7 +285,7 @@ class _GateState extends State<Gate> {
       }
       if (u == null) { await wipeSess(); }
       else if (d != null) { cachedMe = d; saveSess(u.uid, d); }
-      final wait = ready ? 0 : 900 - DateTime.now().difference(t0).inMilliseconds;
+      final wait = ready ? 0 : 2000 - DateTime.now().difference(t0).inMilliseconds;
       if (wait > 0) await Future.delayed(Duration(milliseconds: wait));
       if (mounted) setState(() { user = who; me = d; notice = note; ready = true; });
     });
@@ -307,33 +311,71 @@ class _GateState extends State<Gate> {
   @override
   Widget build(BuildContext c) {
     Widget child;
-    if (!ready) child = const Splash(key: ValueKey('s'));
+    if (!ready || !introDone) child = const Splash(key: ValueKey('s'));
     else if (user == null && !demoMode) child = LoginHome(key: const ValueKey('l'), notice: notice);
     else child = Shell(key: const ValueKey('h'), me: me ?? {}, preset: demoMode ? demoShellData((me!['r'] ?? 'member') as String) : null);
     return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
   }
 }
 
-class Splash extends StatelessWidget {
+/// Launch screen: solid dark, the emblem and a glass line traced around its silhouette (the site's
+/// splash without the text), ~2 s in total.
+class Splash extends StatefulWidget {
   const Splash({super.key});
   @override
-  Widget build(BuildContext c) { final t = Site.of(c); return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SiteBackground(
-          child: Container(
-          alignment: Alignment.center,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Emblem(250),
-            const SizedBox(height: 20),
-            Text('كشافة مارمينا وأبي سيفين', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: t.heading)),
-            const SizedBox(height: 4),
-            Text('شبرا الخيمة', style: TextStyle(fontSize: 14, color: t.muted)),
-            const SizedBox(height: 22),
-            SizedBox(width: 90, child: LinearProgressIndicator(minHeight: 3, color: t.dark ? const Color(0xFF8B7FFF) : navy2, backgroundColor: t.line)),
-          ]),
+  State<Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
+  late final AnimationController ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..forward();
+  @override
+  void dispose() { ac.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        backgroundColor: const Color(0xFF0A0818),
+        body: Center(
+          child: SizedBox(
+            width: 250, height: 250,
+            child: Stack(children: [
+              const Positioned.fill(child: Emblem(250)),
+              Positioned.fill(child: RepaintBoundary(child: AnimatedBuilder(animation: ac, builder: (_, __) => CustomPaint(painter: _TracePainter(Curves.easeOut.transform(Interval(.05, .65).transform(ac.value))))))),
+            ]),
+          ),
         ),
-        ),
-      ); }
+      );
+}
+
+class _TracePainter extends CustomPainter {
+  final double t;
+  _TracePainter(this.t);
+  static Path? _full;
+  static Path _path() {
+    if (_full != null) return _full!;
+    final n = kEmblemPath, p = Path()..moveTo(n[0], n[1]);
+    for (var i = 2; i + 5 < n.length; i += 6) { p.cubicTo(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]); }
+    p.close();
+    return _full = p;
+  }
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final k = size.width / 196 * (154 / 330);
+    final full = _path();
+    final part = Path();
+    for (final m in full.computeMetrics()) { part.addPath(m.extractPath(0, m.length * t), Offset.zero); }
+    canvas.save();
+    canvas.translate(21 * size.width / 196, 0);
+    canvas.scale(k, k);
+    Paint st(Color col, double w) => Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round..strokeWidth = w..color = col;
+    canvas.save(); canvas.translate(0, 4); canvas.drawPath(part, st(const Color(0x61000000), 11)); canvas.restore();
+    canvas.drawPath(part, st(const Color(0xF2FFFFFF), 10));
+    canvas.drawPath(part, st(const Color(0xBFCFC6FF), 7.2));
+    canvas.save(); canvas.translate(1.4, 1.6); canvas.drawPath(part, st(const Color(0xF2C9A24A), 1.3)); canvas.restore();
+    canvas.save(); canvas.translate(-1.6, -1.8); canvas.drawPath(part, st(Colors.white, 1.9)); canvas.restore();
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(_TracePainter o) => o.t != t;
 }
 
 /// The emblem, decoded at the size it is drawn (cheap on a 2GB phone) from the PNG so every
