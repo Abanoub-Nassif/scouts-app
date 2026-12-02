@@ -54,11 +54,11 @@ class _VideoControlsState extends State<VideoControls> {
   void initState() { super.initState(); c.addListener(_l); _arm(); }
   @override
   void dispose() { hide?.cancel(); flashT?.cancel(); c.removeListener(_l); super.dispose(); }
-  void _l() { if (mounted) setState(() {}); }
+  void _l() { if (!mounted) return; setState(() {}); if (show && c.value.isPlaying && !c.value.isBuffering && drag == null && !(hide?.isActive ?? false)) _arm(); }
 
   void _arm() {
     hide?.cancel();
-    hide = Timer(const Duration(seconds: 3), () { if (mounted && c.value.isPlaying && !c.value.isBuffering && drag == null) setState(() => show = false); });
+    hide = Timer(const Duration(seconds: 2), () { if (mounted && c.value.isPlaying && !c.value.isBuffering && drag == null) setState(() => show = false); });
   }
 
   void _toggle() { setState(() => show = !show); if (show) _arm(); }
