@@ -58,7 +58,7 @@ class _VideoControlsState extends State<VideoControls> {
 
   void _arm() {
     hide?.cancel();
-    hide = Timer(const Duration(seconds: 3), () { if (mounted && c.value.isPlaying && drag == null) setState(() => show = false); });
+    hide = Timer(const Duration(seconds: 3), () { if (mounted && c.value.isPlaying && !c.value.isBuffering && drag == null) setState(() => show = false); });
   }
 
   void _toggle() { setState(() => show = !show); if (show) _arm(); }
@@ -119,7 +119,9 @@ class _VideoControlsState extends State<VideoControls> {
                 GestureDetector(
                   onTap: _playPause,
                   child: Container(width: 62, height: 62, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x73000000)),
-                      child: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40, color: Colors.white)),
+                      child: (v.isPlaying && v.isBuffering)
+                          ? const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)))
+                          : Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 40, color: Colors.white)),
                 ),
                 const SizedBox(width: 14),
                 _ib(Icons.forward_10_rounded, () => _skip(10), size: 34, box: 56),

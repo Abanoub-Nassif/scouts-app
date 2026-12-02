@@ -262,7 +262,7 @@ class _GateState extends State<Gate> {
       return;
     }
     final t0 = DateTime.now();
-    Future.delayed(const Duration(milliseconds: 2000), () { if (mounted) setState(() => introDone = true); });
+    Future.delayed(const Duration(milliseconds: 9000), () { if (mounted && !introDone) setState(() => introDone = true); }); // safety only: the splash ends itself after its animation
     if (cachedMe != null && FirebaseAuth.instance.currentUser != null) {
       user = FirebaseAuth.instance.currentUser; me = cachedMe; ready = true; // instant open from the saved session
     }
@@ -312,7 +312,7 @@ class _GateState extends State<Gate> {
   @override
   Widget build(BuildContext c) {
     Widget child;
-    if (!ready || !introDone) child = const Splash(key: ValueKey('s'));
+    if (!ready || !introDone) child = Splash(key: const ValueKey('s'), onDone: () { if (mounted && !introDone) setState(() => introDone = true); });
     else if (user == null && !demoMode) child = LoginHome(key: const ValueKey('l'), notice: notice);
     else child = Shell(key: const ValueKey('h'), me: me ?? {}, preset: demoMode ? demoShellData((me!['r'] ?? 'member') as String) : null);
     return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
@@ -322,13 +322,22 @@ class _GateState extends State<Gate> {
 /// Launch screen: solid dark, the emblem and a glass line traced around its silhouette (the site's
 /// splash without the text), ~2 s in total.
 class Splash extends StatefulWidget {
-  const Splash({super.key});
+  final VoidCallback? onDone;
+  const Splash({super.key, this.onDone});
   @override
   State<Splash> createState() => _SplashState();
 }
 
 class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
-  late final AnimationController ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..forward();
+  late final AnimationController ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
+  @override
+  void initState() {
+    super.initState();
+    // the clock starts when the logo is really on screen (not while the engine is still warming up),
+    // so the whole outline drawing is seen from its first moment
+    ac.addStatusListener((st) { if (st == AnimationStatus.completed) widget.onDone?.call(); });
+    WidgetsBinding.instance.addPostFrameCallback((_) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) ac.forward(); }); });
+  }
   @override
   void dispose() { ac.dispose(); super.dispose(); }
   @override

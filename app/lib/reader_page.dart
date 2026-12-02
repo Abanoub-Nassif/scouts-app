@@ -1,3 +1,4 @@
+import 'package:background_downloader/background_downloader.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -78,36 +79,45 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  /// site .btn.dlprog: white pill with a progress fill; once saved it shows the saved state and offers removal
+  /// site .btn.dlprog: white pill with a progress fill; once saved it offers "open now" and removal
   Widget _downloadBtn(BuildContext c, LibItem l, Color navyT) {
     final t = Site.of(c);
     final prog = downloads.progress[l.id];
     final saved = downloads.has(l.id);
     final busy = prog != null;
-    final label = busy ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل على الموبايل (اضغط للمسح)' : dlFailed ? 'التنزيل فشل، جرّب تاني' : 'تحميل';
-    return TapScale(
-      scale: .97,
-      onTap: busy || kIsWeb ? () { if (kIsWeb && l.url.isNotEmpty) launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } : () async {
-        if (saved) { await downloads.remove(l); return; }
-        setState(() => dlFailed = false);
-        final ok = await downloads.download(l);
-        if (mounted && !ok) setState(() => dlFailed = true);
-      },
-      child: Container(
-        height: 40, alignment: Alignment.center,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: (saved || busy) ? null : t.priGrad,
-          color: (saved || busy) ? (t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)) : null,
-          border: (saved || busy) ? Border.all(color: t.line, width: 1.5) : null,
-        ),
-        child: Stack(alignment: Alignment.center, children: [
-          if (busy) Positioned.fill(child: Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: prog.clamp(0.0, 1.0), child: Container(color: const Color(0x294A3D99))))),
-          Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: (saved || busy) ? navyT : Colors.white)),
-        ]),
-      ),
-    );
+    Widget pill(String label, VoidCallback? on, {bool pri = false, double? fill}) => TapScale(
+          scale: .97,
+          onTap: on,
+          child: Container(
+            height: 40, alignment: Alignment.center, clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: pri ? t.priGrad : null,
+              color: pri ? null : (t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)),
+              border: pri ? null : Border.all(color: t.line, width: 1.5),
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              if (fill != null) Positioned.fill(child: Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: fill.clamp(0.0, 1.0), child: Container(color: const Color(0x294A3D99))))),
+              Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: pri ? Colors.white : navyT)),
+            ]),
+          ),
+        );
+    if (saved && !busy && !kIsWeb) {
+      return Row(children: [
+        Expanded(flex: 3, child: pill('افتح الملف دلوقتي', () async {
+          final p = await downloads.pathOf(l);
+          if (p != null) { await FileDownloader().openFile(filePath: p); }
+        }, pri: true)),
+        const SizedBox(width: 8),
+        Expanded(flex: 2, child: pill('مسح من الموبايل', () async { await downloads.remove(l); })),
+      ]);
+    }
+    final label = busy ? 'بينزّل… ${(prog * 100).round()}٪' : dlFailed ? 'التنزيل فشل، جرّب تاني' : 'تحميل';
+    return pill(label, busy || kIsWeb ? () { if (kIsWeb && l.url.isNotEmpty) launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } : () async {
+      setState(() => dlFailed = false);
+      final ok = await downloads.download(l);
+      if (mounted && !ok) setState(() => dlFailed = true);
+    }, pri: !busy, fill: busy ? prog : null);
   }
 
   PdfViewerParams _params(SiteTheme t) => PdfViewerParams(

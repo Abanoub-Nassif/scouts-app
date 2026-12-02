@@ -66,7 +66,7 @@ class MainActivity: FlutterActivity() {
                             try {contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: throw Exception("write failed");values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);contentResolver.update(uri,values,null,null)
                                 var shown=name
                                 try{contentResolver.query(uri,arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),null,null,null)?.use{c->if(c.moveToFirst())shown=c.getString(0)}}catch(e:Exception){}
-                                result.success("saved|"+uri.toString()+"|"+(if(pdf)"Download/Scouts-QR-Cards/" else "Pictures/Scouts/")+shown)}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
+                                notifyDone(uri,mime,shown,pdf);result.success("saved|"+uri.toString()+"|"+(if(pdf)"Download/Scouts-QR-Cards/" else "Pictures/Scouts/")+shown)}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
                         }else{
                             if(pendingResult!=null){result.error("busy","Save already open",null);return@setMethodCallHandler}
                             pendingBytes=bytes;pendingResult=result
@@ -78,6 +78,19 @@ class MainActivity: FlutterActivity() {
             } catch(e:Exception){pendingBytes=null;pendingResult=null;result.error("failed",e.message,null)}
         }
     }
+    private fun notifyDone(uri:Uri,mime:String,title:String,pdf:Boolean){
+        try{
+            val nm=getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(android.app.NotificationChannel("saved","الملفات المحفوظة",android.app.NotificationManager.IMPORTANCE_LOW))
+            val vi=Intent(Intent.ACTION_VIEW).apply{setDataAndType(uri,mime);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)}
+            val flags=android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if(Build.VERSION.SDK_INT>=23)android.app.PendingIntent.FLAG_IMMUTABLE else 0)
+            val pi=android.app.PendingIntent.getActivity(this,(System.currentTimeMillis()%100000).toInt(),vi,flags)
+            val b=if(Build.VERSION.SDK_INT>=26)android.app.Notification.Builder(this,"saved") else android.app.Notification.Builder(this)
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("اتنزّل ✓").setContentText(title+" · اضغط عشان تفتحه").setContentIntent(pi).setAutoCancel(true)
+            nm.notify((System.currentTimeMillis()%100000).toInt(),b.build())
+        }catch(e:Exception){}
+    }
+
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
         if(requestCode==4001){val result=pendingResult;val bytes=pendingBytes;pendingResult=null;pendingBytes=null

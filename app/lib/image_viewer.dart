@@ -1,3 +1,7 @@
+import 'bg_dl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:background_downloader/background_downloader.dart';
+import 'dart:io';
 import 'net_img.dart';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -55,10 +59,22 @@ class _ImageViewerState extends State<ImageViewer> {
     if (saving) return;
     setState(() => saving = true);
     try {
-      final r = await http.get(Uri.parse(widget.urls[cur])).timeout(const Duration(seconds: 40));
-      if (r.statusCode != 200 || r.bodyBytes.length < 600) throw 'http';
-      final ext = _ext(r.bodyBytes);
       if (kIsWeb) { throw 'web'; }
+      // real download task: progress notification at the top, tapping the finished one opens the image
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final fname = 'scouts-${widget.name}-${cur + 1}-$stamp.img';
+      final ok = await Bg.run(DownloadTask(
+        taskId: 'img-$stamp', url: widget.urls[cur], filename: fname,
+        baseDirectory: BaseDirectory.applicationDocuments, directory: 'downloads/images',
+        updates: Updates.statusAndProgress, retries: 2, displayName: 'صورة ${cur + 1}',
+      ), (_) {});
+      if (!ok) throw 'http';
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/downloads/images/$fname');
+      final bytes = await file.readAsBytes();
+      if (bytes.length < 600) throw 'http';
+      final ext = _ext(bytes);
+      final r = (bodyBytes: bytes);
       final res = await _ch.invokeMethod<String>('saveImage', {'bytes': r.bodyBytes, 'name': 'scouts-${widget.name}-${cur + 1}.$ext', 'mime': ext == 'jpg' ? 'image/jpeg' : ext == 'webp' ? 'image/webp' : 'image/png'}) ?? '';
       if (!mounted) return;
       if (res.startsWith('saved')) {

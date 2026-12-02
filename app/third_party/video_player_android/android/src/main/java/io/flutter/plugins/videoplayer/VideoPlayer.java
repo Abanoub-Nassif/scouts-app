@@ -55,6 +55,11 @@ final class VideoPlayer implements TextureRegistry.SurfaceProducer.Callback {
                           .setEnableDecoderFallback(true)
                           .setExtensionRendererMode(
                               androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF))
+                  // scouts: start after ~1s of data, keep loading ahead up to 60s (like a streaming app)
+                  .setLoadControl(
+                      new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                          .setBufferDurationsMs(15000, 60000, 1000, 2500)
+                          .build())
                   .setMediaSourceFactory(asset.getMediaSourceFactory(context));
           return builder.build();
         },
