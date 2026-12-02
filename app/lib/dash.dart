@@ -336,6 +336,8 @@ class _DashPageState extends State<DashPage> {
             Text('الاسم: $key', style: const TextStyle(fontSize: 14, color: ink)),
             const SizedBox(height: 6),
             Text('كلمة السر: $pass', style: TextStyle(fontSize: 15, color: T.heading, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            const SizedBox(height: 6),
+            Text('الكود: $code', style: TextStyle(fontSize: 14, color: T.muted)),
           ]),
           actions: [
             TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: pass)); toast('اتنسخت ✓'); }, child: const Text('انسخ كلمة السر')),
@@ -1020,7 +1022,7 @@ class _DashPageState extends State<DashPage> {
                       const SizedBox(width: 10),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${shown[i]['n'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: T.heading, height: 1.5)),
-                        Text('${d.stageLabelOf(shown[i])} · ${dAge('${shown[i]['bd'] ?? ''}')} سنة', style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
+                        Text('${shown[i]['code'] ?? ''} · ${d.stageLabelOf(shown[i])} · ${dAge('${shown[i]['bd'] ?? ''}')} سنة', style: TextStyle(fontSize: 13, color: T.muted, height: 1.5)),
                       ])),
                     ]),
                     const SizedBox(height: 6),

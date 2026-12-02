@@ -48,4 +48,4 @@ jobs:
             echo "sha256=$(cut -d' ' -f1 SHA256SUMS.txt)"
             echo "date=$(date -u +%F)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release create "$TAG" "scouts-${TAG}.apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a), signed. SHA-256 in SHA256SUMS.txt."
+          gh release create "$TAG" "scouts-${TAG}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a)."

@@ -13,7 +13,6 @@ fetch('release.json',{cache:'no-store'}).then(r=>r.json()).then(r=>{
  set('#b-uni',r.universal);
  if(r.universal&&r.universal.size)$('#m-size').textContent=r.universal.size;
  if(r.date)$('#m-date').textContent=r.date;
- if(r.universal&&/^[a-f0-9]{64}$/.test(r.universal.sha256||''))$('#m-sha').textContent=r.universal.sha256;
 }).catch(()=>{});
 (function(){var w=document.getElementById('car');if(!w)return;var P=[].slice.call(w.children),N=P.length,i=0,L=['الرئيسية','الأخبار','المكتبة','لوحة الأدمن'],T=[-3,3,-2,3];
 var d=document.getElementById('cd'),lb=document.getElementById('cl'),auto=true,mv=false,x0=null;
