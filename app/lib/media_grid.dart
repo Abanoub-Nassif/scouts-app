@@ -79,7 +79,7 @@ class _MediaGridState extends State<MediaGrid> {
               if (k > 1) Positioned(top: 8, left: 8, child: IgnorePointer(child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(color: const Color(0x73000000), borderRadius: BorderRadius.circular(10)),
-                child: Text('${i + 1} / $k', style: const TextStyle(color: Colors.white, fontSize: 11))))),
+                child: Text('\u202D${i + 1} / $k\u202C', textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, fontSize: 11))))),
             ])),
           ),
         ],
