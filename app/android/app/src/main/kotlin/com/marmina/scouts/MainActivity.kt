@@ -18,6 +18,21 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "com.marmina.scouts/files").setMethodCallHandler { call, result ->
+            if (call.method == "canInstall") { result.success(if (Build.VERSION.SDK_INT >= 26) packageManager.canRequestPackageInstalls() else true); return@setMethodCallHandler }
+            if (call.method == "openInstallSettings") {
+                try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))); result.success("opened") } catch (e: Exception) { result.error("failed", e.message, null) }
+                return@setMethodCallHandler
+            }
+            if (call.method == "installApk") {
+                try {
+                    val f = File(call.argument<String>("path") ?: "")
+                    if (!f.exists()) { result.error("missing", "apk missing", null); return@setMethodCallHandler }
+                    val u = FileProvider.getUriForFile(this, "$packageName.cards", f)
+                    val i = Intent(Intent.ACTION_VIEW).apply { setDataAndType(u, "application/vnd.android.package-archive"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK) }
+                    startActivity(i); result.success("opened")
+                } catch (e: Exception) { result.error("failed", e.message, null) }
+                return@setMethodCallHandler
+            }
             if (call.method == "openPdf" || call.method == "sharePdf") {
                 try {
                     val u = Uri.parse(call.argument<String>("uri") ?: "")

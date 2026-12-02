@@ -23,6 +23,7 @@ import 'data.dart';
 import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn;
 import 'site_tokens.dart';
 import 'audio_page.dart';
+import 'update_dialog.dart';
 
 /// site .card / .post / .lit surface: light = white 78% + soft warm shadow; dark = glass gradient + hairline + inset highlight (no blur, like the site)
 BoxDecoration cardDeco([BuildContext? c, double r = 22]) {
@@ -554,12 +555,13 @@ class _ProfileTabState extends State<ProfileTab> {
         if (ver.isEmpty || url.isEmpty || !isNewer(ver, cur)) { appToast(context, 'إنت على آخر نسخة ✓'); }
         else if (!url.startsWith('https://github.com/Abanoub-Nassif/scouts-app/releases/')) { appToast(context, 'مقدرتش أفحص دلوقتي', true); }
         else {
+          final bytes = int.tryParse('${uni['bytes'] ?? ''}') ?? 0;
           await showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: Text('نسخة جديدة $ver'),
-            content: Text(sha.isEmpty ? 'اتنزّلها وثبّتها فوق القديمة.' : 'اتنزّلها وثبّتها فوق القديمة.\nSHA-256:\n$sha'),
+            content: Text('النسخة الحالية $cur. هتتنزّل جوه التطبيق وتثبّتها بضغطة.'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')),
-              TextButton(onPressed: () { launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); Navigator.pop(c); }, child: const Text('نزّل')),
+              TextButton(onPressed: () { Navigator.pop(c); UpdateDialog.show(context, version: ver, url: url, sha256: sha, bytes: bytes); }, child: const Text('نزّل')),
             ],
           ));
         }
@@ -586,6 +588,7 @@ class _ProfileTabState extends State<ProfileTab> {
         else if (demoSheet == 'dash') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DashPage(widget.d, previewMembers: const [{'uid': 'u1', 'n': 'مارمينا نصيف', 'r': 'owner', 'code': 'owner', 'bd': '1998-01-01', 'phone': '01000000000'}, {'uid': 'a2', 'n': 'كيرلس سمير', 'r': 'stage', 's': 'a', 'code': 'a2', 'bd': '1999-05-05', 'phone': '01000000001'}, {'uid': 'm1', 'n': 'بيشوي عادل', 's': 'm', 'bd': '2009-01-19', 'code': 'm3', 'phone': '', 'dadPh': ''}, {'uid': 'm2', 'n': 'مريم جورج', 's': 'k', 'bd': '2012-06-11', 'code': 'm2', 'phone': '01212345678', 'dadPh': '01512345678'}, {'uid': 'm3', 'n': 'يوسف مينا', 's': 'a', 'bd': '2015-03-02', 'code': 'm1', 'phone': '', 'dadPh': ''}], initialTab: int.tryParse(Uri.base.queryParameters['dtab'] ?? '') ?? 0)));
         else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
+        else if (demoSheet != null && demoSheet.startsWith('upd-')) UpdateDialog.demoShow(context, demoSheet.substring(4));
         else if (demoSheet == 'update') showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: const Text('نسخة جديدة 1.2.0'), content: const Text('اتنزّلها وثبّتها فوق القديمة.'),
             actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')), TextButton(onPressed: () => Navigator.pop(c), child: const Text('نزّل'))]));
