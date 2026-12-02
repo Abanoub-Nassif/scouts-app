@@ -644,6 +644,7 @@ class _ProfileTabState extends State<ProfileTab> {
       try {
         await FirebaseFirestore.instance.collection('members').doc(uid).update({'photo': up['url']});
         widget.d.updateMe('photo', up['url']!);
+        saveSess(uid, widget.d.me); // keep the saved session in step, so a relaunch/update never shows the old photo
         toast('اتحفظت صورتك ✓');
       } on FirebaseException catch (e) {
         // rules decide whether a member may save their own photo
