@@ -365,7 +365,7 @@ class _TracePainter extends CustomPainter {
     final part = Path();
     for (final m in full.computeMetrics()) { part.addPath(m.extractPath(0, m.length * t), Offset.zero); }
     canvas.save();
-    canvas.translate(21 * size.width / 196, 0);
+    canvas.translate(21 * size.width / 196 - 3.9 * size.width / 250, -1.5 * size.width / 250); // centred on the logo: path centre (124.8,122.6) vs logo centre (120.9,121.0) at 250
     canvas.scale(k, k);
     Paint st(Color col, double w) => Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round..strokeWidth = w..color = col;
     canvas.save(); canvas.translate(0, 4); canvas.drawPath(part, st(const Color(0x61000000), 11)); canvas.restore();
