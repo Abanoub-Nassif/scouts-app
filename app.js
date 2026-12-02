@@ -62,18 +62,27 @@ NEWS.forEach((n,i)=>{n.id='n'+(i+1);if(i<2)n.pin=1;if(n.vid)n.media=[{k:'video',
 /* ===== post detail, video cards, image viewer ===== */
 function posterOf(m){if(!m)return '';if(m.poster)return m.poster;const s=String(m.src||'');if(/res\.cloudinary\.com\/.+\/video\/upload\//.test(s))return s.replace('/video/upload/','/video/upload/so_0.5,w_720/').replace(/\.(mp4|mov|webm|m4v)(\?.*)?$/i,'.jpg');return ''}
 function pMedia(n){if(!n.media||!n.media.length)return '';
- return `<div class="p-media${n.media.length===1?' one':''}">`+n.media.map((m,i)=>{
-  if(m.k==='video'){const p=posterOf(m);return `<div class="vcard${p?'':' nov'}" data-vplay="${n.id}:${i}" role="button" aria-label="فيديو"${p?` style="background-image:url(${p})"`:''}><span class="vpl">${PLAYSVG}</span><span class="vtag">فيديو</span></div>`}
-  return `<img src="${m.thumb||m.src}" alt="" loading="lazy" decoding="async" data-img="${n.id}:${i}">`
- }).join('')+`</div>`}
+ const ims=[],vids=[];n.media.forEach((m,i)=>{(m.k==='video'?vids:ims).push([m,i])});
+ let h='';
+ if(ims.length){const c=Math.min(ims.length,5);h+=`<div class="p-media pm${c}" data-pm="${c}">`+ims.slice(0,5).map(([m,i],k)=>`<img src="${m.thumb||m.src}" alt="" loading="lazy" decoding="async" data-img="${n.id}:${i}">`+(k===4&&ims.length>5?`<span class="pm-more">+${ims.length-5}</span>`:'')).join('')+`</div>`}
+ vids.forEach(([m,i])=>{const p=posterOf(m);h+=`<div class="vcard${p?'':' nov'}" data-vplay="${n.id}:${i}" role="button" aria-label="فيديو"${p?` style="background-image:url(${p})"`:''}><span class="vpl">${PLAYSVG}</span><span class="vtag">فيديو</span></div>`});
+ return h}
+/* shape-based layout (Facebook-like): classify by first photo / pair, once images have loaded */
+function pmShape(im){const r=im.naturalWidth/(im.naturalHeight||1);return r>1.15?'w':(r<.87?'t':'s')}
+function pmFit(box){const ims=[...box.querySelectorAll('img')];if(!ims.length||ims.some(i=>!i.naturalWidth))return;
+ const c=+box.dataset.pm,sh=ims.map(pmShape);let cls='';
+ if(c===1){const r=Math.max(.8,Math.min(2,ims[0].naturalWidth/ims[0].naturalHeight));box.style.setProperty('--ar',r)}
+ else if(c===2)cls=sh[0]==='w'&&sh[1]==='w'?'stack':'side';
+ else if(c===3||c===4)cls=sh[0]==='w'?'wtop':'';
+ box.dataset.lay=cls}
+document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains('p-media'))pmFit(t.parentNode)},true);
 function openPost(id,autoplay){POST=NEWS.find(x=>x.id===id)||null;if(!POST)return;go('post');renderPost();if(autoplay){const v=$('#post-body video');if(v){try{v.play()}catch(e){}}}}
 function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)return;
  const tt=$('#post-title');if(tt)tt.textContent=n.t||'منشور';
  el.innerHTML=`<div class="p-head">${avMarkup(n.by,authorPhoto(n),'avatar pav')}<div class="p-who"><b>${n.by||'قادة المجموعة'}</b><small>${n.w||''}${n.adm?' · <span class="aud adm">أخبار الأدمنز</span>':(n.s&&SNAME[n.s]?' · <span class="aud">'+SNAME[n.s]+'</span>':'')}</small></div></div>`
   +(n.body?`<div class="pf-text">${n.body}</div>`:'')
-  +(n.media||[]).map((m,i)=>m.k==='video'
-    ?`<video class="pf-v" src="${m.src}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`
-    :`<img class="pf-img" src="${m.src}" alt="" data-img="${n.id}:${i}">`).join('');}
+  +(()=>{const ms=n.media||[],ims=ms.map((m,i)=>[m,i]).filter(x=>x[0].k!=='video');let h='';if(ims.length){const c=Math.min(ims.length,5);h+=`<div class="p-media pm${c}" data-pm="${c}">`+ims.slice(0,5).map(([m,i],k)=>`<img src="${m.src}" alt="" data-img="${n.id}:${i}">`+(k===4&&ims.length>5?`<span class="pm-more">+${ims.length-5}</span>`:'')).join('')+`</div>`}
+   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${m.src}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
 /* image viewer: zoom, pan, download */
 let ivM=null,ivS=1,ivX=0,ivY=0;
 function ivApply(){const im=$('#imgv-img');if(!im)return;im.style.transform=`translate(${ivX}px,${ivY}px) scale(${ivS})`;const z=$('#imgv-z');if(z)z.textContent=Math.round(ivS*100)+'%'}

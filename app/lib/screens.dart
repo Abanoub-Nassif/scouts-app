@@ -1,3 +1,4 @@
+import 'media_grid.dart';
 import 'net_img.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'video_page.dart';
@@ -148,25 +149,26 @@ class NewsCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(p.body, maxLines: full ? null : 4, overflow: full ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: full ? 15.5 : 13, color: t.ink, height: full ? 1.95 : 1.85)),
         ],
-        for (final m in p.media) ...[
+        if (p.media.any((m) => !m.isVideo)) ...[
+          const SizedBox(height: 10),
+          Builder(builder: (c2) {
+            final imgs = p.media.where((x) => !x.isVideo).toList();
+            return MediaGrid(
+              urls: [for (final m in imgs) (full || m.thumb.isEmpty) ? m.src : m.thumb],
+              placeholder: t.dark ? const Color(0xFF141031) : const Color(0x142D2563),
+              onTap: full ? (i) => ImageViewer.open(c, imgs.map((x) => x.src).toList(), i, 'post') : null,
+            );
+          }),
+        ],
+        for (final m in p.media.where((x) => x.isVideo)) ...[
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: !m.isVideo
-                ? (full
-                    ? GestureDetector(
-                        onTap: () { final imgs = p.media.where((x) => !x.isVideo).toList(); ImageViewer.open(c, imgs.map((x) => x.src).toList(), imgs.indexOf(m), 'post'); },
-                        child: NetImg(m.src, fit: BoxFit.fitWidth, width: double.infinity,
-                            loading: Container(height: 220, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3))),
-                            error: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted))))
-                    : NetImg(m.thumb.isNotEmpty ? m.thumb : m.src, fit: BoxFit.cover, height: 170, width: double.infinity,
-                        loading: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563)),
-                        error: Container(height: 170, color: t.dark ? const Color(0xFF141031) : const Color(0x142D2563), alignment: Alignment.center, child: Icon(Icons.image_outlined, size: 34, color: t.muted))))
-                : Stack(alignment: Alignment.center, children: [
-                    Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
-                        child: m.posterUrl.isEmpty ? null : NetImg(m.posterUrl, fit: BoxFit.cover, error: const SizedBox.shrink())),
-                    const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
-                  ]),
+            child: Stack(alignment: Alignment.center, children: [
+              Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
+                  child: m.posterUrl.isEmpty ? null : NetImg(m.posterUrl, fit: BoxFit.cover, error: const SizedBox.shrink())),
+              const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
+            ]),
           ),
         ],
       ]),
@@ -609,6 +611,11 @@ class _ProfileTabState extends State<ProfileTab> {
         else if (demoSheet == 'videop') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '3.8 MB', dur: '0:40', col: 3, url: Uri.base.resolve('test.mp4').toString()), autoStart: true)));
         else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));
+        else if (demoSheet == 'mgrid') {
+          final n = int.tryParse(Uri.base.queryParameters['n'] ?? '3') ?? 3;
+          final names = ['m0.jpg', 'm1.jpg', 'm2.jpg', 'm3.jpg', 'm4.jpg', 'm0.jpg', 'm1.jpg', 'm2.jpg'];
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostPage(Post(id: 'pg', title: 'صور المعسكر', by: 'قائد', ts: DateTime.now().millisecondsSinceEpoch, media: [for (var i = 0; i < n; i++) Media('img', Uri.base.resolve(names[i]).toString())]), 'كل المراحل')));
+        }
         else if (demoSheet == 'imgv') ImageViewer.open(context, [Uri.base.resolve('img1.png').toString(), Uri.base.resolve('img2.png').toString()], 0, 'post');
         else if (demoSheet == 'postfull') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostPage(widget.d.posts.firstWhere((x) => x.id == 'p2'), 'كل المراحل')));
         else if (demoSheet != null && demoSheet.startsWith('upd-')) UpdateDialog.demoShow(context, demoSheet.substring(4));
