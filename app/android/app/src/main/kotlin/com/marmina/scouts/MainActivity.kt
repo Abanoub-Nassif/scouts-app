@@ -18,6 +18,18 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "com.marmina.scouts/files").setMethodCallHandler { call, result ->
+            if (call.method == "openPdf" || call.method == "sharePdf") {
+                try {
+                    val u = Uri.parse(call.argument<String>("uri") ?: "")
+                    if (call.method == "openPdf") {
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).apply { setDataAndType(u, "application/pdf"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "افتح الملف"))
+                    } else {
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, u); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); clipData = android.content.ClipData.newRawUri("pdf", u) }, "شارك أو اطبع"))
+                    }
+                    result.success("opened")
+                } catch (e: Exception) { result.error("failed", e.message, null) }
+                return@setMethodCallHandler
+            }
             val bytes = call.argument<ByteArray>("bytes")
             val name = (call.argument<String>("name") ?: "scouts-card.png").replace(Regex("[^a-zA-Z0-9._-]"), "_")
             if (bytes == null) { result.error("missing", "Image missing", null); return@setMethodCallHandler }
@@ -36,7 +48,10 @@ class MainActivity: FlutterActivity() {
                         if(Build.VERSION.SDK_INT>=29){
                             val values=ContentValues().apply {put(MediaStore.Images.Media.DISPLAY_NAME,name);put(MediaStore.Images.Media.MIME_TYPE,mime);put(MediaStore.Images.Media.RELATIVE_PATH,if(pdf)"Download/Scouts" else "Pictures/Scouts");put(MediaStore.Images.Media.IS_PENDING,1)}
                             val uri=contentResolver.insert(if(pdf)MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: throw Exception("insert failed")
-                            try {contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: throw Exception("write failed");values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);contentResolver.update(uri,values,null,null);result.success("saved")}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
+                            try {contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: throw Exception("write failed");values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);contentResolver.update(uri,values,null,null)
+                                var shown=name
+                                try{contentResolver.query(uri,arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),null,null,null)?.use{c->if(c.moveToFirst())shown=c.getString(0)}}catch(e:Exception){}
+                                result.success("saved|"+uri.toString()+"|"+(if(pdf)"Download/Scouts/" else "Pictures/Scouts/")+shown)}catch(e:Exception){contentResolver.delete(uri,null,null);throw e}
                         }else{
                             if(pendingResult!=null){result.error("busy","Save already open",null);return@setMethodCallHandler}
                             pendingBytes=bytes;pendingResult=result
@@ -51,7 +66,7 @@ class MainActivity: FlutterActivity() {
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
         if(requestCode==4001){val result=pendingResult;val bytes=pendingBytes;pendingResult=null;pendingBytes=null
-            try{if(resultCode==RESULT_OK&&data?.data!=null&&bytes!=null){contentResolver.openOutputStream(data.data!!)?.use{it.write(bytes)} ?: throw Exception("write failed");result?.success("saved")}else result?.success("cancelled")}catch(e:Exception){result?.error("failed",e.message,null)}
+            try{if(resultCode==RESULT_OK&&data?.data!=null&&bytes!=null){contentResolver.openOutputStream(data.data!!)?.use{it.write(bytes)} ?: throw Exception("write failed");result?.success("saved|"+data.data!!.toString()+"|")}else result?.success("cancelled")}catch(e:Exception){result?.error("failed",e.message,null)}
         }
     }
 }

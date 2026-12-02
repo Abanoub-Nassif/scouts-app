@@ -53,7 +53,7 @@ class _DashPageState extends State<DashPage> {
     tab = widget.initialTab;
     final dlg = Uri.base.queryParameters['dlg'];
     if (dlg != null) WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 700), () {
-      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
+      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'qrok') qrSavedDialog(context, 'x://demo', 'Download/Scouts/scouts-qr-cards.pdf'); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
     }));
     if (Uri.base.queryParameters['drawer'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 600), () => sk.currentState?.openDrawer()));
     if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
