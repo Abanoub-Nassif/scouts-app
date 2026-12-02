@@ -315,7 +315,7 @@ class _GateState extends State<Gate> {
     if (!ready || !introDone) child = AnnotatedRegion<SystemUiOverlayStyle>(key: const ValueKey('s'), value: overlayFor(true), child: Splash(onDone: () { if (mounted && !introDone) setState(() => introDone = true); }));
     else if (user == null && !demoMode) child = LoginHome(key: const ValueKey('l'), notice: notice);
     else child = Shell(key: const ValueKey('h'), me: me ?? {}, preset: demoMode ? demoShellData((me!['r'] ?? 'member') as String) : null);
-    return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: child);
   }
 }
 
@@ -922,7 +922,7 @@ class TabPop extends StatelessWidget {
   Widget build(BuildContext c) => TweenAnimationBuilder<double>(
         key: ValueKey(active),
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 450),
+        duration: const Duration(milliseconds: 300),
         curve: M.ease,
         builder: (c, v, ch) {
           if (!active) return ch!;
