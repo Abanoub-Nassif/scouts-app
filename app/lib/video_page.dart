@@ -1,4 +1,5 @@
 import 'net_img.dart';
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,11 +10,13 @@ import 'data.dart';
 import 'downloads.dart';
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
+import 'video_controls.dart';
 
 /// site #pg-view for a video: top bar, 16:9 .vmedia, title, chips, play + download buttons, note
 class VideoPage extends StatefulWidget {
   final LibItem l;
-  const VideoPage(this.l, {super.key});
+  final bool autoStart;
+  const VideoPage(this.l, {super.key, this.autoStart = false});
   @override
   State<VideoPage> createState() => _VideoPageState();
 }
@@ -27,12 +30,25 @@ class _VideoPageState extends State<VideoPage> {
   void initState() {
     super.initState();
     downloads.addListener(_ch);
+    if (widget.autoStart) WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   void _ch() { if (mounted) setState(() {}); }
 
   @override
-  void dispose() { downloads.removeListener(_ch); v?.dispose(); super.dispose(); }
+  void dispose() {
+    posT?.cancel();
+    downloads.removeListener(_ch);
+    if (v != null) { VidPos.save(widget.l.id, v!); v!.dispose(); }
+    super.dispose();
+  }
+
+  Timer? posT;
+
+  void _fullscreen() {
+    if (v == null || !v!.value.isInitialized) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FullscreenVideo(v!, _start)));
+  }
 
   Future<void> _start() async {
     if (v != null) { v!.value.isPlaying ? await v!.pause() : await v!.play(); return; }
@@ -44,6 +60,9 @@ class _VideoPageState extends State<VideoPage> {
       ctl.addListener(() { if (mounted) setState(() {}); });
       setState(() {});
       await ctl.initialize();
+      final last = await VidPos.load(l.id);
+      if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
+      posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
       await ctl.play();
       if (mounted) setState(() {});
     } catch (e) {
@@ -142,41 +161,21 @@ class _VideoPageState extends State<VideoPage> {
                   const ColoredBox(color: Colors.black),
                   if (l.poster.isNotEmpty && !ready) NetImg(l.poster, fit: BoxFit.cover, error: const SizedBox.shrink()),
                   if (ready) Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!))),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: l.url.isEmpty ? null : _start,
-                    child: Center(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 200),
-                        opacity: playing ? 0 : 1,
+                  if (!ready)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: l.url.isEmpty ? null : _start,
+                      child: Center(
                         child: Container(
                           width: 58, height: 58, alignment: Alignment.center,
                           decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xEDFFFFFF), boxShadow: [BoxShadow(color: Color(0x47000000), blurRadius: 18, offset: Offset(0, 8))]),
-                          child: v != null && !ready
+                          child: v != null
                               ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2D2563)))
                               : Icon(Icons.play_arrow_rounded, size: 34, color: t.navy),
                         ),
                       ),
                     ),
-                  ),
-                  if (ready)
-                    Positioned(
-                      left: 0, right: 0, bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
-                        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xAA000000)])),
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Row(children: [
-                            Text(_fmt(v!.value.position), style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w700)),
-                            const SizedBox(width: 8),
-                            Expanded(child: VideoProgressIndicator(v!, allowScrubbing: true, padding: const EdgeInsets.symmetric(vertical: 6), colors: const VideoProgressColors(playedColor: Colors.white, bufferedColor: Color(0x66FFFFFF), backgroundColor: Color(0x33FFFFFF)))),
-                            const SizedBox(width: 8),
-                            Text(_fmt(v!.value.duration), style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w700)),
-                          ]),
-                        ),
-                      ),
-                    ),
+                  if (ready) VideoControls(c: v!, full: false, onFullscreen: _fullscreen, onStart: _start),
                 ]),
               ),
             ),
