@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -50,7 +49,7 @@ class _MediaGridState extends State<MediaGrid> {
 
   Widget _tile(int i, {Widget? over}) {
     final u = widget.urls[i];
-    return GestureDetector(
+    return ClipRRect(borderRadius: BorderRadius.circular(12), child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap == null ? null : () => widget.onTap!(i),
       child: Stack(fit: StackFit.expand, children: [
@@ -58,17 +57,15 @@ class _MediaGridState extends State<MediaGrid> {
         NetImg(u, fit: BoxFit.cover, loading: Container(color: widget.placeholder)),
         if (over != null) over,
       ]),
-    );
+    ));
   }
 
   @override
   Widget build(BuildContext c) {
     final n = widget.urls.length;
     if (n == 0) return const SizedBox.shrink();
-    const g = 2.0;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: LayoutBuilder(builder: (ctx, bc) {
+    const g = 4.0;
+    return LayoutBuilder(builder: (ctx, bc) {
         final W = bc.maxWidth;
         final sh = [for (final u in widget.urls) _shape(u)];
         if (n == 1) {
@@ -123,7 +120,6 @@ class _MediaGridState extends State<MediaGrid> {
           SizedBox(height: top, child: Row(children: [Expanded(child: _tile(0)), const SizedBox(width: g), Expanded(child: _tile(1))])), const SizedBox(height: g),
           SizedBox(height: bot, child: Row(children: [Expanded(child: _tile(2)), const SizedBox(width: g), Expanded(child: _tile(3)), const SizedBox(width: g), Expanded(child: _tile(4, over: badge))])),
         ]));
-      }),
-    );
+      });
   }
 }
