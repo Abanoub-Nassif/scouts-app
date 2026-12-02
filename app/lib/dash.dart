@@ -55,7 +55,7 @@ class _DashPageState extends State<DashPage> {
     tab = widget.initialTab;
     final dlg = Uri.base.queryParameters['dlg'];
     if (dlg != null) WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 700), () {
-      if (dlg == 'post') newPost(); else if (dlg == 'lib') newLib(); else if (dlg == 'qrok') qrSavedDialog(context, 'x://demo', 'Download/Scouts-QR-Cards/scouts-qr-cards.pdf'); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
+      if (dlg == 'post') newPost(); else if (dlg == 'adm') newMember(admin: true); else if (dlg == 'mem') newMember(); else if (dlg == 'lib') newLib(); else if (dlg == 'qrok') qrSavedDialog(context, 'x://demo', 'Download/Scouts-QR-Cards/scouts-qr-cards.pdf'); else if (dlg == 'confirm') confirm('الخبر ده'); else if (dlg == 'member' && widget.previewMembers != null) showMember(widget.previewMembers![2]);
     }));
     if (Uri.base.queryParameters['drawer'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 600), () => sk.currentState?.openDrawer()));
     if (widget.previewMembers != null) { members = widget.previewMembers!; } else { loadMembers(); }
@@ -251,17 +251,16 @@ class _DashPageState extends State<DashPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if(admin) DropdownButtonFormField<String>(value:role,decoration:const InputDecoration(labelText:'الصلاحية'),items:const[DropdownMenuItem(value:'stage',child:Text('أدمن مرحلة')),DropdownMenuItem(value:'super',child:Text('أدمن كبير'))],onChanged:(v)=>set(()=>role=v??'stage')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
-              if (admin) ...[
-                TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه')),
-                TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب (اختياري)')),
-              ] else ...[
-              TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
-              TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
-              TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
-              TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
+              if (admin) TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه')),
+              if (admin) TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب (اختياري)')),
+              if (!admin) ...[
+                TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
+                TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
+                TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
+                TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
+              ],
               TextField(controller: bd, decoration: const InputDecoration(labelText: 'تاريخ الميلاد')),
               TextField(controller: addr, decoration: const InputDecoration(labelText: 'العنوان')),
-              ],
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: st,
@@ -272,7 +271,7 @@ class _DashPageState extends State<DashPage> {
                 ],
                 onChanged: (v) => set(() => st = v ?? st),
               ),
-              if (!admin) DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(
                 value: g,
                 decoration: const InputDecoration(labelText: 'النوع'),
                 items: const [
