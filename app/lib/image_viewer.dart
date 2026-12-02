@@ -120,7 +120,7 @@ class _ImageViewerState extends State<ImageViewer> {
                     minScale: 1, maxScale: 4,
                     onInteractionUpdate: (_) { if (i == cur) setState(() {}); },
                     onInteractionEnd: (_) { if (i == cur) setState(() {}); },
-                    child: Center(child: NetImg(widget.urls[i], fit: BoxFit.contain, width: double.infinity, height: double.infinity,
+                    child: SizedBox(width: bc.maxWidth, height: bc.maxHeight, child: NetImg(widget.urls[i], fit: BoxFit.contain, width: bc.maxWidth, height: bc.maxHeight,
                         loading: const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
                         error: const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48)))),
                   ),
