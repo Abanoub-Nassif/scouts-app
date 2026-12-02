@@ -745,8 +745,30 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
+class _KeepAlive extends StatefulWidget {
+  final Widget child;
+  const _KeepAlive(this.child);
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext c) { super.build(c); return widget.child; }
+}
+
 class _ShellState extends State<Shell> {
   int i = 0;
+  final PageController pc = PageController();
+  bool _go = false;
+  void _goTo(int k) {
+    if (k == i && !_go) return;
+    setState(() => i = k);
+    _go = true;
+    pc.animateToPage(k, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic).whenComplete(() => _go = false);
+  }
   late final AppData data = widget.preset ?? AppData();
   @override
   void initState() {
@@ -758,7 +780,7 @@ class _ShellState extends State<Shell> {
   void _tick() { if (mounted) setState(() {}); }
 
   @override
-  void dispose() { data.removeListener(_tick); data.dispose(); super.dispose(); }
+  void dispose() { pc.dispose(); data.removeListener(_tick); data.dispose(); super.dispose(); }
 
   void logout() {
     data.stop();
@@ -774,18 +796,23 @@ class _ShellState extends State<Shell> {
       backgroundColor: Colors.transparent, // the app-level SiteBackground shows through
       body: Stack(children: [
         Column(children: [
-          TopBar(title: i == 0 ? null : titles[i], name: n, photo: photo, onAvatar: () => setState(() => i = 3)),
+          TopBar(title: i == 0 ? null : titles[i], name: n, photo: photo, onAvatar: () => _goTo(3)),
           Expanded(child: Padding(
             padding: EdgeInsets.zero, // content scrolls under the floating tabbar, like the site; PageScroll pads inside the scroller so card shadows are not clipped
-            child: switch (i) {
-              0 => HomeTab(data, (k) => setState(() => i = k)),
-              1 => NewsTab(data),
-              2 => LibraryTab(data),
-              _ => ProfileTab(data, logout),
-            },
+            child: PageView(
+              controller: pc,
+              physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
+              onPageChanged: (k) { if (!_go && k != i) setState(() => i = k); },
+              children: [
+                _KeepAlive(HomeTab(data, _goTo)),
+                _KeepAlive(NewsTab(data)),
+                _KeepAlive(LibraryTab(data)),
+                _KeepAlive(ProfileTab(data, logout)),
+              ],
+            ),
           )),
         ]),
-        Positioned(left: 0, right: 0, bottom: 0, child: NavBar(index: i, onTap: (k) => setState(() => i = k))),
+        Positioned(left: 0, right: 0, bottom: 0, child: NavBar(index: i, onTap: _goTo)),
       ]),
     );
   }
