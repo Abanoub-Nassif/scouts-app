@@ -23,7 +23,7 @@ import 'photo.dart';
 import 'dash.dart' show DashPage, siteLink;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
-import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn;
+import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn, saveSess;
 import 'site_tokens.dart';
 import 'audio_page.dart';
 import 'update_dialog.dart';
