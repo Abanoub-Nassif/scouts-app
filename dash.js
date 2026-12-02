@@ -367,7 +367,7 @@ D2('#adm-new','click',()=>openAdm(null));
 D2('#adm-save','click',()=>{
  const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن',1);$d('#adm-name').focus();return}
  if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود',1);return}
- if(!admEdit&&!$d('#adm-phone').value.trim()){toast('اكتب رقم الأدمن',1);$d('#adm-phone').focus();return}
+ if(!$d('#adm-phone').value.trim()){toast('اكتب رقم الأدمن',1);$d('#adm-phone').focus();return}
  const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان',1);return}
  const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),dadPh:admEdit?(admEdit.dadPh||''):$d('#adm-dadph').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
  if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
