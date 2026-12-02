@@ -1,3 +1,4 @@
+import 'site_tokens.dart' show overlayFor;
 import 'bg_dl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:background_downloader/background_downloader.dart';
@@ -95,7 +96,7 @@ class _ImageViewerState extends State<ImageViewer> {
   @override
   Widget build(BuildContext c) {
     final multi = widget.urls.length > 1;
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(value: overlayFor(true), child: Scaffold(
       backgroundColor: const Color(0xFF090718),
       body: SafeArea(
         child: Column(children: [
@@ -146,6 +147,6 @@ class _ImageViewerState extends State<ImageViewer> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }

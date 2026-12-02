@@ -2,6 +2,7 @@
 // One place for every colour, size, radius, shadow and timing so the app matches the site
 // pixel for pixel instead of each screen picking its own numbers.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fixed measurements taken from the site's CSS. Values are CSS px == logical px.
@@ -143,6 +144,17 @@ class SiteThemeCtl extends ChangeNotifier {
 
 /// Paints the page gradient (and the dark glows) behind a whole screen, so no scroll
 /// position or section can ever show a flat band.
+/// status/nav bar icons: light on dark surfaces, dark on light ones
+SystemUiOverlayStyle overlayFor(bool dark) => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    );
+
 class SiteBackground extends StatelessWidget {
   final Widget child;
   const SiteBackground({super.key, required this.child});
@@ -150,7 +162,7 @@ class SiteBackground extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final t = Site.of(c);
-    return DecoratedBox(
+    return AnnotatedRegion<SystemUiOverlayStyle>(value: overlayFor(t.dark), child: DecoratedBox(
       decoration: t.pageDeco,
       child: t.glows.isEmpty
           ? child
@@ -158,7 +170,7 @@ class SiteBackground extends StatelessWidget {
               CustomPaint(painter: _GlowPainter(t.glows), size: Size.infinite),
               child,
             ]),
-    );
+    ));
   }
 }
 

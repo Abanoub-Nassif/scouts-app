@@ -55,7 +55,7 @@ Future<void> wipeSess() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent, systemNavigationBarIconBrightness: Brightness.dark, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarContrastEnforced: false));
+  SystemChrome.setSystemUIOverlayStyle(overlayFor(true));
   await siteTheme.load();
   await Firebase.initializeApp(options: fbOptions);
   try {
@@ -312,7 +312,7 @@ class _GateState extends State<Gate> {
   @override
   Widget build(BuildContext c) {
     Widget child;
-    if (!ready || !introDone) child = Splash(key: const ValueKey('s'), onDone: () { if (mounted && !introDone) setState(() => introDone = true); });
+    if (!ready || !introDone) child = AnnotatedRegion<SystemUiOverlayStyle>(key: const ValueKey('s'), value: overlayFor(true), child: Splash(onDone: () { if (mounted && !introDone) setState(() => introDone = true); }));
     else if (user == null && !demoMode) child = LoginHome(key: const ValueKey('l'), notice: notice);
     else child = Shell(key: const ValueKey('h'), me: me ?? {}, preset: demoMode ? demoShellData((me!['r'] ?? 'member') as String) : null);
     return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);

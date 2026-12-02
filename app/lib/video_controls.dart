@@ -196,6 +196,7 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarIconBrightness: Brightness.light, systemNavigationBarIconBrightness: Brightness.light, statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent));
   }
 
   @override
