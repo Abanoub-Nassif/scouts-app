@@ -1,10 +1,11 @@
+import 'package:background_downloader/background_downloader.dart';
+import 'bg_dl.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
@@ -35,7 +36,6 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
   double prog = 0;
   int got = 0, total = 0;
   String? path, err;
-  http.Client? client;
   bool cancelled = false;
 
   @override
@@ -48,7 +48,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
   }
 
   @override
-  void dispose() { WidgetsBinding.instance.removeObserver(this); cancelled = true; client?.close(); super.dispose(); }
+  void dispose() { WidgetsBinding.instance.removeObserver(this); cancelled = true; super.dispose(); }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) async {
@@ -99,24 +99,20 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
 
   Future<void> _download(String p) async {
     setState(() { st = _St.downloading; prog = 0; got = 0; total = widget.bytes; });
-    final tmp = File('$p.part');
-    client = http.Client();
-    final req = http.Request('GET', Uri.parse(widget.url));
-    final res = await client!.send(req).timeout(const Duration(seconds: 25));
-    if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
-    total = res.contentLength ?? widget.bytes;
-    final sink = tmp.openWrite();
-    var last = DateTime.now();
-    try {
-      await for (final chunk in res.stream.timeout(const Duration(seconds: 30))) {
-        sink.add(chunk); got += chunk.length;
-        if (DateTime.now().difference(last).inMilliseconds > 120 && mounted) { last = DateTime.now(); setState(() => prog = total > 0 ? (got / total).clamp(0.0, 1.0) : 0); }
-      }
-      await sink.flush();
-    } finally { await sink.close(); }
+    final f = File(p);
+    // runs as a real background download: leaving the app does not stop it
+    final ok = await Bg.run(
+      DownloadTask(
+        taskId: 'upd-${widget.version}', url: widget.url, filename: f.uri.pathSegments.last,
+        baseDirectory: BaseDirectory.applicationSupport, directory: 'updates',
+        updates: Updates.statusAndProgress, retries: 3, allowPause: true,
+        displayName: 'تحديث كشافة مارمينا ${widget.version}',
+      ),
+      (pr) { if (pr >= 0 && mounted) setState(() { prog = pr.clamp(0.0, 1.0); got = (total * prog).round(); }); },
+    );
     if (cancelled) return;
+    if (!ok) throw 'HTTP failed';
     if (mounted) setState(() { st = _St.verifying; prog = 1; });
-    tmp.renameSync(p);
     if (!await _valid(p)) { try { File(p).deleteSync(); } catch (_) {} throw 'الملف اتنزّل ناقص أو متغيّر، جرّب تاني'; }
     if (mounted) setState(() => st = _St.ready);
   }
@@ -165,7 +161,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
           const SizedBox(height: 10),
           Row(children: [Text('${(prog * 100).round()}٪', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: s.heading)), const Spacer(), Text('${_mb(got)} / ${_mb(total)} MB', textDirection: TextDirection.ltr, style: body)]),
         ]);
-        actions = [_btn(c, 'إلغاء', () { cancelled = true; client?.close(); Navigator.pop(c); })];
+        actions = [_btn(c, 'كمّل في الخلفية', () { Navigator.pop(c); })];
       case _St.ready:
         content = Text('النسخة ${widget.version} اتنزّلت وجاهزة. دوس "تثبيت الآن" وبعدها "تثبيت" في شاشة أندرويد، والتطبيق هيتحدّث فوق القديم.', style: body);
         actions = [_btn(c, 'بعدين', () => Navigator.pop(c)), const SizedBox(width: 10), _btn(c, 'تثبيت الآن', _install, pri: true)];

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:background_downloader/background_downloader.dart';
+import 'bg_dl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'data.dart';
 
@@ -50,28 +51,21 @@ class Downloads extends ChangeNotifier {
     if (d == null || l.url.isEmpty || progress.containsKey(l.id)) return false;
     progress[l.id] = 0;
     notifyListeners();
-    final part = File('${d.path}/${l.id}.${_ext(l)}.part');
-    final client = http.Client();
     try {
-      final res = await client.send(http.Request('GET', Uri.parse(l.url)));
-      if (res.statusCode != 200) throw Exception('http ${res.statusCode}');
-      final total = res.contentLength ?? 0;
-      var got = 0;
-      final sink = part.openWrite();
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        if (total > 0) { progress[l.id] = got / total; notifyListeners(); }
-      }
-      await sink.close();
-      await part.rename('${d.path}/${l.id}.${_ext(l)}');
-      ids.add(l.id);
-      return true;
+      final ok = await Bg.run(
+        DownloadTask(
+          taskId: 'lib-${l.id}', url: l.url, filename: '${l.id}.${_ext(l)}',
+          baseDirectory: BaseDirectory.applicationDocuments, directory: 'downloads',
+          updates: Updates.statusAndProgress, retries: 3, allowPause: true,
+          displayName: l.title.isEmpty ? 'ملف' : l.title,
+        ),
+        (p) { if (p >= 0) { progress[l.id] = p; notifyListeners(); } },
+      );
+      if (ok) ids.add(l.id);
+      return ok;
     } catch (_) {
-      try { if (await part.exists()) await part.delete(); } catch (_) {}
       return false;
     } finally {
-      client.close();
       progress.remove(l.id);
       notifyListeners();
     }

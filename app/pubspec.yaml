@@ -15,6 +15,7 @@ dependencies:
   crypto: ^3.0.5
   shared_preferences: ^2.3.2
   cached_network_image: ^3.4.1
+  background_downloader: ^8.6.0
   mobile_scanner: ^5.2.3
   image_picker: ^1.1.2
   http: ^1.2.2
