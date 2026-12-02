@@ -582,7 +582,7 @@ class _ProfileTabState extends State<ProfileTab> {
           final bytes = int.tryParse('${uni['bytes'] ?? ''}') ?? 0;
           await showSiteDialog<void>(context: context, builder: (c) => AlertDialog(
             title: Text('نسخة جديدة $ver'),
-            content: Text('النسخة الحالية $cur. هتتنزّل جوه التطبيق وتثبّتها بضغطة.'),
+            content: Text('النسخة الحالية $cur.'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c), child: const Text('بعدين')),
               TextButton(onPressed: () { Navigator.pop(c); UpdateDialog.show(context, version: ver, url: url, sha256: sha, bytes: bytes); }, child: const Text('نزّل')),
