@@ -133,8 +133,6 @@ class _AudioPageState extends State<AudioPage> {
               ]),
               const SizedBox(height: 14),
               _dlBtn(t, l),
-              const SizedBox(height: 12),
-              Text(downloads.has(l.id) ? 'اتحمّل على موبايلك، تقدر تسمعه من غير نت.' : '"تحميل" بيحفظه على موبايلك وتسمعه من غير نت.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
               if (failed) Padding(padding: const EdgeInsets.only(top: 14), child: Text('الملف مش متاح دلوقتي، جرّب تاني بعد شوية.', style: TextStyle(fontSize: 13.5, color: t.muted, height: 1.7))),
             ]),
           ),

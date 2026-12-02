@@ -113,7 +113,7 @@ class _VideoPageState extends State<VideoPage> {
     final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
     final note = failed
         ? 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.'
-        : saved ? 'اتحمّل على موبايلك، تقدر تفتحه من غير نت.' : '"شغّل الآن" بيشغّله مباشرة من النت بدون ما ياخد مساحة. "تحميل" بيحفظه على موبايلك وتفتحه من غير نت.';
+        : '';
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(children: [
@@ -200,7 +200,7 @@ class _VideoPageState extends State<VideoPage> {
               }, prog: prog)),
             ]),
             const SizedBox(height: 14),
-            Text(note, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
+            if (note.isNotEmpty) Text(note, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
             if (failed) ...[
               const SizedBox(height: 10),
               GestureDetector(
