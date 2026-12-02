@@ -456,3 +456,4 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .rd-embed[hidden]{display:none}
 .rd-embed iframe{display:block;width:100%;height:calc(100dvh - 150px);border:0;background:transparent}
 body.rd-embed-on #rd-zr,body.rd-embed-on .rd-pg{display:none}
+[hidden]{display:none!important}

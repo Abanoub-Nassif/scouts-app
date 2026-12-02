@@ -561,6 +561,7 @@ class _ProfileTabState extends State<ProfileTab> {
   String appVersion = '';
   Future<void> checkUpdate() async {
     if (checking) return;
+    if (UpdateDialog.resumeIfActive(context)) return;
     setState(() => checking = true);
     try {
       final cur = (await PackageInfo.fromPlatform()).version;

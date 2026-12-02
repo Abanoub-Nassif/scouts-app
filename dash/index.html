@@ -59,16 +59,16 @@
 </div>
 
 <div class="dpanel" data-panel="posts">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)" id="d-posts-t">منشورات مرحلة كشافة</b><div class="meta" style="font-size:13px" id="d-posts-s">أي حاجة تنشرها هنا بتوصل لأعضاء كشافة بس</div></div><button class="dbtn" data-pub="news">نشر جديد</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)" id="d-posts-t">منشورات مرحلة كشافة</b><div class="meta" style="font-size:13px" id="d-posts-s" hidden>أي حاجة تنشرها هنا بتوصل لأعضاء كشافة بس</div></div><button class="dbtn" data-pub="news">نشر جديد</button></div>
 <div class="dtable dlist" style="padding:6px 16px 12px"><div id="posts-list"></div></div>
 </div>
 
 <div class="dpanel" data-panel="library">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">ملفات وصوتيات المرحلة</b><div class="meta" style="font-size:13px">اللي بيظهر لأعضاء كشافة في المكتبة</div></div><button class="dbtn" data-pub="file">رفع ملف</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">ملفات وصوتيات المرحلة</b></div><button class="dbtn" data-pub="file">رفع ملف</button></div>
 <div class="dtable dlist" style="padding:6px 16px 12px"><div id="lib-dash-list"></div></div>
 </div>
 <div class="dpanel" data-panel="admins">
-<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">الأدمنز</b><div class="meta" style="font-size:13px">كل أدمن مرحلة بيرفع لمرحلته بس، والأدمن الكبير بيشوف ويدير الكل</div></div><button class="dbtn ghost" id="adm-qr-pdf">تحميل QR الأدمنز PDF</button><button class="dbtn" id="adm-new">أدمن جديد</button></div>
+<div class="dtoolbar"><div class="dcard" style="flex:1;padding:12px 14px"><b style="font-size:14px;color:var(--navy)">الأدمنز</b></div><button class="dbtn ghost" id="adm-qr-pdf">تحميل QR الأدمنز PDF</button><button class="dbtn" id="adm-new">أدمن جديد</button></div>
 <div id="adm-list"></div>
 </div>
 </main>
@@ -76,15 +76,15 @@
 <button class="dfab" data-pub="news" aria-label="نشر جديد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <div class="modal" id="modal-post"><div class="modal-bg" data-close="modal-post"></div><div class="msheet">
-<div class="mhead"><div><h2>نشر جديد</h2><div class="msub" id="post-sub">بيوصل لأعضاء مرحلة كشافة بس</div></div><button class="mx" data-close="modal-post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mhead"><div><h2>نشر جديد</h2><div class="msub" id="post-sub" hidden>بيوصل لأعضاء مرحلة كشافة بس</div></div><button class="mx" data-close="modal-post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="mform">
 <div class="seg" id="post-type"><span class="seg-ind" id="post-type-ind"></span><button class="on" data-t="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg> خبر</button><button data-t="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg> ملف</button><button data-t="audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg> صوتية</button><button data-t="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg> فيديو</button></div>
 <div class="dfield"><label>العنوان</label><div class="dinput"><input id="post-title" placeholder="اكتب عنوان الخبر" autocomplete="off"></div></div>
 <div class="dfield"><label>التفاصيل (اختياري)</label><textarea class="dta" id="post-desc" placeholder="تفاصيل قصيرة تظهر تحت العنوان"></textarea></div>
-<div class="dfield" id="post-media-wrap" style="display:none"><label>صور أو فيديو (اختياري)</label><div class="mdrop" id="post-media-drop"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-4.5-4.5L9 18"/></svg><div style="margin-top:4px">أضِف صور أو فيديو للمنشور</div><small>ممكن تختار أكتر من ملف</small></div><input type="file" id="post-media" accept="image/*,video/*" multiple hidden><div class="pthumbs" id="post-media-thumbs"></div></div>
+<div class="dfield" id="post-media-wrap" style="display:none"><label>صور أو فيديو (اختياري)</label><div class="mdrop" id="post-media-drop"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-4.5-4.5L9 18"/></svg><div style="margin-top:4px">أضِف صور أو فيديو للمنشور</div></div><input type="file" id="post-media" accept="image/*,video/*" multiple hidden><div class="pthumbs" id="post-media-thumbs"></div></div>
 <div class="dfield" id="post-aud-wrap" style="display:none"><label>مين يشوف المنشور</label><div class="seg" id="post-aud"><button class="on" data-a="all">للكل</button><button data-a="stage">مرحلة معينة</button><button data-a="admins">للأدمنز بس</button></div></div>
 <div class="dfield" id="post-rec-wrap" style="display:none"><label>الصوت</label><div class="recbox">
-<div id="rec-idle"><div class="recrow"><button type="button" class="dbtn recbtn" id="rec-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg> سجّل بالمايك</button><button type="button" class="dbtn ghost" id="rec-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg> ارفع ملف</button></div><div class="rechint" style="margin-top:10px">سجّل صوتك من هنا أو ارفع ملف صوت جاهز</div></div>
+<div id="rec-idle"><div class="recrow"><button type="button" class="dbtn recbtn" id="rec-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg> سجّل بالمايك</button><button type="button" class="dbtn ghost" id="rec-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg> ارفع ملف</button></div></div>
 <div id="rec-live" style="display:none"><div class="reclive"><i></i><span id="rec-time">0:00</span></div><div class="recrow" style="margin-top:12px"><button type="button" class="dbtn recbtn" id="rec-stop">إيقاف التسجيل</button><button type="button" class="dbtn ghost" id="rec-cancel">إلغاء</button></div></div>
 <div id="rec-done" class="recdone" style="display:none"><audio id="rec-audio" controls></audio><div class="rechint" id="rec-info" style="margin:8px 0"></div><div class="recrow"><button type="button" class="dbtn ghost" id="rec-again">إعادة التسجيل</button><button type="button" class="dbtn ghost" id="rec-replace">استبدال بملف</button><button type="button" class="dbtn ghost" id="rec-clear" style="flex:0 0 46px;padding:0;color:#c0392b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></div>
 </div></div>
@@ -96,13 +96,13 @@
 </div></div>
 
 <div class="modal" id="modal-member"><div class="modal-bg" data-close="modal-member"></div><div class="msheet">
-<div class="mhead"><div><h2>بيانات العضو</h2><div class="msub">كل بيانات العضو في مكان واحد</div></div><div class="mhead-acts"><button class="mx del" id="md-del" aria-label="مسح العضو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="mx" data-close="modal-member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+<div class="mhead"><div><h2>بيانات العضو</h2></div><div class="mhead-acts"><button class="mx del" id="md-del" aria-label="مسح العضو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="mx" data-close="modal-member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <div id="md-body"></div>
 <div class="mfoot"><button class="dbtn" id="md-edit">تعديل البيانات</button><button class="dbtn ghost" id="md-qr">تحميل QR PDF</button><button class="dbtn ghost" data-close="modal-member">إغلاق</button></div>
 </div></div>
 
 <div class="modal" id="modal-form"><div class="modal-bg" data-close="modal-form"></div><div class="msheet">
-<div class="mhead"><div><h2 id="mf-title">عضو جديد</h2><div class="msub" id="mf-sub">البيانات دي بتتسجل في مرحلة كشافة</div></div><button class="mx" data-close="modal-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mhead"><div><h2 id="mf-title">عضو جديد</h2><div class="msub" id="mf-sub" hidden>البيانات دي بتتسجل في مرحلة كشافة</div></div><button class="mx" data-close="modal-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="mform">
 <div class="dfield"><label>النوع</label><div class="seg" id="mf-g"><button type="button" data-g="m">ولد</button><button type="button" data-g="f">بنت</button></div></div>
 <div class="dfield"><label>الاسم الكامل</label><div class="dinput"><input id="mf-name" placeholder="مثال: بيشوي عادل فؤاد" autocomplete="off"></div></div>
@@ -116,7 +116,7 @@
 <div class="mfoot"><button class="dbtn" id="mf-save">حفظ</button><button class="dbtn ghost" data-close="modal-form">إلغاء</button></div>
 </div></div>
 <div class="modal" id="modal-adm"><div class="modal-bg" data-close="modal-adm"></div><div class="msheet">
-<div class="mhead"><div><h2 id="adm-title">أدمن جديد</h2><div class="msub">الأدمن بيدخل بالاسم وكلمة السر أو بكود الـQR</div></div><button class="mx" data-close="modal-adm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mhead"><div><h2 id="adm-title">أدمن جديد</h2></div><button class="mx" data-close="modal-adm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="mform">
 <div class="phpick"><div class="pho" id="adm-photo">+</div><div style="flex:1"><button type="button" class="dbtn ghost" id="adm-photo-btn" style="width:100%">صورة الأدمن</button><input type="file" id="adm-photo-file" accept="image/*" hidden></div></div>
 <div class="dfield"><label>اللقب</label><div class="seg" id="adm-g"><button type="button" data-g="m">قائد</button><button type="button" data-g="f">شفتان</button></div></div>
@@ -128,7 +128,7 @@
 <div class="mfoot"><button class="dbtn" id="adm-save">حفظ</button><button class="dbtn ghost" data-close="modal-adm">إلغاء</button></div>
 </div></div>
 <div class="modal" id="modal-acard"><div class="modal-bg" data-close="modal-acard"></div><div class="msheet">
-<div class="mhead"><div><h2>كارت الأدمن</h2><div class="msub">ابعته للأدمن عشان يدخل بالـQR</div></div><button class="mx" data-close="modal-acard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mhead"><div><h2>كارت الأدمن</h2></div><button class="mx" data-close="modal-acard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="mform"><div id="acard-body"></div></div>
 <div class="mfoot"><button class="dbtn" id="acard-share">مشاركة</button><button class="dbtn ghost" id="acard-save" style="flex:0 0 40%">حفظ كصورة</button></div>
 </div></div>
@@ -147,7 +147,7 @@
 <pre id="testlog" style="display:none"></pre>
 
 <div class="modal" id="modal-crop"><div class="modal-bg" data-close="modal-crop"></div><div class="msheet">
-<div class="mhead"><div><h2>الصورة الشخصية</h2><div class="msub">اسحب الصورة وكبّر لحد ما تظبط</div></div><button class="mx" data-close="modal-crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mhead"><div><h2>الصورة الشخصية</h2></div><button class="mx" data-close="modal-crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div><div class="cropbox" id="crop-box"><canvas id="crop-cv" width="300" height="300"></canvas><div class="cropring"></div></div><input type="range" id="crop-zoom" min="100" max="400" value="100" class="crop-zoom"></div>
 <div class="mfoot"><button class="dbtn" id="crop-ok">حفظ الصورة</button><button class="dbtn ghost" id="crop-pick">اختار صورة تانية</button></div></div></div>
 <input type="file" id="crop-file" accept="image/*" hidden>

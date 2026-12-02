@@ -16,6 +16,86 @@ enum _St { checking, downloading, verifying, ready, blocked, failed }
 
 Future<String> _sha(String path) async => (await crypto.sha256.bind(File(path).openRead()).first).toString();
 
+/// One shared update job per version (lives as long as the app process): the dialog only shows it.
+/// Re-opening the screen attaches to the running job (same percentage as the notification),
+/// never restarts it and never starts a second download.
+class _Job extends ChangeNotifier {
+  static final Map<String, _Job> _all = {};
+  static _Job of(String version, String url, String sha256, int bytes) => _all.putIfAbsent(version, () => _Job._(version, url, sha256, bytes));
+  _Job._(this.version, this.url, this.sha256, this.bytes) { total = bytes; }
+  final String version, url, sha256;
+  final int bytes;
+  _St st = _St.checking;
+  double prog = 0;
+  int got = 0, total = 0;
+  String? path, err;
+  bool running = false;
+
+  void set(void Function() f) { f(); notifyListeners(); }
+
+  Future<String> _file() async {
+    final d = Directory('${(await getApplicationSupportDirectory()).path}/updates');
+    if (!d.existsSync()) d.createSync(recursive: true);
+    return '${d.path}/scouts-v$version.apk';
+  }
+
+  Future<bool> _valid(String p) async {
+    final f = File(p);
+    if (!f.existsSync()) return false;
+    if (bytes > 0 && f.lengthSync() != bytes) return false;
+    if (sha256.isNotEmpty && (await _sha(p)) != sha256.toLowerCase()) return false;
+    return true;
+  }
+
+  /// idempotent: while a run is active this does nothing
+  Future<void> start() async {
+    if (running) return;
+    if (st == _St.ready || st == _St.verifying) return;
+    running = true;
+    try {
+      if (kIsWeb) { set(() { st = _St.failed; err = 'التحديث من جوه التطبيق شغال على أندرويد بس'; }); return; }
+      set(() { st = _St.checking; err = null; });
+      final p = await _file();
+      path = p;
+      final live = await FileDownloader().taskForId('upd-$version');
+      if (live == null) {
+        // nothing is downloading: clean old files of other versions and a broken copy
+        for (final e in File(p).parent.listSync()) { if (e is File && e.path != p) { try { e.deleteSync(); } catch (_) {} } }
+        if (await _valid(p)) { set(() => st = _St.ready); return; }
+        try { File(p).deleteSync(); } catch (_) {}
+      }
+      await _download(p);
+    } catch (e) {
+      set(() { st = _St.failed; err = _why(e); });
+    } finally { running = false; }
+  }
+
+  String _why(Object e) {
+    final s = '$e'.toLowerCase();
+    if (s.contains('socket') || s.contains('host lookup') || s.contains('connection') || s.contains('timeout') || s.contains('timed out') || s.contains('clientexception')) return 'النت واقع أو ضعيف، جرّب تاني';
+    if (s.contains('space') || s.contains('enospc')) return 'مفيش مساحة كفاية على الموبايل';
+    return 'حصلت مشكلة في التنزيل';
+  }
+
+  Future<void> _download(String p) async {
+    set(() { st = _St.downloading; if (prog <= 0 || prog >= 1) { prog = 0; got = 0; } total = bytes; });
+    final f = File(p);
+    final ok = await Bg.run(
+      DownloadTask(
+        taskId: 'upd-$version', url: url, filename: f.uri.pathSegments.last,
+        baseDirectory: BaseDirectory.applicationSupport, directory: 'updates',
+        updates: Updates.statusAndProgress, retries: 3, allowPause: true,
+        displayName: 'تحديث كشافة مارمينا $version',
+      ),
+      (pr) { if (pr >= 0) set(() { prog = pr.clamp(0.0, 1.0); got = (total * prog).round(); }); },
+    );
+    if (!ok) throw 'HTTP failed';
+    set(() { st = _St.verifying; prog = 1; });
+    if (!await _valid(p)) { try { File(p).deleteSync(); } catch (_) {} throw 'الملف اتنزّل ناقص أو متغيّر، جرّب تاني'; }
+    set(() => st = _St.ready);
+  }
+}
+
 /// In-app update: looks for an already downloaded copy, otherwise downloads with progress,
 /// then waits on "تثبيت الآن" (the user taps it) and opens Android's package installer.
 class UpdateDialog extends StatefulWidget {
@@ -25,6 +105,16 @@ class UpdateDialog extends StatefulWidget {
   const UpdateDialog({super.key, required this.version, required this.url, required this.sha256, required this.bytes, this.demo});
   static Future<void> show(BuildContext c, {required String version, required String url, required String sha256, required int bytes}) =>
       showDialog<void>(context: c, barrierDismissible: false, builder: (_) => PopScope(canPop: false, child: Directionality(textDirection: TextDirection.rtl, child: UpdateDialog(version: version, url: url, sha256: sha256, bytes: bytes))));
+  /// a download is already running (or finished and waiting to install): open it directly, same state as the notification
+  static bool resumeIfActive(BuildContext c) {
+    for (final j in _Job._all.values) {
+      if (j.running || j.st == _St.downloading || j.st == _St.verifying || j.st == _St.ready) {
+        show(c, version: j.version, url: j.url, sha256: j.sha256, bytes: j.bytes);
+        return true;
+      }
+    }
+    return false;
+  }
   static Future<void> demoShow(BuildContext c, String state) =>
       showDialog<void>(context: c, barrierDismissible: false, builder: (_) => Directionality(textDirection: TextDirection.rtl, child: UpdateDialog(version: '1.0.3', url: 'x', sha256: '', bytes: 68842137, demo: {'dl': _St.downloading, 'ready': _St.ready, 'blocked': _St.blocked, 'failed': _St.failed}[state] ?? _St.checking)));
   @override
@@ -32,90 +122,43 @@ class UpdateDialog extends StatefulWidget {
 }
 
 class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver {
-  _St st = _St.checking;
-  double prog = 0;
-  int got = 0, total = 0;
-  String? path, err;
-  bool cancelled = false;
+  _Job? job;
+  _St _demoSt = _St.checking;
+  double _demoProg = 0; int _demoGot = 0;
+  _St get st => job?.st ?? _demoSt;
+  set st(_St v) { if (job != null) { job!.set(() => job!.st = v); } else { _demoSt = v; } }
+  double get prog => job?.prog ?? _demoProg;
+  int get got => job?.got ?? _demoGot;
+  int get total => job?.total ?? widget.bytes;
+  String? get err => job?.err ?? 'تعذّر الاتصال';
+  String? get path => job?.path;
+
+  void _tick() { if (mounted) setState(() {}); }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.demo != null) {
-      st = widget.demo!; prog = .42; got = (widget.bytes * .42).round(); total = widget.bytes; err = 'تعذّر الاتصال';
-    } else { _start(); }
+      _demoSt = widget.demo!; _demoProg = .42; _demoGot = (widget.bytes * .42).round();
+    } else {
+      job = _Job.of(widget.version, widget.url, widget.sha256, widget.bytes)..addListener(_tick);
+      job!.start(); // no-op when a download is already running
+    }
   }
 
   @override
-  void dispose() { WidgetsBinding.instance.removeObserver(this); cancelled = true; super.dispose(); }
+  void dispose() { WidgetsBinding.instance.removeObserver(this); job?.removeListener(_tick); super.dispose(); }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) async {
     // back from the "install unknown apps" settings page
     if (s == AppLifecycleState.resumed && st == _St.blocked && widget.demo == null) {
-      if (await _canInstall() && mounted) setState(() => st = _St.ready);
+      if (await _canInstall() && mounted) st = _St.ready;
     }
   }
 
   Future<bool> _canInstall() async { try { return await _ch.invokeMethod<bool>('canInstall') ?? false; } catch (_) { return false; } }
-
-  Future<String> _file() async {
-    final d = Directory('${(await getApplicationSupportDirectory()).path}/updates');
-    if (!d.existsSync()) d.createSync(recursive: true);
-    return '${d.path}/scouts-v${widget.version}.apk';
-  }
-
-  Future<bool> _valid(String p) async {
-    final f = File(p);
-    if (!f.existsSync()) return false;
-    if (widget.bytes > 0 && f.lengthSync() != widget.bytes) return false;
-    if (widget.sha256.isNotEmpty && (await _sha(p)) != widget.sha256.toLowerCase()) return false;
-    return true;
-  }
-
-  Future<void> _start() async {
-    if (kIsWeb) { setState(() { st = _St.failed; err = 'التحديث من جوه التطبيق شغال على أندرويد بس'; }); return; }
-    try {
-      setState(() { st = _St.checking; err = null; });
-      final p = await _file();
-      path = p;
-      // old downloads of other versions are not needed any more
-      for (final e in File(p).parent.listSync()) { if (e is File && e.path != p) { try { e.deleteSync(); } catch (_) {} } }
-      if (await _valid(p)) { if (mounted) setState(() => st = _St.ready); return; } // already downloaded, not installed yet
-      try { File(p).deleteSync(); } catch (_) {}
-      await _download(p);
-    } catch (e) {
-      if (mounted && !cancelled) setState(() { st = _St.failed; err = _why(e); });
-    }
-  }
-
-  String _why(Object e) {
-    final s = '$e'.toLowerCase();
-    if (s.contains('socket') || s.contains('host lookup') || s.contains('connection') || s.contains('timeout') || s.contains('timed out') || s.contains('clientexception')) return 'النت واقع أو ضعيف';
-    if (s.contains('space') || s.contains('enospc')) return 'مفيش مساحة كفاية على الموبايل';
-    return 'حصلت مشكلة في التنزيل';
-  }
-
-  Future<void> _download(String p) async {
-    setState(() { st = _St.downloading; prog = 0; got = 0; total = widget.bytes; });
-    final f = File(p);
-    // runs as a real background download: leaving the app does not stop it
-    final ok = await Bg.run(
-      DownloadTask(
-        taskId: 'upd-${widget.version}', url: widget.url, filename: f.uri.pathSegments.last,
-        baseDirectory: BaseDirectory.applicationSupport, directory: 'updates',
-        updates: Updates.statusAndProgress, retries: 3, allowPause: true,
-        displayName: 'تحديث كشافة مارمينا ${widget.version}',
-      ),
-      (pr) { if (pr >= 0 && mounted) setState(() { prog = pr.clamp(0.0, 1.0); got = (total * prog).round(); }); },
-    );
-    if (cancelled) return;
-    if (!ok) throw 'HTTP failed';
-    if (mounted) setState(() { st = _St.verifying; prog = 1; });
-    if (!await _valid(p)) { try { File(p).deleteSync(); } catch (_) {} throw 'الملف اتنزّل ناقص أو متغيّر، جرّب تاني'; }
-    if (mounted) setState(() => st = _St.ready);
-  }
 
   Future<void> _install() async {
     if (widget.demo != null) return;
@@ -123,7 +166,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
     try {
       await _ch.invokeMethod<String>('installApk', {'path': path});
     } catch (e) {
-      if (mounted) setState(() { st = _St.failed; err = 'مقدرتش أفتح المثبّت'; });
+      if (job != null) job!.set(() { job!.st = _St.failed; job!.err = 'مقدرتش أفتح المثبّت'; });
     }
   }
 
@@ -170,7 +213,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
         actions = [_btn(c, 'بعدين', () => Navigator.pop(c)), const SizedBox(width: 10), _btn(c, 'افتح الإعدادات', _settings, pri: true)];
       case _St.failed:
         content = Text('${err ?? 'حصلت مشكلة'}\nجرّب تاني.', style: body);
-        actions = [_btn(c, 'إغلاق', () => Navigator.pop(c)), const SizedBox(width: 10), _btn(c, 'جرّب تاني', kIsWeb ? null : _start, pri: true)];
+        actions = [_btn(c, 'إغلاق', () => Navigator.pop(c)), const SizedBox(width: 10), _btn(c, 'جرّب تاني', kIsWeb || job == null ? null : () => job!.start(), pri: true)];
     }
     return AlertDialog(
       backgroundColor: s.dark ? const Color(0xFF16142B) : const Color(0xFFFFFAF0),
