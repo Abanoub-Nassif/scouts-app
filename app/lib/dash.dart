@@ -335,7 +335,9 @@ class _DashPageState extends State<DashPage> {
       await loadMembers();
       if (mounted) {
         await showSiteDialog(context: context, builder: (c) => SiteAlert(
-          backgroundColor: const Color(0xFFFFFDF8),
+          // theme-aware: T.ink/T.heading are light in the dark theme, so a hardcoded cream
+          // sheet would leave the member name invisible (the same bug this release fixes)
+          backgroundColor: T.dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
           title: Text('العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('الاسم: $key', style: TextStyle(fontSize: 14, color: T.ink)),
