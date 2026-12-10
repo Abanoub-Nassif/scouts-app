@@ -1,7 +1,7 @@
 name: scouts_app
 description: كشافة مارمينا وأبي سيفين
 publish_to: none
-version: 1.0.20+21
+version: 1.0.21+22
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
@@ -31,6 +31,7 @@ dependencies:
   pdfrx: ^1.0.100
   path_provider: ^2.1.4
   record: ^6.2.1
+  camera: ^0.11.0+2
 dev_dependencies:
   flutter_test:
     sdk: flutter

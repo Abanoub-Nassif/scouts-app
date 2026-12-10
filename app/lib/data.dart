@@ -60,13 +60,18 @@ V720? v720Dims(int w, int h) {
   return V720(_v16(w * k), _v16(h * k));
 }
 
-String _v720Trans(int w, int h) =>
-    (w > 0 && h > 0 ? 'c_scale,w_$w' : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+/// [box] asks for both sides, for a clip whose size was measured as it is drawn (a fresh upload):
+/// both stay a multiple of 16, which keeps a decoder from painting a green pad. Without it only the
+/// width is asked for, because a document stored earlier may carry a size taken before its rotation
+/// was applied, and the height then comes from the clip's own shape.
+String _v720Trans(int w, int h, bool box) =>
+    (!box || w <= 0 || h <= 0 ? (w > 0 ? 'c_scale,w_$w' : 'w_720') : 'c_scale,w_$w,h_$h') +
+    ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
 
-String playableVideoUrl(String u, {int w = 0, int h = 0}) {
+String playableVideoUrl(String u, {int w = 0, int h = 0, bool box = false}) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
   if (RegExp(r'/video/upload/[a-z]+[_,][^/]*/').hasMatch(u)) return u; // already transformed
-  return u.replaceFirst('/video/upload/', '/video/upload/${_v720Trans(w, h)}/');
+  return u.replaceFirst('/video/upload/', '/video/upload/${_v720Trans(w, h, box)}/');
 }
 
 /// the site's safeUrl(): only an https URL on the media host may reach a player or an image

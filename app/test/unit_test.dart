@@ -95,7 +95,9 @@ void main() {
     final sq = v720Dims(1000, 1000)!;
     expect([sq.w, sq.h], [720, 720]);
     expect(v720Dims(0, 0), isNull);
-    /* width only: the height comes from the clip's own shape, so a wrong h cannot turn it sideways */
+    /* a fresh upload was measured as it is drawn: ask for the whole box */
+    expect(playableVideoUrl(orig, w: 720, h: 1280, box: true), 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280$t/v1700000000/scouts/clip.mp4');
+    /* a stored document may carry a size from before its rotation: width only, height from the shape */
     expect(playableVideoUrl(orig, w: 720, h: 1280), 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720$t/v1700000000/scouts/clip.mp4');
     /* measured on a real rotated clip: w_720 came back 720x1280 and w_1280,h_720 came back
        1280x720, which is the whole bug: a wrong height turned the picture sideways */

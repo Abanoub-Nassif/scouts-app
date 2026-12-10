@@ -86,7 +86,7 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
     }
     return out;
   }
-  final u720 = playableVideoUrl(url, w: w, h: h);
+  final u720 = playableVideoUrl(url, w: w, h: h, box: true);
   if (u720.isEmpty || u720 == url) {
     out['no720'] = '1';
     return out;

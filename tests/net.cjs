@@ -29,7 +29,9 @@ vm.createContext(c);vm.runInContext(code,c);
  /* a 4:5 clip keeps its shape and every side is a multiple of 16 */
  const d4=c2.v720Dims(1080,1350);assert.equal(d4.w%16,0);assert.equal(d4.h%16,0);assert.equal(d4.w,720);
  assert.equal(c2.v720Dims(0,0),null);
- /* width only: the height follows the clip's own displayed shape */
+ /* a fresh upload was measured as drawn: the whole box is asked for */
+ assert.equal(c2.playUrl(orig,{w:720,h:1280},true),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280'+T+'/v1700000000/scouts/clip.mp4');
+ /* a stored document may carry a size from before its rotation: width only */
  assert.equal(c2.playUrl(orig,{w:720,h:1280}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720'+T+'/v1700000000/scouts/clip.mp4');
  /* the stored 720 copy wins over building one on the fly */
  assert.equal(c2.itemPlayUrl({url:orig,url720:'https://res.cloudinary.com/btzuhvgh/video/upload/x/a.mp4'}),'https://res.cloudinary.com/btzuhvgh/video/upload/x/a.mp4');

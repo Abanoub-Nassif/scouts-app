@@ -61,10 +61,10 @@ async function uploadMedia(file, kind) {
   /* Cloudinary reports the clip's duration itself, but its width/height are the frame's before the
      rotation matrix is applied: a phone clip shot upright comes back 1920x1080, and a box built
      from that number turns the picture sideways. The element reports what is drawn. */
-  let w = +j.width || 0, h = +j.height || 0;
-  if (type === 'video') { const s = await drawnSize(file, w, h); w = s.w; h = s.h; }
+  let w = +j.width || 0, h = +j.height || 0, measured = true;
+  if (type === 'video') { const s = await drawnSize(file, w, h); w = s.w; h = s.h; measured = s.measured; }
   return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind,
-           dur: +j.duration || 0, w: w, h: h };
+           dur: +j.duration || 0, w: w, h: h, measured: measured };
 }
 
 /* the size the viewer actually sees. A <video> element applies the clip's rotation and reports
@@ -72,7 +72,7 @@ async function uploadMedia(file, kind) {
    rotated clip came back already drawn, 1080x1920 with rotation 270 on a 1920x1080 frame), so when
    the element cannot report, its numbers are used as they are and never swapped by hand. */
 function drawnSize(file, w, h) {
-  const base = { w: w, h: h };
+  const base = { w: w, h: h, measured: false };
   return new Promise(res => {
     if (!file || typeof URL === 'undefined' || !URL.createObjectURL) return res(base);
     const el = document.createElement('video');
@@ -89,7 +89,8 @@ function drawnSize(file, w, h) {
     const t = setTimeout(() => fin(base), 4000);
     el.preload = 'metadata';
     el.muted = true;
-    el.onloadedmetadata = () => fin(el.videoWidth && el.videoHeight ? { w: el.videoWidth, h: el.videoHeight } : base);
+    el.onloadedmetadata = () => fin(el.videoWidth && el.videoHeight
+      ? { w: el.videoWidth, h: el.videoHeight, measured: true } : base);
     el.onerror = () => fin(base);
     try { url = URL.createObjectURL(file); el.src = url; } catch (e) { fin(base); }
   });
@@ -103,6 +104,19 @@ function fmtSec(n) {
 /* what a video item carries from now on: the 720 copy, its poster, the duration and the real
    size, so neither the site nor the app has to guess the length from the stream */
 async function videoFields(up) {
+  /* the browser could not read the drawn size (an mkv/avi it cannot decode, or the timeout): store
+     no size and no copy, and let itemPlayUrl build w_720 on the fly. Cloudinary takes the height
+     from the clip's own shape, so nothing can come out bigger than the upload */
+  if (up.measured === false) {
+    const u = playUrl(up.url, null);
+    const p = posterFrom720(u);
+    await prewarm(u);
+    if (p) prewarm(p);
+    const only = {};
+    if (p) only.poster = p;
+    if (up.dur) only.dur = fmtSec(up.dur);
+    return only;
+  }
   const d = v720Dims(up.w, up.h);
   /* the free plan refuses to transform a clip over 40 MB (and cannot size one we know nothing
      about): keep the upload as it is and let the player open the original rather than a 400 */
@@ -111,7 +125,7 @@ async function videoFields(up) {
     if (up.dur) plain.dur = fmtSec(up.dur);
     return plain;
   }
-  const url720 = playUrl(up.url, d);
+  const url720 = playUrl(up.url, d, true);
   const poster = posterFrom720(url720);
   /* render both now, so the first viewer gets a static file with ranges */
   await prewarm(url720);
@@ -403,15 +417,19 @@ function v720Dims(w, h) {
   const k = Math.min((portrait ? 720 : 1280) / w, (portrait ? 1280 : 720) / h, 1);
   return { w: v16(w * k), h: v16(h * k) };
 }
-function v720Trans(d) {
-  /* width only: Cloudinary takes the height from the clip's own displayed shape, so a height we
-     got wrong cannot turn a portrait clip landscape the way c_scale,w_1280,h_720 did */
-  return (d ? 'c_scale,w_' + d.w : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+function v720Trans(d, box) {
+  /* a fresh upload was measured as it is drawn, so its box can be asked for exactly: both sides
+     stay a multiple of 16, which keeps a decoder from painting a green pad. A document stored
+     earlier may carry a size taken before the rotation was applied, and for those the width alone
+     is asked for: Cloudinary then takes the height from the clip's own shape, so a wrong height
+     cannot turn a portrait clip landscape the way c_scale,w_1280,h_720 did */
+  const size = !d ? 'w_720' : (box ? 'c_scale,w_' + d.w + ',h_' + d.h : 'c_scale,w_' + d.w);
+  return size + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
 }
-function playUrl(u, d) {
+function playUrl(u, d, box) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
   if (/\/video\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;   /* already transformed */
-  return u.replace('/video/upload/', '/video/upload/' + v720Trans(d) + '/');
+  return u.replace('/video/upload/', '/video/upload/' + v720Trans(d, box) + '/');
 }
 /* the 720 URL stored with the item at upload time; a video uploaded before this existed
    has no url720, so build the same URL from its own size when the doc carries w/h */

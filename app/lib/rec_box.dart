@@ -6,6 +6,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
+import 'cam_page.dart';
+import 'mp4info.dart';
 import 'site_tokens.dart';
 import 'video_controls.dart';
 
@@ -546,6 +548,8 @@ class _CapBoxState extends State<CapBox> {
   int _bytes = 0, _ms = 0;
   VideoPlayerController? _v;
   bool _playing = false;
+  /// what the clip's own headers say about its two tracks: the measurement the camera is judged on
+  ClipDurations? _durs;
 
   @override
   void dispose() {
@@ -554,7 +558,7 @@ class _CapBoxState extends State<CapBox> {
   }
 
   Future<void> _pick() async {
-    final pick = widget.picker ?? () => ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: const Duration(minutes: 5));
+    final pick = widget.picker ?? () => recordClip(context);
     XFile? f;
     try {
       f = await pick();
@@ -596,6 +600,15 @@ class _CapBoxState extends State<CapBox> {
       await c.dispose();
     }
     widget.onCaptured(_path, _name, _bytes, _ms);
+    final d = await clipDurations(_path);
+    if (d != null && mounted) setState(() => _durs = d);
+  }
+
+  /// «الفيديو 0:07 • الصوت 0:07»: the numbers Bebo needs to see, in red when the sound stops first
+  String _durLine(ClipDurations d) {
+    final v = mmss((d.videoMs / 1000).round());
+    final a = d.hasAudio ? mmss((d.audioMs / 1000).round()) : 'مفيش صوت';
+    return d.audioShort ? 'الفيديو $v • الصوت $a — الصوت ناقص' : 'الفيديو $v • الصوت $a';
   }
 
   void _clear() {
@@ -607,6 +620,7 @@ class _CapBoxState extends State<CapBox> {
       _bytes = 0;
       _ms = 0;
       _playing = false;
+      _durs = null;
     });
     widget.onCleared?.call();
   }
@@ -650,7 +664,8 @@ class _CapBoxState extends State<CapBox> {
     final ready = _v != null && _v!.value.isInitialized;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: VideoFrame(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        VideoFrame(
           aspect: ready ? safeAspect(_v!.value) : null,
           radius: 14,
           /* the preview paints its own dark surface: the frame must not add one behind it */
@@ -696,7 +711,20 @@ class _CapBoxState extends State<CapBox> {
               ),
             ]),
           ),
-      ),
+        ),
+        if (_durs != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              _durLine(_durs!),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: _durs!.audioShort ? const Color(0xFFE5484D) : (t.dark ? const Color(0x8FFFFFFF) : const Color(0x8F2D2563)),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
