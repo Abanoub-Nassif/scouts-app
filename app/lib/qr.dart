@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'main.dart' show MadeBy;
 import 'site_tokens.dart';
 
 String? cardToken(String? text) {
@@ -185,7 +184,6 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                 const SizedBox(height: 14),
                 GestureDetector(onTap: () => Navigator.pop(c), child: Padding(padding: const EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: t.navy, fontWeight: FontWeight.w700, fontSize: 15)))),
                 const Spacer(),
-                const MadeBy(),
               ]),
             ),
           ),

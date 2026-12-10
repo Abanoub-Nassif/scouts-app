@@ -22,7 +22,7 @@ html[data-theme=dark] .page,html[data-theme=dark] .screen{position:relative;z-in
 html[data-theme=dark] h1,html[data-theme=dark] h3,html[data-theme=dark] .sec-title,html[data-theme=dark] .p-title,html[data-theme=dark] .lt h3{color:#d9d4ff}
 html[data-theme=dark] .p-who b{color:#ece9fb}
 html[data-theme=dark] .p-text{color:#b4b2cc}
-html[data-theme=dark] .meta,html[data-theme=dark] .p-who small,html[data-theme=dark] .madeby{color:var(--muted)}
+html[data-theme=dark] .meta,html[data-theme=dark] .p-who small
 
 /* glass without backdrop-filter: translucent gradient, hairline border, top highlight, soft shadow */
 html[data-theme=dark] .post,html[data-theme=dark] .card,html[data-theme=dark] .lit,html[data-theme=dark] .note-box{background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.022));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 34px rgba(0,0,0,.45);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -55,7 +55,6 @@ html[data-theme=dark] .cv.c2{background:linear-gradient(145deg,#4a2a52,#1b0f26)}
 html[data-theme=dark] .cv.c3{background:linear-gradient(145deg,#4d3a1c,#1e150a)}
 html[data-theme=dark] .pp{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 html[data-theme=dark] .pp b,html[data-theme=dark] .pp u{background:rgba(255,255,255,.28)}
-html[data-theme=dark] .madeby a{color:#b9b4e6}
 html[data-theme=dark] .theme-tg{background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4)}
 
 /* cheap colour hand-over: only the background fades, nothing animates layout */

@@ -8,5 +8,3 @@ The real app for the group: an Android app (Flutter), a website, and the same we
 - `docs/` — data model, security rules and setup notes.
 
 Design and behaviour follow the approved prototype (`scouts-prototype-demo`), which stays online untouched.
-
-Made with ❤️ by Abanoub Nassif

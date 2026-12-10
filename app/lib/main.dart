@@ -10,7 +10,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
@@ -148,54 +147,6 @@ BoxDecoration bgDeco() => const BoxDecoration(
     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFAF0), Color(0xFFF7EAD0), Color(0xFFEFD9AB)], stops: [0, .45, 1]));
 
 
-/// "Made with ❤ by Abanoub Nassif", same footer the site puts at the bottom of every screen
-class MadeBy extends StatefulWidget {
-  const MadeBy({super.key});
-  @override
-  State<MadeBy> createState() => _MadeByState();
-}
-
-class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
-  late final AnimationController beat = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
-  @override
-  void dispose() { beat.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext c) {
-    if (MediaQuery.of(c).viewInsets.bottom > 0) return const SizedBox.shrink();
-    // site: .madeby{font-size:10.5px;font-weight:600;opacity:.8;letter-spacing:.2px;padding:10px 0 2px}
-    const st = TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: muted, letterSpacing: .2);
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Opacity(
-        opacity: .8,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 10, 0, 2),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Text('Made with ', style: st),
-            ScaleTransition(
-              scale: TweenSequence<double>([
-                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.22), weight: 10),
-                TweenSequenceItem(tween: Tween(begin: 1.22, end: 1.0), weight: 10),
-                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.14), weight: 10),
-                TweenSequenceItem(tween: Tween(begin: 1.14, end: 1.0), weight: 10),
-                TweenSequenceItem(tween: ConstantTween(1.0), weight: 60),
-              ]).animate(beat),
-              // site: .madeby .hb{font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35))}
-              child: const Icon(Icons.favorite, size: 12, color: Color(0xFFE5484D), shadows: [Shadow(color: Color(0x59E5484D), offset: Offset(0, 1), blurRadius: 2)]),
-            ),
-            const Text(' by ', style: st),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => launchUrl(Uri.parse('https://github.com/Abanoub-Nassif'), mode: LaunchMode.externalApplication),
-              child: const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Abanoub Nassif', style: st)),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 /// scrolling page whose footer sits at the bottom of the screen when the content is short, after the content when it is long
 class PageScroll extends StatelessWidget {
   final List<Widget> children;
@@ -204,7 +155,7 @@ class PageScroll extends StatelessWidget {
   @override
   Widget build(BuildContext c) => CustomScrollView(slivers: [
         SliverPadding(padding: EdgeInsets.symmetric(horizontal: padX), sliver: SliverList(delegate: SliverChildListDelegate(children))),
-        SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom), child: const Align(alignment: Alignment.bottomCenter, child: MadeBy()))),
+        SliverToBoxAdapter(child: SizedBox(height: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom)),
       ]);
 }
 
@@ -214,7 +165,7 @@ AppData demoShellData(String role) {
   if (Uri.base.queryParameters['dl'] == '1') downloads.ids.addAll(['l1', 'l3']);
   final now = DateTime.now().millisecondsSinceEpoch;
   return AppData.demo(
-    {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
+    {'n': 'مارمينا صابر', 's': 'k', 'g': 'm', 'r': role, 'code': 'SC-1042', 'tok': 'DemoToken0123456789abcde', 'bd': '2012-05-01'},
     [
       Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر، ويا ريت كل الأعضاء يجهزوا الأوراق المطلوبة.', by: 'قائد المرحلة', ts: now - 3600000, pin: 1),
       Post(id: 'p2', title: 'اجتماع الجمعة', body: 'اجتماع الكشافة الساعة ٥ العصر في الكنيسة، الزي الكشفي كامل.', media: [Media('image', Uri.base.resolve('img1.png').toString()), Media('image', Uri.base.resolve('img2.png').toString())], by: 'قائد المرحلة', ts: now - 90000000, pin: 1),
@@ -258,7 +209,7 @@ class _GateState extends State<Gate> {
     }
     if (dm != null) {
       demoMode = true;
-      me = {'n': 'أبانوب نصيف', 's': 'k', 'g': 'm', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
+      me = {'n': 'مارمينا صابر', 's': 'k', 'g': 'm', 'r': dm.isEmpty ? 'member' : dm, 'code': 'SC-1042'};
       ready = true;
       if (Uri.base.queryParameters['theme'] == 'light') siteTheme.set(false); // harness theme override
       return;
@@ -647,7 +598,6 @@ class LoginHome extends StatelessWidget {
               PriBtn('دخول بالاسم', () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const NameLogin())), sec: true),
             ])),
             const Spacer(),
-            const Rise(child: MadeBy()),
           ]),
         ),
         PositionedDirectional(top: pad.top + M.themeTop, end: M.themeInset, child: const ThemeBtn()),
@@ -731,7 +681,6 @@ class _NameLoginState extends State<NameLogin> {
                   ]),
                 ),
                 const Spacer(),
-                const MadeBy(),
               ]),
             ),
           ),

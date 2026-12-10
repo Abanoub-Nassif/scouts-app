@@ -382,7 +382,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-12-01-71',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-12-10-a',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};
@@ -394,14 +394,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     });
   }).catch(()=>{});
 }
-/* ---- footer, same as the prototype: injected into every screen and the dashboard ---- */
-function addMadeby(){
-  const html='Made with <span class="hb">\u2764\uFE0F</span> by <a href="https://github.com/Abanoub-Nassif" target="_blank" rel="noopener">Abanoub Nassif</a>';
-  $$('.screen').forEach(sc=>{if(!sc.querySelector('.madeby')){const f=document.createElement('div');f.className='madeby';f.innerHTML=html;sc.appendChild(f)}});
-  const dm=document.querySelector('.dmain');
-  if(dm&&!dm.querySelector('.dmadeby')){const f=document.createElement('div');f.className='dmadeby';f.innerHTML=html;dm.appendChild(f)}
-}
-addMadeby();
 renderAll();
 /* dashboard lives in its own page now */
 B('#open-dash','click',()=>{location.href='dash/'});
