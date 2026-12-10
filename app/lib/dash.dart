@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
 import 'site_tokens.dart';
+import 'qr.dart' show cardQrData;
 import 'screens.dart' show LibTile;
 import 'main.dart' show ThemeBtn, navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
 
@@ -254,6 +255,7 @@ class _DashPageState extends State<DashPage> {
               if (admin) TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه')),
               if (admin) TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب (اختياري)')),
               if (!admin) ...[
+                TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه (اختياري)')),
                 TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
                 TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
                 TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
@@ -310,27 +312,46 @@ class _DashPageState extends State<DashPage> {
         await second.delete();
       }
       final code = await nextCode();
-      final tok = randToken();
+      /* an admin's card carries identity, not a credential: no token on the
+         member document and no qr document holding a password. A member's card
+         is the login, so it keeps its token and its qr document. */
+      final tok = admin ? '' : randToken();
       final db = FirebaseFirestore.instance;
       final lk = loginKey(key);
+      final doc = <String, dynamic>{
+        'n': key, 'key': key, 's': admin && role == 'super' ? 'all' : st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(),
+        'dad': admin ? '' : dad.text.trim(), 'dadPh': dadPh.text.trim(),
+        'mom': admin ? '' : mom.text.trim(), 'momPh': admin ? '' : momPh.text.trim(),
+        'addr': admin ? '' : addr.text.trim(), 'notes': '', 'e': email, 'code': code,
+        'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
+        'r': admin ? role : 'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
+        'join': admin ? '' : DateTime.now().toIso8601String().substring(0, 10),
+        'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '',
+      };
+      if (tok.isNotEmpty) doc['tok'] = tok;
+      /* the member document goes first: the rules only let a stage admin write
+         the logins and qr of a member that already exists */
+      var wroteMember = false, wroteLogin = false, wroteCard = false;
       try {
-        await db.collection('members').doc(uid).set({
-          'n': key, 'key': key, 's': admin && role=='super'?'all':st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(),
-          'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(),
-          'addr': addr.text.trim(), 'notes': '', 'e': email, 'code': code,
-          'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
-          'r': admin?role:'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
-          'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '', 'tok': tok,
-        });
+        await db.collection('members').doc(uid).set(doc);
+        wroteMember = true;
         await db.collection('logins').doc(lk).set({'e': email, 'uid': uid});
-        await db.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
+        wroteLogin = true;
+        if (tok.isNotEmpty) {
+          await db.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
+          wroteCard = true;
+        }
       } catch (e) {
-        /* half-made member: undo what landed so nothing is left dangling */
-        try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
-        try { await db.collection('logins').doc(lk).delete(); } catch (_) {}
-        try { await db.collection('members').doc(uid).delete(); } catch (_) {}
-        try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false}); } catch (_) {}
-        rethrow;
+        /* half-made account: undo whatever landed, and queue the auth account */
+        final left = <String>[];
+        if (wroteCard) { try { await db.collection('qr').doc(tok).delete(); } catch (_) { left.add('الكارت'); } }
+        if (wroteLogin) { try { await db.collection('logins').doc(lk).delete(); } catch (_) { left.add('اسم الدخول'); } }
+        if (wroteMember) { try { await db.collection('members').doc(uid).delete(); } catch (_) { left.add('ملف العضو'); } }
+        var queued = true;
+        try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false}); } catch (_) { queued = false; }
+        if (!queued) left.add('حسابه في Firebase');
+        toast(left.isEmpty ? 'مقدرناش نضيف ${admin ? 'الأدمن' : 'العضو'}، ومفيش أي حاجة اتسجلت. جرب تاني' : 'فضل ${left.join(' و ')} ومنفعش يتمسح. كلم الأدمن الكبير يشيله', true);
+        return;
       }
       await loadMembers();
       if (mounted) {
@@ -338,7 +359,7 @@ class _DashPageState extends State<DashPage> {
           // theme-aware: T.ink/T.heading are light in the dark theme, so a hardcoded cream
           // sheet would leave the member name invisible (the same bug this release fixes)
           backgroundColor: T.dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
-          title: Text('العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text(admin ? 'الأدمن اتضاف ✓' : 'العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('الاسم: $key', style: TextStyle(fontSize: 14, color: T.ink)),
             const SizedBox(height: 6),
@@ -361,8 +382,9 @@ class _DashPageState extends State<DashPage> {
     String v(String k) => '${m[k] ?? ''}';
     final n = TextEditingController(text: v('n')), dad = TextEditingController(text: v('dad')), dadPh = TextEditingController(text: v('dadPh'));
     final mom = TextEditingController(text: v('mom')), momPh = TextEditingController(text: v('momPh')), bd = TextEditingController(text: v('bd'));
-    final addr = TextEditingController(text: v('addr')), notes = TextEditingController(text: v('notes'));
-    String st = v('s'), g = v('g') == 'f' ? 'f' : 'm', photo = v('photo');
+    final addr = TextEditingController(text: v('addr')), notes = TextEditingController(text: v('notes')), ownPh = TextEditingController(text: v('phone'));
+    final String r0 = roleOf(m);
+    String st = v('s'), g = v('g') == 'f' ? 'f' : 'm', photo = v('photo'), role = r0 == 'super' ? 'super' : 'stage';
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -373,6 +395,7 @@ class _DashPageState extends State<DashPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextButton.icon(onPressed: () async {final picked=await pickPhoto();if(picked==null||!c.mounted)return;final f=await cropPhoto(c,picked);if(f==null)return;try{final up=await uploadImage(f);set(()=>photo=up['url']!);}catch(_){toast('مش قادر أرفع الصورة',true);}},icon:const Icon(Icons.photo_outlined),label:const Text('تغيير الصورة الشخصية')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
+              TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه (اختياري)')),
               TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
               TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
               TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
@@ -386,6 +409,14 @@ class _DashPageState extends State<DashPage> {
                 items: [for (final x in widget.data.stages) DropdownMenuItem(value: x['k'] as String, child: Text(widget.data.stageLabel(x['k'] as String)))],
                 onChanged: (x) => set(() => st = x ?? st),
               ),
+              // an admin's role is edited here like the site's admin form; the owner's role is fixed
+              if (isSup && r0 != 'member' && r0 != 'owner')
+                DropdownButtonFormField<String>(
+                  value: role,
+                  decoration: const InputDecoration(labelText: 'الصلاحية'),
+                  items: const [DropdownMenuItem(value: 'stage', child: Text('أدمن مرحلة')), DropdownMenuItem(value: 'super', child: Text('أدمن كبير'))],
+                  onChanged: (x) => set(() => role = x ?? role),
+                ),
               DropdownButtonFormField<String>(
                 value: g,
                 decoration: const InputDecoration(labelText: 'النوع'),
@@ -412,12 +443,15 @@ class _DashPageState extends State<DashPage> {
         final age = ageFromBirth(bd.text.trim()) ?? -1;
         if (age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
       }
-      final data = {'photo': photo, 'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
+      final data = {'photo': photo, 'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
       if(photo == v('photo')) data.remove('photo');
+      if (isSup && r0 != 'member' && r0 != 'owner') { data['r'] = role; data['s'] = role == 'super' ? 'all' : (st == 'all' ? ownStage : st); }
       final old = v('n');
       if (name != old) {
         final dup = await db.collection('logins').doc(loginKey(name)).get();
-        if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', true); return; }
+        /* a login document that already points at this same account is this
+           member's own, not somebody else's */
+        if (dup.exists && '${(dup.data() ?? const {})['uid'] ?? ''}' != uid) { toast('في عضو بنفس الاسم، زوّد اسم الأب', true); return; }
       }
       await db.collection('members').doc(uid).update(data);
       if (name != old) {
@@ -439,34 +473,45 @@ class _DashPageState extends State<DashPage> {
     if (tok.isEmpty || uid.isEmpty) return false;
     final q = await db.collection('qr').doc(tok).get();
     final d = q.data();
-    if (d == null) return false;
-    final np = randDigits(12), nt = randToken();
-    // new card first, password last, roll back if the password change fails
-    await db.collection('qr').doc(nt).set({'e': d['e'], 'uid': d['uid'], 'p': np});
-    try {
-      await db.collection('members').doc(uid).update({'tok': nt});
-    } catch (e) {
-      try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
-      rethrow;
+    if (d == null || '${d['p'] ?? ''}'.isEmpty) {
+      // no card document, or one with no password in it: that card can never log
+      // in. Drop the dead token and let the big admin issue a new card.
+      try { await db.collection('members').doc(uid).update({'tok': null}); } catch (_) {}
+      m['tok'] = '';
+      return false;
     }
+    final np = randDigits(12), nt = randToken();
+    // password first, then the new card, then the member points at it: a page
+    // closed in the middle must never leave a card holding a dead password
     final second = await Firebase.initializeApp(name: 'rot${DateTime.now().microsecondsSinceEpoch}', options: fbOptions);
     try {
       final a = FirebaseAuth.instanceFor(app: second);
-      final cred = await a.signInWithEmailAndPassword(email: '${d['e']}', password: '${d['p']}');
-      await cred.user!.updatePassword(np);
-      await a.signOut();
-    } catch (e) {
-      // the server may have applied the change although the answer was lost: if the new password works, keep the new card
-      var applied = false;
       try {
-        await FirebaseAuth.instanceFor(app: second).signInWithEmailAndPassword(email: '${d['e']}', password: np);
-        applied = true;
-      } catch (_) {}
-      if (!applied) {
-        try { await db.collection('members').doc(uid).update({'tok': tok}); } catch (_) {}
+        final cred = await a.signInWithEmailAndPassword(email: '${d['e']}', password: '${d['p']}');
+        await cred.user!.updatePassword(np);
+      } catch (e) {
+        // the server may have applied the change although the answer was lost
+        var applied = false;
+        try {
+          await FirebaseAuth.instanceFor(app: second).signInWithEmailAndPassword(email: '${d['e']}', password: np);
+          applied = true;
+        } catch (_) {}
+        if (!applied) rethrow;
+      }
+      try {
+        await db.collection('qr').doc(nt).set({'e': d['e'], 'uid': d['uid'], 'p': np});
+      } catch (e) {
+        // the password already changed: keep the card the member holds working
+        try { await db.collection('qr').doc(tok).set({'e': d['e'], 'uid': d['uid'], 'p': np}); } catch (_) {}
+        rethrow;
+      }
+      try {
+        await db.collection('members').doc(uid).update({'tok': nt});
+      } catch (e) {
         try { await db.collection('qr').doc(nt).delete(); } catch (_) {}
         rethrow;
       }
+      try { await a.signOut(); } catch (_) {}
     } finally { try { await second.delete(); } catch (_) {} }
     try { await db.collection('qr').doc(tok).delete(); } catch (_) {}
     m['tok'] = nt;
@@ -512,21 +557,80 @@ class _DashPageState extends State<DashPage> {
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
+  /// the owner and the super admins may delete anyone below them; a stage admin
+  /// may delete a plain member of their own stage (the rules allow exactly that)
+  bool canDeleteMember(Map<String, dynamic> m) {
+    if (roleOf(m) == 'owner' || '${m['uid'] ?? ''}' == myUid) return false;
+    if (isSup) return true;
+    return widget.data.me['r'] == 'stage' && roleOf(m) == 'member' && '${m['s'] ?? ''}' == widget.data.stageKey;
+  }
+
   Future<void> removeMember(Map<String, dynamic> m) async {
-    if (!isSup) { toast('المالك بس اللي يقدر يمسح عضو', true); return; }
-    if (!await confirm('العضو ده')) return;
-    final uid = (m['uid'] ?? '') as String;
-    if (uid.isEmpty) return;
+    if (!canDeleteMember(m)) { toast('مالكش صلاحية تمسح العضو ده', true); return; }
+    if (!await confirm('${m['n'] ?? ''}')) return;
+    final uid = '${m['uid'] ?? ''}';
+    if (uid.isEmpty) { toast('العضو ده مش متسجل على السيرفر', true); return; }
     final db = FirebaseFirestore.instance;
+    final me = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final now = DateTime.now().millisecondsSinceEpoch;
     try {
-      var tok = (m['tok'] ?? '') as String;
-      await db.collection('members').doc(uid).delete();
-      final n = ((m['n'] ?? '') as String).replaceAll(RegExp(r'\s+'), ' ');
-      if (n.isNotEmpty) { try { await db.collection('logins').doc(loginKey(n)).delete(); } catch (_) {} }
-      if (tok.isNotEmpty) { try { await db.collection('qr').doc(tok).delete(); } catch (_) {} }
-      try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': FirebaseAuth.instance.currentUser?.uid ?? '', 'ts': DateTime.now().millisecondsSinceEpoch, 'tries': 0, 'done': false}); } catch (_) {}
+      /* everything is read before the first delete: a delete that fails half way
+         has to be put back exactly as it was */
+      final mdata = (await db.collection('members').doc(uid).get()).data();
+      final tok = '${(mdata?['tok'] ?? m['tok']) ?? ''}';
+      final name = '${mdata?['n'] ?? m['n'] ?? ''}';
+      final lk = name.isEmpty ? '' : loginKey(name);
+      Map<String, dynamic>? ldata, qdata;
+      try {
+        if (lk.isNotEmpty) ldata = (await db.collection('logins').doc(lk).get()).data();
+        if (tok.isNotEmpty) qdata = (await db.collection('qr').doc(tok).get()).data();
+      } catch (_) { toast('مقدرناش نقرا مستندات العضو، فمفيش أي حاجة اتمسحت', true); return; }
+      /* a full copy goes to trash first: a delete nobody can undo is not a
+         button a stage admin should have. The copy never holds the password. */
+      try {
+        await db.collection('trash').add({
+          'kind': 'member', 'uid': uid, 'n': '${mdata?['n'] ?? m['n'] ?? ''}',
+          'stage': '${mdata?['s'] ?? m['s'] ?? ''}', 'by': me, 'ts': now,
+          'members': mdata ?? <String, dynamic>{}, 'logins': ldata ?? <String, dynamic>{},
+          'qr': qdata == null ? <String, dynamic>{} : {'e': '${qdata['e'] ?? ''}', 'uid': '${qdata['uid'] ?? ''}'},
+          'loginId': lk, 'qrId': tok,
+        });
+      } catch (_) { toast('مقدرناش نحفظ نسخة قبل المسح، فمفيش أي حاجة اتمسحت', true); return; }
+      /* card, then login, then the member: the card and login rules check that
+         the member still exists */
+      final undo = <List<dynamic>>[];
+      try {
+        if (tok.isNotEmpty) { await db.collection('qr').doc(tok).delete(); undo.add(['qr', tok, qdata]); }
+        if (lk.isNotEmpty) { await db.collection('logins').doc(lk).delete(); undo.add(['logins', lk, ldata]); }
+        await db.collection('members').doc(uid).delete(); undo.add(['members', uid, mdata]);
+      } catch (_) {
+        var stuck = 0;
+        for (final u in undo.reversed) {
+          final data = u[2];
+          if (data == null) continue;
+          try { await db.collection('${u[0]}').doc('${u[1]}').set(data); } catch (_) { stuck++; }
+        }
+        toast(stuck > 0 ? 'مقدرش يمسح، وفضل $stuck مستند مش رجع. كلم الأدمن الكبير' : 'مقدرش يمسح، ورجعنا كل حاجة زي ما كانت', true);
+        return;
+      }
+      /* the auth account cannot be deleted from here: it goes on the queue */
+      final left = <String>[];
+      try { await db.collection('deletions').add({'kind': 'auth', 'uid': uid, 'by': me, 'ts': now, 'tries': 0, 'done': false}); } catch (_) { left.add('حسابه في Firebase'); }
+      try { await db.collection('deletions').add({'kind': 'qr-sweep', 'uid': uid, 'by': me, 'ts': now, 'tries': 0, 'done': false}); } catch (_) { left.add('كارت تاني'); }
+      /* the photo is a file in the storage nothing removes with the member */
+      var photoLeft = false;
+      final photo = '${mdata?['photo'] ?? m['photo'] ?? ''}';
+      final pm = RegExp(r'^https://res\.cloudinary\.com/[^/]+/(?:image|video)/upload/(?:v\d+/)?(.+)$').firstMatch(photo);
+      if (pm != null) {
+        try {
+          await db.collection('deletions').add({'provider': 'cloudinary', 'pid': pm.group(1), 'url': photo, 'uid': uid, 'stage': '${mdata?['s'] ?? m['s'] ?? ''}', 'by': me, 'ts': now, 'tries': 0, 'done': false});
+        } catch (_) { photoLeft = true; }
+      }
       await loadMembers();
-      toast('اتمسح ✓');
+      final bits = <String>[];
+      if (left.isNotEmpty) bits.add('${left.join(' و ')} لسه محتاج تنضيف');
+      if (photoLeft) bits.add('صورته لسه في التخزين');
+      toast(bits.isEmpty ? 'اتمسح ✓' : 'اتمسح ✓ · ${bits.join(' · ')}', bits.isNotEmpty);
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
@@ -556,7 +660,12 @@ class _DashPageState extends State<DashPage> {
   String get sf => isSup ? stageFilter : widget.data.stageKey;
   List<Post> get fPosts => widget.data.posts.where((p) => sf == 'all' || p.stage == sf || p.adm == 1 || p.stage == 'admins').toList();
   List<LibItem> get fLib => widget.data.library.where((l) => sf == 'all' ? (l.stage != 'admins' || widget.data.isAdm) : (l.stage == sf || (l.stage == 'admins' && widget.data.isAdm))).toList();
-  List<Map<String, dynamic>> get fMembers => members.where((m) => sf == 'all' || m['s'] == sf).toList();
+  /// a document with no role is a plain member, the same default the site uses
+  static String roleOf(Map<String, dynamic> m) {
+    final r = '${m['r'] ?? ''}'.trim();
+    return r.isEmpty ? 'member' : r;
+  }
+  List<Map<String, dynamic>> get fMembers => members.where((m) => roleOf(m) == 'member' && (sf == 'all' || m['s'] == sf)).toList();
 
   SiteTheme get T => Site.of(context);
 
@@ -811,7 +920,7 @@ class _DashPageState extends State<DashPage> {
   Widget overviewPanel() {
     final d = widget.data;
     final ms = fMembers, ps = fPosts, ls = fLib;
-    final nw = ([...ms]..sort((a, b) => ((b['ts'] ?? 0) as num).compareTo((a['ts'] ?? 0) as num))).take(5).toList();
+    final nw = ([...ms]..sort((a, b) => joinedAt(b).compareTo(joinedAt(a)))).take(5).toList();
     return PageScroll(children: [
       stageChips(),
       Row(children: [statCard(Icons.groups_outlined, ms.length, sf == 'all' ? 'عضو' : 'عضو في المرحلة'), const SizedBox(width: 12), statCard(Icons.article_outlined, ps.length, 'منشور خبر')]),
@@ -988,7 +1097,7 @@ class _DashPageState extends State<DashPage> {
 
   Widget membersPanel() {
     final q = query.trim().toLowerCase();
-    final shown = fMembers.where((m) => q.isEmpty || '${m['n'] ?? ''} ${m['code'] ?? ''} ${m['phone'] ?? ''} ${m['dadPh'] ?? ''}'.toLowerCase().contains(q)).toList();
+    final shown = fMembers.where((m) => q.isEmpty || '${m['n'] ?? ''} ${m['code'] ?? ''} ${m['phone'] ?? ''} ${m['dadPh'] ?? ''} ${m['momPh'] ?? ''}'.toLowerCase().contains(q)).toList();
     final d = widget.data;
     return PageScroll(children: [
       stageChips(),
@@ -1053,9 +1162,17 @@ class _DashPageState extends State<DashPage> {
 
   String get myUid { try { return FirebaseAuth.instance.currentUser?.uid ?? ''; } catch (_) { return ''; } }
 
+  /// newest first by the join date the site shows, falling back to the record time
+  int joinedAt(Map<String, dynamic> m) {
+    final j = DateTime.tryParse('${m['join'] ?? ''}');
+    if (j != null) return j.millisecondsSinceEpoch;
+    final t = m['ts'];
+    return t is num ? t.toInt() : 0;
+  }
+
   Widget adminCard(Map<String, dynamic> m) {
     final d = widget.data;
-    final tok = '${m['tok'] ?? ''}';
+    final qrData = cardQrData(m);
     final owner = m['r'] == 'owner';
     Widget field(String l, String v) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [
           SizedBox(width: 62, child: Text(l, style: TextStyle(fontSize: 14, color: T.muted))),
@@ -1085,7 +1202,7 @@ class _DashPageState extends State<DashPage> {
           Container(
             width: 78, height: 78, padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1F2D2563))),
-            child: tok.isEmpty ? const SizedBox() : QrImageView(data: siteLink(tok), padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+            child: qrData.isEmpty ? const SizedBox() : QrImageView(data: qrData, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
           ),
         ]),
         const SizedBox(height: 10),
@@ -1093,7 +1210,7 @@ class _DashPageState extends State<DashPage> {
           small('الكارت', () => showMember(m)),
           const SizedBox(width: 8),small('QR PDF', () => exportQrPdf(context,[m],widget.data)),
           const SizedBox(width: 8),
-          if (isSup || m['r'] == 'member') small('تعديل', () => editMember(m)),
+          if (isSup || roleOf(m) == 'member') small('تعديل', () => editMember(m)),
           if (isSup && !owner && m['uid'] != myUid) ...[
             const SizedBox(width: 8),
             GestureDetector(onTap: () => removeMember(m), child: Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0x14B3261E), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E), size: 20))),
@@ -1182,7 +1299,8 @@ class _DashPageState extends State<DashPage> {
   Future<void> showMember(Map<String, dynamic> m) async {
     final d = widget.data;
     final tok = '${m['tok'] ?? ''}';
-    final link = tok.isEmpty ? '' : siteLink(tok);
+    final qrData = cardQrData(m);
+    final isAdminCard = roleOf(m) != 'member';
     String v(String k) => '${m[k] ?? ''}'.isEmpty ? '—' : '${m[k]}';
     final age = '${m['bd'] ?? ''}'.isEmpty ? '—' : '${dAge('${m['bd'] ?? ''}')} سنة';
     await showModalBottomSheet<void>(
@@ -1225,12 +1343,12 @@ class _DashPageState extends State<DashPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))]),
-                child: link.isEmpty
+                child: qrData.isEmpty
                     ? SizedBox(width: 170, height: 170, child: Center(child: Text('الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: const Color(0xFF5B6274), height: 1.7))))
-                    : QrImageView(data: link, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+                    : QrImageView(data: qrData, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
               ),
               const SizedBox(height: 10),
-              Text('كارت العضو', style: TextStyle(fontSize: 13, color: T.muted)),
+              Text(isAdminCard ? 'كارت الأدمن · هوية بس، مش بيدخل' : 'كارت العضو', style: TextStyle(fontSize: 13, color: T.muted)),
             ]),
           ),
           const SizedBox(height: 14),
@@ -1239,6 +1357,7 @@ class _DashPageState extends State<DashPage> {
             _mRow('النوع', m['g'] == 'f' ? 'بنت' : 'ولد'),
             _mRow('تاريخ الميلاد', dDate('${m['bd'] ?? ''}')),
             _mRow('السن', age),
+            _mRow('تاريخ الانضمام', dDate('${m['join'] ?? ''}')),
             _mRow('المرحلة', d.stageLabelOf(m), last: true),
           ]),
           _mSec('التواصل', Icons.phone_rounded, [
@@ -1259,14 +1378,17 @@ class _DashPageState extends State<DashPage> {
               Navigator.pop(c);
               final ok = await confirm('كارت ${m['n']} (القديم هيبطل)', 'تعيد إصدار');
               if (!ok) return;
-              try { toast(await reissueOne(m) ? 'اتعمل كارت جديد ✓' : 'مفيش كارت للعضو ده', false); } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
+              try {
+                final made = await reissueOne(m);
+                toast(made ? 'اتعمل كارت جديد ✓ نزّل الكارت تاني' : 'الكارت ده ميت — امسح العضو وضيفه من جديد عشان ياخد كارت', !made);
+              } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
               if (mounted) { setState(() {}); showMember(m); }
             }, ghost: true),
-            if (link.isNotEmpty) dbtn('QR PDF',()=>exportQrPdf(context,[m],d),ghost:true),
-            if (link.isNotEmpty) dbtn('حفظ كصورة', () => exportCard(context, m, d, share: false), ghost: true),
-            if (link.isNotEmpty) dbtn('مشاركة', () => exportCard(context, m, d, share: true), ghost: true),
-            if (link.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: link)); toast('اتنسخ ✓'); }, ghost: true),
-            if (isSup && m['r'] != 'owner') dbtn('مسح', () { Navigator.pop(c); removeMember(m); }, ghost: true),
+            if (qrData.isNotEmpty) dbtn('QR PDF',()=>exportQrPdf(context,[m],d),ghost:true),
+            if (qrData.isNotEmpty) dbtn('حفظ كصورة', () => exportCard(context, m, d, share: false), ghost: true),
+            if (qrData.isNotEmpty) dbtn('مشاركة', () => exportCard(context, m, d, share: true), ghost: true),
+            if (tok.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: cardQrData(m))); toast('اتنسخ ✓'); }, ghost: true),
+            if (canDeleteMember(m)) dbtn('مسح', () { Navigator.pop(c); removeMember(m); }, ghost: true),
           ]),
         ]),
       ),

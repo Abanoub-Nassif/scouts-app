@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -5,11 +7,39 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'site_tokens.dart';
 
+const cardSite = 'https://abanoub-nassif.github.io/scouts-app/';
+
+/// What a card QR carries. A member's card is a login token link; an admin's
+/// card carries identity only (the site's SCOUTS1 payload), so anyone who reads
+/// it knows whose card it is and cannot sign in with it.
+String cardQrData(Map<String, dynamic> m) {
+  final tok = '${m['tok'] ?? ''}'.trim();
+  if (tok.isNotEmpty) return '$cardSite#q=$tok';
+  final r = '${m['r'] ?? ''}'.trim();
+  if (r.isNotEmpty && r != 'member') {
+    final id = {'n': '${m['n'] ?? ''}', 'c': '${m['code'] ?? ''}', 'r': r};
+    return 'SCOUTS1.' + base64Encode(utf8.encode(jsonEncode(id)));
+  }
+  return '';
+}
+
+/// the identity payload an admin's card carries, if this text is one
+Map<String, dynamic>? decodeIdentityCard(String? text) {
+  final t = (text ?? '').trim();
+  final k = t.indexOf('SCOUTS1.');
+  if (k < 0) return null;
+  try {
+    final j = jsonDecode(utf8.decode(base64Decode(t.substring(k + 8).trim())));
+    if (j is Map && '${j['n'] ?? ''}'.isNotEmpty) return j.cast<String, dynamic>();
+  } catch (_) {}
+  return null;
+}
+
 String? cardToken(String? text) {
   final t = (text ?? '').trim();
-  final m = RegExp(r'[?&#]q=([A-Za-z0-9]{24})(?![A-Za-z0-9])').firstMatch(t);
+  final m = RegExp(r'[?&#]q=([A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?)(?![A-Za-z0-9])').firstMatch(t);
   if (m != null) return m.group(1);
-  if (RegExp(r'^[A-Za-z0-9]{24}$').hasMatch(t)) return t;
+  if (RegExp(r'^[A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?$').hasMatch(t)) return t;
   return null;
 }
 
@@ -56,6 +86,9 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
 
   Future<void> handle(String? raw) async {
     if (busy) return;
+    /* an admin's card carries identity, not a credential: it never signs in */
+    final id = decodeIdentityCard(raw);
+    if (id != null && '${id['r'] ?? ''}' != 'member') { say('ده كارت أدمن، مش بيدخل', bad: true); return; }
     final tok = cardToken(raw);
     if (tok == null) { say('الكود ده مش كارت', bad: true); return; }
     setState(() => busy = true);

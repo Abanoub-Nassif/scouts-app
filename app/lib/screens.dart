@@ -20,7 +20,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'photo.dart';
-import 'dash.dart' show DashPage, siteLink;
+import 'dash.dart' show DashPage;
+import 'qr.dart' show cardQrData;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
 import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn, saveSess, MadeBy;
@@ -535,7 +536,7 @@ class _ProfileTabState extends State<ProfileTab> {
 
   Future<void> loadToken() async {
     final own = (widget.d.me['tok'] ?? '') as String;
-    final ok = RegExp(r'^[A-Za-z0-9]{24}$');
+    final ok = RegExp(r'^[A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?$');
     if (ok.hasMatch(own)) { if (mounted) setState(() { token = own; tokenLoading = false; }); return; }
     final uid = FirebaseAuth.instance.currentUser?.uid;
     // the saved card shows on the first frame; a fresh read below only replaces it if different
@@ -668,7 +669,8 @@ class _ProfileTabState extends State<ProfileTab> {
   Widget build(BuildContext c) {
     final d = widget.d;
     final code = (d.me['code'] ?? '') as String;
-    final tk = token;
+    /* an admin's own card is identity only, exactly like the card the dashboard shows */
+    final cardData = cardQrData({'n': d.me['n'] ?? '', 'code': code.isNotEmpty ? code : (d.me['i'] ?? ''), 'r': d.me['r'] ?? '', 'tok': token});
     final t = Site.of(c);
     final navyT = t.dark ? const Color(0xFFD4CFFF) : navy;
     return PageScroll(padX: M.padX, footer: const MadeBy(), children: [
@@ -696,9 +698,9 @@ class _ProfileTabState extends State<ProfileTab> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-            child: tk.isEmpty
+            child: cardData.isEmpty
                 ? SizedBox(width: 200, height: 200, child: Center(child: Text(tokenLoading ? 'بنجهّز الكارت…' : 'الكارت مش جاهز\nمفيش توكن للعضو ده لسه', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: muted, height: 1.7))))
-                : QrImageView(data: siteLink(tk), size: 200, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
+                : QrImageView(data: cardData, size: 200, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
           ),
           const SizedBox(height: 8),
           Text(d.titledName(d.me), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
@@ -729,12 +731,12 @@ class _ProfileTabState extends State<ProfileTab> {
                   : Text('تغيير الصورة الشخصية', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: navyT)),
             ),
           ),
-          if (token.isNotEmpty)
+          if (cardData.isNotEmpty)
             Theme(
               data: Theme.of(c).copyWith(textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: navyT))),
               child: Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'tok': token}, d, share: false), icon: const Icon(Icons.download_outlined), label: const Text('حفظ كصورة')),
-                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'tok': token}, d, share: true), icon: const Icon(Icons.share_outlined), label: const Text('مشاركة')),
+                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'code': code.isNotEmpty ? code : (d.me['i'] ?? ''), 'tok': token}, d, share: false), icon: const Icon(Icons.download_outlined), label: const Text('حفظ كصورة')),
+                TextButton.icon(onPressed: () => exportCard(context, {...d.me, 'code': code.isNotEmpty ? code : (d.me['i'] ?? ''), 'tok': token}, d, share: true), icon: const Icon(Icons.share_outlined), label: const Text('مشاركة')),
               ]),
             ),
         ]),

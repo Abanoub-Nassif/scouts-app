@@ -122,7 +122,7 @@ function toRow(d) {
     bd: esc(d.bd || ''), phone: esc(d.phone || ''), join: esc(d.join || ''),
     dad: esc(d.dad || ''), dadPh: esc(d.dadPh || ''), mom: esc(d.mom || ''), momPh: esc(d.momPh || ''),
     addr: esc(d.addr || ''), notes: esc(d.notes || ''), photo: safePhoto(d.photo),
-    pw: esc(d.pin || ''), e: d.e || '', tok: safeTok(d.tok)
+    e: d.e || '', tok: safeTok(d.tok)
   };
 }
 
@@ -405,12 +405,22 @@ async function cloudLoginToken(token) {
   }
 }
 
-/* the prototype calls accept(text) with whatever the scanner read */
+/* the prototype calls accept(text) with whatever the scanner read.
+   randToken() makes 24-char cards; a few cards printed earlier by
+   tools/owner-card.py carry 26, so both lengths are read. */
 function cardToken(text) {
-  const m = String(text || '').match(/[?&#]q=([A-Za-z0-9]{24})(?![A-Za-z0-9])/);
-  return m ? m[1] : (String(text || '').match(/^[A-Za-z0-9]{24}$/) ? String(text).trim() : null);
+  /* a card token is 24 characters. A few cards were minted at 26 before the
+     tools agreed on one length, so both lengths are read; 25 and 27 are not
+     tokens. */
+  const m = String(text || '').match(/[?&#]q=([A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?)(?![A-Za-z0-9])/);
+  return m ? m[1] : (String(text || '').match(/^[A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?$/) ? String(text).trim() : null);
 }
 accept = function (text) {
+  /* an identification card carries no credential: it says whose card it is */
+  const id = typeof dec === 'function' ? dec(text) : null;
+  if (id && id.r && id.r !== 'member') { msg('الكارت ده للتعريف بس — الدخول بالاسم والباسورد', 1); return false; }
+  /* every card with a token is a login card, admins included: the token document
+     holds the credentials, so scanning it signs in as whoever it belongs to */
   const tok = cardToken(text);
   if (!tok) { msg('الكود ده مش كارت', 1); return false; }
   msg('بندخلك…');
@@ -543,9 +553,15 @@ saveMember = async function () {
          (كل المراحل) instead of silently demoting the owner to كشافة */
       if (row.s === 'all' || !stageKey(document.querySelector('#mf-stage').value)) data.s = row.s || data.s;
       const oldName=row.n;
+      /* the new name may belong to someone else: check before anything is
+         written, so a refused rename changes nothing */
+      if (oldName && data.n && unesc(oldName) !== data.n) {
+        const taken = await fdb.collection('logins').doc(await loginKey(data.n)).get();
+        if (taken.exists && (taken.data() || {}).uid !== row.uid) { toast('في عضو بنفس الاسم، زوّد اسم الأب', 1); return; }
+      }
       await fdb.collection('members').doc(row.uid).update(data);
       Object.assign(row, data);renderDash();closeM('modal-form');
-      if (oldName && data.n && oldName !== data.n) {
+      if (oldName && data.n && unesc(oldName) !== data.n) {
         await fdb.collection('logins').doc(await loginKey(data.n)).set({ e: row.e || '', uid: row.uid });
         await fdb.collection('logins').doc(await loginKey(unesc(oldName))).delete().catch(() => {});
       }
@@ -556,6 +572,7 @@ saveMember = async function () {
       const pass = (document.querySelector('#mf-pass') && document.querySelector('#mf-pass').value.trim()) || randDigits(12);
       if (pass.length < 10) { toast('كلمة السر لازم ١٠ حروف أو أرقام على الأقل', true); return; }
       const email = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
+      const loginId = await loginKey(n);
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
       const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
       const uid = cred.user.uid;
@@ -563,12 +580,40 @@ saveMember = async function () {
       try { await second.delete(); } catch (e) {}
       const code = await nextCode();
       const tok = randToken();
-      await fdb.collection('members').doc(uid).set(Object.assign({}, data, {
+      /* A member is three documents: members, logins and qr. They cannot go in one
+         Firestore batch, and the rules only allow a stage admin's logins and qr
+         documents once the member document exists, so the member document is
+         written first for everyone. A page closed in the middle then leaves a
+         member row with no card, which the admin can delete, rather than a
+         reserved name with nothing to show for it. Whatever landed is undone on
+         a failure, and a password is only ever shown for a member that was fully
+         created. */
+      const mdoc = Object.assign({}, data, {
         e: email, code, codeNum: parseInt(code.replace(/\D/g, ''), 10) || 0,
         r: 'member', photo: '', ts: Date.now(), createdBy: fauth.currentUser.uid, tok
-      }));
-      await fdb.collection('logins').doc(await loginKey(n)).set({ e: email, uid });
-      await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
+      });
+      const wrote = { member: false, login: false, card: false };
+      try {
+        await fdb.collection('members').doc(uid).set(mdoc);
+        wrote.member = true;
+        await fdb.collection('logins').doc(loginId).set({ e: email, uid });
+        wrote.login = true;
+        await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
+        wrote.card = true;
+      } catch (err) {
+        const left = [];
+        if (wrote.card) await fdb.collection('qr').doc(tok).delete().catch(() => left.push('الكارت'));
+        if (wrote.login) await fdb.collection('logins').doc(loginId).delete().catch(() => left.push('اسم الدخول'));
+        if (wrote.member) await fdb.collection('members').doc(uid).delete().catch(() => left.push('ملف العضو'));
+        /* the auth account exists before the documents: queue it for cleanup. If
+           that write fails the account is left with no trace, so say so. */
+        let queued = true;
+        await fdb.collection('deletions').add({ kind: 'auth', uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => { queued = false; });
+        if (!queued) { left.push('حسابه في Firebase'); console.warn('deletions: create auth ' + uid); }
+        if (left.length) toast('فضل ' + left.join(' و ') + ' ومنفعش يتمسح. كلم الأدمن الكبير يشيله', 1);
+        else toast('مقدرناش نضيف العضو، ومفيش أي حاجة اتسجلت. جرب تاني', 1);
+        return;
+      }
       toast('العضو اتضاف ✓ · كلمة السر ' + pass);
     }
     if(document.querySelector('#modal-form').classList.contains('show'))closeM('modal-form'); if(window.setPanel)setPanel('members');
@@ -578,6 +623,214 @@ saveMember = async function () {
   } finally { btn.disabled = false;btn.textContent=oldLabel; }
 };
 
+/* ---------------------------------------------------------------- admins
+   The dashboard form creates and edits an admin the same way the app does:
+   an auth account on a throwaway app (so the owner stays signed in), then the
+   members, logins and qr documents, with whatever landed undone if a write
+   fails. A new password is shown once, in the success message, and is never
+   written to the member document. */
+async function photoUrlOf(u) {
+  if (!u) return '';
+  if (String(u).indexOf('data:') !== 0) return safePhoto(u) || '';
+  const blob = dataUrlToBlob(u);
+  if (!blob || blob.size > 300000) return '';
+  try { const up = await uploadMedia(blob, 'image'); return safePhoto(up.url) || ''; }
+  catch (e) { return ''; }
+}
+
+saveAdmin = async function (admEdit, admPhoto) {
+  const q = s => document.querySelector(s);
+  const n = q('#adm-name').value.trim();
+  if (!n) { toast('اكتب اسم الأدمن', 1); q('#adm-name').focus(); return; }
+  if (ADMINS.some(a => a.n === n && a !== admEdit)) { toast('الاسم ده موجود', 1); return; }
+  const phone = q('#adm-phone').value.trim();
+  if (!phone) { toast('اكتب رقم الأدمن', 1); q('#adm-phone').focus(); return; }
+  const g = segGet('adm-g');
+  if (!g) { toast('اختار اللقب: قائد ولا شفتان', 1); return; }
+  const roleSel = q('#adm-role').value === 'super' ? 'super' : 'stage';
+  const stage = stageKey(q('#adm-stage').value) || 'k';
+  const btn = q('#adm-save');
+  if (btn && btn.disabled) return;
+  const oldLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'بيتحفظ…'; }
+  try {
+    const photo = await photoUrlOf(admPhoto || '');
+    const data = {
+      n, key: nameKey(n), g: g === 'f' ? 'f' : 'm', bd: q('#adm-bd').value,
+      phone, dadPh: q('#adm-dadph').value.trim()
+    };
+    if (photo) data.photo = photo;
+    if (admEdit) {
+      /* an edit is a real update on the member document, not a change in memory */
+      const uid = admEdit.uid;
+      if (!uid) throw new Error('الأدمن ده مش متسجل على السيرفر');
+      const isOwner = admEdit.r === 'owner';
+      if (!isOwner) { data.r = roleSel; data.s = roleSel === 'super' ? 'all' : stage; }
+      /* the new name may belong to a member: check the login collection before
+         the member document is touched */
+      if (admEdit.n && unesc(admEdit.n) !== n) {
+        const taken = await fdb.collection('logins').doc(await loginKey(n)).get();
+        if (taken.exists && (taken.data() || {}).uid !== uid) throw new Error('في عضو بنفس الاسم، زوّد اسم الأب');
+      }
+      await fdb.collection('members').doc(uid).update(data);
+      const oldName = admEdit.n;
+      Object.assign(admEdit, {
+        n: esc(n), key: nameKey(n), g: data.g, bd: esc(data.bd), phone: esc(phone),
+        dadPh: esc(data.dadPh), photo: photo || admEdit.photo || ''
+      });
+      if (!isOwner) { admEdit.r = data.r; admEdit.role = data.r; admEdit.s = data.s; }
+      if (oldName && oldName !== esc(n)) {
+        await fdb.collection('logins').doc(await loginKey(n)).set({ e: admEdit.e || '', uid });
+        await fdb.collection('logins').doc(await loginKey(unesc(oldName))).delete().catch(() => {});
+      }
+      closeM('modal-adm'); renderAdmins(); renderDash(); setPanel('admins');
+      toast('اتحفظ ✓');
+    } else {
+      const loginId = await loginKey(n);
+      const dup = await fdb.collection('logins').doc(loginId).get();
+      if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', 1); return; }
+      const pass = randDigits(12);
+      const email = 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
+      const second = firebase.initializeApp(FB, 'creator' + Date.now());
+      let uid = '';
+      try {
+        const cred = await second.auth().createUserWithEmailAndPassword(email, pass);
+        uid = cred.user.uid;
+        await second.auth().signOut();
+      } finally { try { await second.delete(); } catch (e) {} }
+      const code = await nextCode();
+      const tok = randToken();
+      /* an admin gets the same three documents as a member: the member document
+         with a card token, the login name, and the card itself. The card is how a
+         lost card is replaced for someone else: any admin of the stage can open a
+         colleague's card and use it. The member document first, so a page closed
+         in the middle leaves a row the owner can delete. */
+      const mdoc = Object.assign({}, data, {
+        s: roleSel === 'super' ? 'all' : stage, r: roleSel, join: '',
+        dad: '', mom: '', momPh: '', addr: '', notes: '',
+        e: email, code, codeNum: parseInt(code.replace(/\D/g, ''), 10) || 0,
+        photo: photo || '', ts: Date.now(), createdBy: fauth.currentUser.uid, tok
+      });
+      const wrote = { member: false, login: false, card: false };
+      try {
+        await fdb.collection('members').doc(uid).set(mdoc);
+        wrote.member = true;
+        await fdb.collection('logins').doc(loginId).set({ e: email, uid });
+        wrote.login = true;
+        await fdb.collection('qr').doc(tok).set({ e: email, uid, p: pass });
+        wrote.card = true;
+      } catch (err) {
+        const left = [];
+        if (wrote.card) await fdb.collection('qr').doc(tok).delete().catch(() => left.push('كارت الأدمن'));
+        if (wrote.login) await fdb.collection('logins').doc(loginId).delete().catch(() => left.push('اسم الدخول'));
+        if (wrote.member) await fdb.collection('members').doc(uid).delete().catch(() => left.push('ملف الأدمن'));
+        /* the auth account exists before the documents: queue it for cleanup. If
+           that write fails the account is left with no trace, so say so. */
+        let queued = true;
+        await fdb.collection('deletions').add({ kind: 'auth', uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => { queued = false; });
+        if (!queued) { left.push('حسابه في Firebase'); console.warn('deletions: create auth ' + uid); }
+        if (left.length) toast('فضل ' + left.join(' و ') + ' ومنفعش يتمسح. كلم الأدمن الكبير يشيله', 1);
+        else toast('مقدرناش نضيف الأدمن، ومفيش أي حاجة اتسجلت. جرب تاني', 1);
+        return;
+      }
+      closeM('modal-adm'); renderAdmins(); renderDash(); setPanel('admins');
+      toast('الأدمن اتضاف ✓ · كلمة السر ' + pass);
+    }
+  } catch (e) {
+    toast((e && e.message) || 'حصلت مشكلة', 1);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = oldLabel; } }
+};
+
+/* Deleting a member removes four things: the card, the login, the member
+   document and (queued) the auth account. The card and login rules check that
+   the member document still exists, so they are removed first. Everything is
+   read before the first delete, so a delete that fails half way can be put
+   back exactly as it was. */
+async function deleteMember(row) {
+  const uid = row && row.uid;
+  if (!uid) throw new Error('العضو ده مش متسجل على السيرفر');
+  const msnap = await fdb.collection('members').doc(uid).get();
+  const mdata = msnap && msnap.exists ? msnap.data() : null;
+  const tok = (mdata && mdata.tok) || row.tok || '';
+  /* the login document is keyed by the name on the member document, not by the
+     name the list row happens to show */
+  const name = (mdata && mdata.n) || (row.n ? unesc(row.n) : '');
+  const lk = name ? await loginKey(name) : '';
+  let ldata = null, qdata = null;
+  /* every document is read before the first delete: if a read fails the delete
+     could not be undone, so it does not start */
+  try {
+    if (lk) { const s = await fdb.collection('logins').doc(lk).get(); if (s && s.exists) ldata = s.data(); }
+    if (tok) { const s = await fdb.collection('qr').doc(tok).get(); if (s && s.exists) qdata = s.data(); }
+  } catch (err) {
+    throw new Error('مقدرناش نقرا مستندات العضو، فمفيش أي حاجة اتمسحت');
+  }
+  /* a full copy goes into trash before anything is deleted: a delete that
+     cannot be undone is not something a stage admin should have. If this
+     write fails nothing is deleted. */
+  try {
+    await fdb.collection('trash').add({
+      kind: 'member', uid, n: row.n || '', stage: (mdata && mdata.s) || row.s || '',
+      by: fauth.currentUser.uid, ts: Date.now(),
+      /* the card copy never holds the password: the copy stays for 30 days and
+         a password does not belong in a second place. A restore mints a new one. */
+      members: mdata || {}, logins: ldata || {},
+      qr: qdata ? { e: qdata.e || '', uid: qdata.uid || '' } : {},
+      loginId: lk || '', qrId: tok || ''
+    });
+  } catch (err) {
+    throw new Error('مقدرناش نحفظ نسخة قبل المسح، فمفيش أي حاجة اتمسحت');
+  }
+  const undo = [];
+  /* a member can carry two card tokens: the one on the document and the one the
+     row was read with. Both die with the member. */
+  const cards = [];
+  for (const t of [tok, row.tok || ''].filter((v, i, a) => v && a.indexOf(v) === i)) {
+    if (t === tok) cards.push([t, qdata]);
+    else {
+      /* a read that fails here would leave a card behind with no copy to put
+         back: no delete */
+      const s = await fdb.collection('qr').doc(t).get().catch(() => { throw new Error('مقدرناش نقرا كارت العضو، فمفيش أي حاجة اتمسحت'); });
+      cards.push([t, s && s.exists ? s.data() : null]);
+    }
+  }
+  try {
+    for (const [t, data] of cards) { await fdb.collection('qr').doc(t).delete(); undo.push(['qr', t, data]); }
+    if (lk) { await fdb.collection('logins').doc(lk).delete(); undo.push(['logins', lk, ldata]); }
+    await fdb.collection('members').doc(uid).delete(); undo.push(['members', uid, mdata]);
+  } catch (err) {
+    let stuck = 0;
+    for (const [c, d, data] of undo.reverse()) {
+      if (!data) continue;
+      await fdb.collection(c).doc(d).set(data).catch(() => { stuck++; });
+    }
+    throw new Error(stuck ? 'مقدرش يمسح، وفضل ' + stuck + ' مستند مش رجع. كلم الأدمن الكبير' : 'مقدرش يمسح، ورجعنا كل حاجة زي ما كانت');
+  }
+  /* the auth account cannot be deleted from here: it goes on the queue. If that
+     write fails the delete still stands, but the message says what is left. */
+  const left = [];
+  try { await fdb.collection('deletions').add({ kind: 'auth', uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }); }
+  catch (e) { left.push('حسابه في Firebase'); console.warn('deletions: auth ' + uid, e); }
+  /* any other card document that still points at this member is swept by uid */
+  try { await fdb.collection('deletions').add({ kind: 'qr-sweep', uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }); }
+  catch (e) { left.push('كارت تاني'); console.warn('deletions: qr-sweep ' + uid, e); }
+  /* the photo is a file in Cloudinary that nothing removes with the member:
+     queue it like any other file the sweeper has to delete. A failure here
+     does not undo the delete, it is only reported. */
+  let photoLeft = false;
+  const photo = (mdata && mdata.photo) || row.photo || '';
+  const pm = /^https:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\/(?:v\d+\/)?(.+)$/.exec(photo || '');
+  if (pm) {
+    try {
+      await fdb.collection('deletions').add({ provider: 'cloudinary', pid: pm[1], url: photo, uid, stage: (mdata && mdata.s) || row.s || '', by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false });
+    } catch (e) { photoLeft = true; console.warn('deletions: photo ' + uid, e); }
+  }
+  const mi = MEMBERS.indexOf(row); if (mi >= 0) MEMBERS.splice(mi, 1);
+  const ai = ADMINS.indexOf(row); if (ai >= 0) ADMINS.splice(ai, 1);
+  if (window.renderAdmins) renderAdmins();
+  return { photoLeft, left };
+}
+
 /* delete (the prototype's confirm button) */
 document.addEventListener('click', async e => {
   const b = e.target.closest('#del-ok');
@@ -586,22 +839,15 @@ document.addEventListener('click', async e => {
     const kind = delT.kind, id = delT.id;
     if (kind === 'mem' || kind === 'adm') {
       const row = MEMBERS.find(x => x.id === id || x.uid === id);
-      if (row && !row.uid) { toast('العضو ده مش متسجل على السيرفر', 1); return; }
-      if (row) {
-        /* the card token lives on the member document, not on the row we
-           hold here: read it first so the card dies with the member */
-        let cardTok = row.tok || '';
-        if (!cardTok) {
-          try {
-            const snap = await fdb.collection('members').doc(row.uid).get();
-            cardTok = (snap.exists && snap.data() && snap.data().tok) || '';
-          } catch (e) {}
-        }
-        await fdb.collection('members').doc(row.uid).delete();
-        if (row.n) await fdb.collection('logins').doc(await loginKey(unesc(row.n))).delete().catch(() => {});
-        if (cardTok) await fdb.collection('qr').doc(cardTok).delete().catch(() => {});
-        await fdb.collection('deletions').add({ kind: 'auth', uid: row.uid, by: fauth.currentUser.uid, ts: Date.now(), tries: 0, done: false }).catch(() => {});
+      if (!row) return;
+      try {
+        const res = await deleteMember(row);
+        const bits = [];
+        if (res && res.left && res.left.length) bits.push(res.left.join(' و ') + ' لسه محتاج تنضيف');
+        if (res && res.photoLeft) bits.push('صورته لسه في التخزين');
+        if (bits.length) { toast('اتمسح ✓ · ' + bits.join(' · '), 1); return; }
       }
+      catch (er) { toast((er && er.message) || 'مقدرش يمسح، جرب تاني', 1); return; }
     } else if (kind === 'news') {
       const row = NEWS.find(x => x.id === id);
       await fdb.collection('posts').doc(id).delete();
@@ -683,8 +929,15 @@ enc = function (m) {
   const row = MEMBERS.find(x => x.id === m.i || x.n === m.n) ||
               (CUR && (CUR.code === m.i || CUR.n === m.n) ? toRow(CUR) : null);
   const tok = (row && row.tok) || (CUR && (CUR.code === m.i || CUR.n === m.n) ? CUR.tok : '');
-  /* no token means no card: never fall back to a link that carries identity */
-  return tok ? site() + '#q=' + tok : '';
+  const r = (row && row.r) || (m && m.r) || '';
+  /* the owner's card never carries a credential: nobody, not even a super admin,
+     takes the owner's account. It says who he is and nothing more. */
+  if (r !== 'owner' && tok) return site() + '#q=' + tok;
+  if (r === 'owner' || r === 'stage' || r === 'super') {
+    const id = { n: unesc((row && row.n) || (m && m.n) || ''), c: (row && row.id) || (m && m.i) || '', r: r };
+    return 'SCOUTS1.' + btoa(unescape(encodeURIComponent(JSON.stringify(id))));
+  }
+  return '';
 };
 qrSVG = function (m) {
   const data = enc(m);
@@ -728,29 +981,59 @@ qrLinkLogin();
    Rotates one member's password and card token. The old QR stops working at once
    (its stored password no longer matches). Super/owner only (rules: qr create + members.tok). */
 async function reissueOne(row) {
-  if (!row || !row.uid || !row.tok) throw new Error('مفيش كارت للعضو ده');
-  const q = await fdb.collection('qr').doc(row.tok).get();
-  if (!q.exists) throw new Error('الكارت القديم مش موجود');
-  const d = q.data(), np = randDigits(12), nt = randToken();
-  /* order matters: the new card is written first, the password changes last, and a failed change rolls the card back */
-  await fdb.collection('qr').doc(nt).set({ e: d.e, uid: d.uid, p: np });
-  try { await fdb.collection('members').doc(row.uid).update({ tok: nt }); }
-  catch (e) { await fdb.collection('qr').doc(nt).delete().catch(() => {}); throw e; }
+  if (!row || !row.uid) throw new Error('مفيش كارت للعضو ده');
+  const q = row.tok ? await fdb.collection('qr').doc(row.tok).get() : null;
+  const d = (q && q.exists) ? q.data() : null;
+  if (!d || !d.p) {
+    /* no card document, or one whose password is empty: that card can never log
+       in, and nothing the dashboard can write would make it work, because a
+       browser cannot set another account's password without knowing the old
+       one. Drop the dead token so the profile stops showing it and say who can
+       fix it. */
+    if (row.tok) {
+      await fdb.collection('members').doc(row.uid).update({ tok: null }).catch(() => {});
+      row.tok = '';
+      try { if (typeof renderAll === 'function') renderAll(); } catch (e) {}
+    }
+    throw new Error('الكارت ده مش شغال، واتشال من البروفايل. كلم الأدمن الكبير يعمل كارت جديد');
+  }
+  const np = randDigits(12), nt = randToken();
+  /* order: the password changes first, then the new card is written, then the
+     member points at it. If the page closes between those steps, the old card
+     document still holds the old password and stops signing in; the failure
+     paths below write the new password into the old card wherever the rules
+     allow it, so the member is not left without a working card. */
   const app = firebase.initializeApp(FB, 'rot' + Date.now() + Math.floor(Math.random() * 1e6));
   try {
-    const c = await app.auth().signInWithEmailAndPassword(d.e, d.p);
-    await c.user.updatePassword(np);
-  } catch (e) {
-    /* the server may have applied the change even though the answer was lost: if the new password works, keep the new card */
-    let applied = false;
-    try { await app.auth().signInWithEmailAndPassword(d.e, np); applied = true; } catch (e2) {}
-    if (!applied) {
-      await fdb.collection('members').doc(row.uid).update({ tok: row.tok }).catch(() => {});
+    try {
+      const c = await app.auth().signInWithEmailAndPassword(d.e, d.p);
+      await c.user.updatePassword(np);
+    } catch (e) {
+      /* the server may have applied the change even though the answer was lost:
+         if the new password works, keep going */
+      let applied = false;
+      try { await app.auth().signInWithEmailAndPassword(d.e, np); applied = true; } catch (e2) {}
+      if (!applied) throw e;
+    }
+    try {
+      await fdb.collection('qr').doc(nt).set({ e: d.e, uid: d.uid, p: np });
+    } catch (e) {
+      /* the password already changed, so the card the member holds would stop
+         working: write the new password into it before reporting the failure */
+      await fdb.collection('qr').doc(row.tok).set({ e: d.e, uid: d.uid, p: np }).catch(() => {});
+      throw e;
+    }
+    try { await fdb.collection('members').doc(row.uid).update({ tok: nt }); }
+    catch (e) {
+      /* the password already changed and the member still points at the old
+         card: write the new password into it so the member is not locked out,
+         then drop the card that was never linked */
+      await fdb.collection('qr').doc(row.tok).set({ e: d.e, uid: d.uid, p: np }).catch(() => {});
       await fdb.collection('qr').doc(nt).delete().catch(() => {});
       throw e;
     }
   } finally { try { await app.auth().signOut(); } catch (e) {} try { await app.delete(); } catch (e) {} }
-  await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
+  if (row.tok && row.tok !== nt) await fdb.collection('qr').doc(row.tok).delete().catch(() => {});
   row.tok = nt;
   return nt;
 }

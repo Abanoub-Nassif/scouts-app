@@ -12,7 +12,15 @@ function dAge(bd){return ageFromBirth(bd)??'—'}
 const isSup=()=>!!me&&(me.r==='super'||me.r==='owner');
 let dSF='all';
 function dKey(){return isSup()?dSF:skey(me&&me.s)}
-function dMy(){const k=dKey();return MEMBERS.filter(m=>k==='all'||m.s===k)}
+/* the members screen lists members only: admins and the owner have their own
+   screen, and opening one of them here showed the member form with fields an
+   admin never has (mother's name, mother's phone, address, notes) */
+/* the members page is the plain members of the stage: an admin row belongs in the
+   admins tab, and opening one here showed a member form with mother and address
+   fields that do not apply to it */
+function dMy(){const k=dKey();return MEMBERS.filter(m=>m.r==='member'&&(k==='all'||m.s===k))}
+/* the plain members only: what the counters count and what the all-members sheet prints */
+function dPlain(){return dMy().filter(m=>m.r==='member')}
 function dPosts(){const k=dKey();return NEWS.filter(x=>k==='all'||x.s===k||x.s==='admins')}
 function dLibs(){const k=dKey();return LIB.filter(x=>k==='all'?(x.s!=='admins'||isSup()):(x.s===k||(x.s==='admins'&&isAdm())))}
 const DIC={
@@ -38,7 +46,7 @@ function renderDash(){
  if(!$d('#dstats'))return;
  const my=dMy(),ps=dPosts(),ls=dLibs();
  $d('#dstats').innerHTML=[
-  ['mem',my.length,'عضو في المرحلة'],
+  ['mem',dPlain().length,'عضو في المرحلة'],
   ['news',ps.length,'منشور خبر'],
   ['file',ls.filter(x=>x.k!=='audio').length,'ملف وفيديو'],
   ['audio',ls.filter(x=>x.k==='audio').length,'تسجيل صوتي']].map(([ic,n,l],i)=>`<div class="dstat" data-stat="${['members','posts','library','library'][i]}" style="animation:rise .45s var(--e) ${i*60}ms both"><div class="st-top"><div class="ic">${dic(ic)}</div><b>${n}</b></div><span>${l}</span></div>`).join('');
@@ -46,7 +54,7 @@ function renderDash(){
  $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
  $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
- $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms">${avMarkup(m.n,m.photo,'dmav','width:34px;height:34px;font-size:12px')}<div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('');
+ $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms">${avMarkup(m.n,m.photo,'dmav','width:34px;height:34px;font-size:12px')}<div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('')||'<div class="dempty">لسه مفيش أعضاء جداد</div>';
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
  setAvatar($d('#dash-avatar'),me&&me.n,me&&me.photo);
  setAvatar($d('#dash-avatar-m'),me&&me.n,me&&me.photo);
@@ -54,7 +62,8 @@ function renderDash(){
 function renderMembers(){
  const q=($d('#mem-search').value||'').trim();
  const list=dMy().slice().sort((a,b)=>String(b.join||'').localeCompare(String(a.join||''))).filter(m=>!q||m.n.includes(q)||String(m.id||'').toLowerCase().includes(q.toLowerCase())||String(m.phone||'').includes(q)||String(m.dadPh||'').includes(q)||String(m.momPh||'').includes(q));
- $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||'<div class="dempty">مفيش عضو بالاسم ده</div>';
+ const emptyTxt=q?'مفيش عضو بالاسم ده':'مفيش أعضاء في المرحلة دي لسه — الأدمنز في تبويب الأدمنز';
+ $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||`<div class="dempty">${emptyTxt}</div>`;
 }
 const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
@@ -100,11 +109,14 @@ function sendPost(){
 function mkPoster(item){try{const u=URL.createObjectURL(item.blob),v=document.createElement('video');v.muted=true;v.preload='auto';v.src=u;v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=320;c.height=Math.round(320*v.videoHeight/v.videoWidth)||180;c.getContext('2d').drawImage(v,0,0,c.width,c.height);item.poster=c.toDataURL('image/jpeg',.7);item.dur=fmt(Math.round(v.duration||0));renderAll();renderDash()}catch(e){}URL.revokeObjectURL(u)}}catch(e){}}
 function df(l,v){return `<div class="df"><span>${l}</span><b>${v||'—'}</b></div>`}
 function openMember(id){
- const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;const delb=$d('#md-del');if(delb)delb.style.display=isSup()?'':'none';
+ const m=MEMBERS.find(x=>x.id===id);if(!m)return;mdCur=m;const delb=$d('#md-del');if(delb)delb.style.display=(m.r==='member'&&(isSup()||(isAdm()&&stageKey(m.s)===stageKey(me&&me.s))))?'':'none';
+ /* a row that is not a plain member must never lead to the member form */
+ const plain=m.r==='member';const edb=$d('#md-edit');if(edb)edb.style.display=plain?'':'none';
+ const reb=$d('#md-reissue');if(reb)reb.style.display=(isSup()&&m.tok)?'':'none';
  $d('#md-body').innerHTML=`
  <div class="midcard">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><div class="mtags"><span class="mtag">${stageTxt(m)}</span>${m.r==='captain'?'<span class="mtag gold">'+(m.g==='f'?'شفتان':'قائد')+' المرحلة</span>':''}<span class="mtag">${m.id}</span></div></div></div>
  <div class="mdqr"><div class="qrbox">${qrSVG({n:m.n,s:stageTxt(m),i:m.id})}</div><div class="meta">كارت العضوية<br><b style="color:var(--navy)">${m.n}</b><br>${stageTxt(m)}<br>${m.phone||''}</div></div>
- <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>${isSup()&&m.tok?'<button class="dbtn ghost" id="md-reissue" style="margin-top:14px;width:100%">إعادة إصدار الكارت</button>':''}`;
+ <div class="dfields">${df('الاسم الكامل',m.n)}${df('النوع',m.g==='f'?'بنت':'ولد')}${df('تاريخ الميلاد',dDate(m.bd))}${df('السن',dAge(m.bd)+' سنة')}${df('الموبايل',m.phone)}${df('اسم الأب',m.dad)}${df('رقم الأب',m.dadPh)}${df('اسم الأم',m.mom)}${df('رقم الأم',m.momPh)}${df('العنوان',m.addr)}${df('تاريخ الانضمام',dDate(m.join))}${df('ملاحظات',m.notes)}${df('المرحلة',stageTxt(m))}</div>${(isSup()&&m.tok)?'<button class="dbtn ghost" id="md-reissue" style="margin-top:14px;width:100%">إعادة إصدار الكارت</button>':''}`;
  openM('modal-member');try{wireCopy($d('#md-body'))}catch(e){}
 }
 function openForm(m){
@@ -145,8 +157,12 @@ const od=$('#open-dash');if(od)od.addEventListener('click',()=>go('dash'));
 D2('#dash-new-member','click',()=>openForm(null));
 D2('#md-del','click',()=>{
  const m=mdCur;if(!m)return;
- if(!isSup()){toast('المالك بس اللي يقدر يمسح عضو');return}
- if(!m.uid){toast('العضو ده مش متسجل على السيرفر',1);return}
+ /* the rules decide this, not the button: a stage admin may remove a plain
+    member of their own stage, the owner and super admins may remove anyone
+    but the owner's own row */
+ const sup=isSup(), own=!!(me&&m.id===me.i);
+ const canDel=!!m.uid&&!own&&(sup?(m.r!=='owner'):(isAdm()&&m.r==='member'&&stageKey(m.s)===stageKey(me&&me.s)));
+ if(!canDel){toast(sup?'مش هينفع يمسح الصف ده':'تقدر تشيل أعضاء مرحلتك بس',1);return}
  closeM('modal-member');
  delT={kind:'mem',id:m.id};
  const nm=$d('#del-name');if(nm)nm.textContent=m.n||'';
@@ -282,7 +298,7 @@ document.addEventListener('click',e=>{
 /* ===== delete (admin) ===== */
 let delT=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;e.stopPropagation();const [kind,id]=b.dataset.del.split(':');const arr=kind==='news'?NEWS:(kind==='adm'?ADMINS:LIB);const o=arr.find(x=>x.id===id);if(!o)return;delT={kind,id};$d('#del-name').textContent=o.t||o.n;openM('modal-del')});
-D2('#del-ok','click',async()=>{if(!delT)return;const arr=delT.kind==='news'?NEWS:(delT.kind==='adm'?ADMINS:LIB);const i=arr.findIndex(x=>x.id===delT.id);if(i>-1)arr.splice(i,1);if(delT.kind==='lib'){await dbDel(delT.id);DL.delete(delT.id);if(VIEW&&VIEW.id===delT.id)VIEW=null}delT=null;closeM('modal-del');renderAll();renderDash();renderAdmins();toast('اتمسح ✓')});
+D2('#del-ok','click',async()=>{if(!delT)return;const arr=delT.kind==='news'?NEWS:(delT.kind==='adm'?ADMINS:LIB);const i=delT.kind==='mem'||delT.kind==='adm'?-1:arr.findIndex(x=>x.id===delT.id);if(i>-1)arr.splice(i,1);if(delT.kind==='lib'){await dbDel(delT.id);DL.delete(delT.id);if(VIEW&&VIEW.id===delT.id)VIEW=null}delT=null;closeM('modal-del');renderAll();renderDash();renderAdmins()});
 
 /* ===== in-page audio recorder ===== */
 let recMR=null,recCh=[],recTm=null,recSec=0,recUrl=null,recStm=null,recDur=0;
@@ -337,7 +353,10 @@ function admCard(a,i){
  const age=dAge(a.bd);
  const ac=[`<button class="dbtn ghost" data-acard="${a.id}">الكارت</button>`,` <button class="dbtn ghost" data-aqr="${a.id}">QR PDF</button>`];
  if(canManage(a)||a.id===(me&&me.i))ac.push(`<button class="dbtn ghost" data-aedit="${a.id}">تعديل</button>`);
- if(canManage(a))ac.push(`<button class="ddel" data-del="adm:${a.id}" aria-label="مسح">${TRASH}</button>`);
+ /* removing an admin is the super admin's job: the rules allow it (isSup() with no
+    further condition) and the delete writes the trash copy, the login and the card
+    away with them. A stage admin never sees this button. */
+ if(isSup()&&a.role!=='owner')ac.push(`<button class="ddel" data-del="adm:${a.id}" aria-label="مسح">${TRASH}</button>`);
  return `<div class="acd" style="animation-delay:${Math.min(i*50,250)}ms"><div class="top2">${pho(a)}<div><b>${a.n}</b><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span></div></div><div class="inf"><div class="kv"><div>ميلاده <b>${dDate(a.bd)}</b></div><div>السن <b>${age} سنة</b></div><div>الموبايل <b dir="ltr">${a.phone||'—'}</b></div></div><div class="qrs">${qrSVG(adminMe(a))}</div></div><div class="acts">${ac.join('')}</div></div>`}
 function renderAdmins(){if(!$d('#adm-list'))return;
  const sup=ADMINS.filter(a=>a.role!=='stage'),st=ADMINS.filter(a=>a.role==='stage');
@@ -351,28 +370,17 @@ function openAdm(a){
  admEdit=a||null;$d('#adm-title').textContent=a?'تعديل الأدمن':'أدمن جديد';
  $d('#adm-name').value=a?unesc(a.n):'';segSet('adm-g',a?a.g:'');syncBY('adm');$d('#adm-bd').value=a?a.bd||'':'';$d('#adm-phone').value=a?unesc(a.phone||''):'';
  $d('#adm-role').value=a&&a.role!=='stage'?'super':'stage';$d('#adm-stage').value=a&&a.role==='stage'?a.s:(dSF!=='all'?dSF:'k');
- $d('#adm-pass').value=a?(a.pw||genPw()):genPw();
  $d('#adm-dadph').value=a?unesc(a.dadPh||''):'';$d('#adm-dadw').style.display=a?'none':'';
  const own=a&&a.role==='owner';$d('#adm-role').disabled=!!own||(a&&a.id===(me&&me.i));
  $d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none';
  setAdmPhoto(a?a.photo:'');syncBY('adm');try{wireCopy($d('#modal-adm'))}catch(e){}openM('modal-adm');setTimeout(()=>$d('#adm-name').focus(),260)}
-function genPw(){const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=c[Math.floor(Math.random()*c.length)];return p}
-D2('#adm-gen','click',()=>{$d('#adm-pass').value=genPw()});
 D2('#adm-role','change',()=>{$d('#adm-stage-wrap').style.display=$d('#adm-role').value==='stage'?'':'none'});
 D2('#adm-photo-btn','click',()=>$d('#adm-photo-file').click());
 D2('#adm-photo','click',()=>$d('#adm-photo-file').click());
 D2('#adm-photo-file','change',e=>{const f=e.target.files[0];e.target.value='';if(f)openCrop(f,u=>setAdmPhoto(u))});
 D2('#adm-name','input',()=>{if(!admPhoto)$d('#adm-photo').textContent=$d('#adm-name').value.trim()[0]||'+'});
 D2('#adm-new','click',()=>openAdm(null));
-D2('#adm-save','click',()=>{
- const n=$d('#adm-name').value.trim();if(!n){toast('اكتب اسم الأدمن',1);$d('#adm-name').focus();return}
- if(ADMINS.some(a=>a.n===n&&a!==admEdit)){toast('الاسم ده موجود',1);return}
- if(!$d('#adm-phone').value.trim()){toast('اكتب رقم الأدمن',1);$d('#adm-phone').focus();return}
- const gg=segGet('adm-g');if(!gg){toast('اختار اللقب: قائد ولا شفتان',1);return}
- const role=$d('#adm-role').value,v={g:gg,n,bd:$d('#adm-bd').value,phone:$d('#adm-phone').value.trim(),dadPh:admEdit?(admEdit.dadPh||''):$d('#adm-dadph').value.trim(),photo:admPhoto,pw:$d('#adm-pass').value.trim()||genPw()};
- if(admEdit){Object.assign(admEdit,v);if(admEdit.role!=='owner'){admEdit.role=role==='super'?'super':'stage';admEdit.s=role==='super'?'all':$d('#adm-stage').value}toast('اتحفظ ✓')}
- else{ADMINS.push(Object.assign({id:'AD-'+String(ADMINS.length+1).padStart(3,'0'),role:role==='super'?'super':'stage',s:role==='super'?'all':$d('#adm-stage').value},v));toast('الأدمن اتضاف ✓')}
- closeM('modal-adm');renderAdmins();renderDash();setPanel('admins')});
+D2('#adm-save','click',()=>{saveAdmin(admEdit,admPhoto)});
 /* the card circle shows what the app shows: the user's own saved crop on this phone first (PH), otherwise the same face-centred thumbnail the avatars use, just larger */
 function cardPhotoURL(a){
  let u='';try{u=ownPh(a)||a.photo||''}catch(e){u=a.photo||''}
@@ -382,7 +390,19 @@ function cardPhotoURL(a){
 let acardA=null,acardReady=null;
 function prepareCard(a){const save=$d('#acard-save'),share=$d('#acard-share');save.disabled=share.disabled=true;acardReady=null;cardPNG(a).then(b=>{if(acardA!==a)return;acardReady=new File([b],'كارت-'+a.n+'.png',{type:'image/png'});save.disabled=share.disabled=false}).catch(()=>{if(acardA===a)toast('مقدرتش أجهز صورة الكارت، جرّب تفتحه تاني',1)})}
 function openCard(a){acardA=a;const m=adminMe(a);
- $d('#acard-body').innerHTML=`<div class="bigcard"><div class="bh"><small>كشافة مارمينا وأبي سيفين</small></div>${pho(a)}<h3>${ttl(a)}${a.n}</h3><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span><div class="qrbox">${qrSVG(m)}</div><div class="kv2"><span>ميلاده ${dDate(a.bd)}</span><span dir="ltr">${a.phone||''}</span></div></div>`;openM('modal-acard');prepareCard(a)}
+ /* reissuing a card is the super admin's job: a new card means a new token and a
+    new card document, and the rules allow that for the super admin only. */
+ const rb=$d('#acard-reissue');
+ if(rb)rb.style.display=(isSup()&&a&&a.tok&&a.role!=='owner')?'':'none';
+ $d('#acard-body').innerHTML=`<div class="bigcard"><div class="bh"><small>كشافة مارمينا وأبي سيفين</small></div>${pho(a)}<h3>${ttl(a)}${a.n}</h3><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span><div class="qrbox">${qrSVG(m)}</div><div class="kv2"><span>ميلاده ${dDate(a.bd)}</span><span dir="ltr">${a.phone||''}</span></div></div>${a.role==='owner'?'<div class="meta" style="margin-top:12px;text-align:center;line-height:1.7">كارت المالك للتعريف — الدخول بالاسم والباسورد</div>':''}`;openM('modal-acard');prepareCard(a)}
+D2('#acard-reissue','click',async()=>{
+ const a=acardA;if(!a||!isSup()||!a.tok||a.role==='owner')return;
+ if(!confirm('تعيد إصدار كارت '+unesc(a.n)+'؟ الكارت القديم هيبطل ويتعمل كارت وكلمة سر جداد.'))return;
+ const b=$d('#acard-reissue');if(b)b.disabled=true;
+ try{await reissueOne(a);toast('اتعمل كارت جديد، نزّل الكارت تاني');openCard(a);}
+ catch(er){toast((er&&er.message)||'مقدرتش أعيد الإصدار',1);}
+ if(b)b.disabled=false;
+});
 function cardPNG(a){return new Promise((res,rej)=>{
  const W=720,H=1040,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#fffaf0';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,260);g.addColorStop(0,'#4a3d99');g.addColorStop(1,'#2d2563');x.fillStyle=g;x.fillRect(0,0,W,250);
@@ -390,9 +410,9 @@ function cardPNG(a){return new Promise((res,rej)=>{
  const done=()=>{
   x.fillStyle='#2d2563';x.font='800 44px "Noto Kufi Arabic",sans-serif';x.fillText(ttl(a)+a.n,W/2,400);
   x.fillStyle='#7d5d14';x.font='700 26px "Noto Kufi Arabic",sans-serif';x.fillText(admRole(a),W/2,448);
-  const q=qrcode(0,'M');q.addData(enc(adminMe(a)));q.make();const n=q.getModuleCount(),Z=Math.floor(420/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=480;
+  const qd=enc(adminMe(a));if(!qd){x.fillStyle='#2d2563';x.font='700 26px "Noto Kufi Arabic",sans-serif';x.fillText('الكارت مش جاهز',W/2,520)}else{const q=qrcode(0,'M');q.addData(qd);q.make();const n=q.getModuleCount(),Z=Math.floor(420/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=480;
   x.fillStyle='#fff';x.fillRect(ox-10,oy-10,Q+20,Q+20);x.fillStyle='#14274a';for(let yy=0;yy<n;yy++)for(let xx=0;xx<n;xx++)if(q.isDark(yy,xx))x.fillRect(ox+(xx+2)*Z,oy+(yy+2)*Z,Z,Z);
-  x.fillStyle='#4b5470';x.font='600 26px "Noto Kufi Arabic",sans-serif';x.fillText('ميلاده: '+dDate(a.bd),W/2,oy+Q+60);x.direction='ltr';x.fillText(a.phone||'',W/2,oy+Q+104);
+  x.fillStyle='#4b5470';x.font='600 26px "Noto Kufi Arabic",sans-serif';x.fillText('ميلاده: '+dDate(a.bd),W/2,oy+Q+60);x.direction='ltr';x.fillText(a.phone||'',W/2,oy+Q+104);}
   try{c.toBlob(b=>b?res(b):rej(new Error('empty image')),'image/png')}catch(e){rej(e)}};
  x.save();x.beginPath();x.arc(W/2,250,80,0,7);x.closePath();x.fillStyle='#fff';x.fill();x.clip();
  const cph=cardPhotoURL(a);if(cph){const im=new Image();im.crossOrigin='anonymous';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);if(ok){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(160/iw,160/ih),dw=iw*s,dh=ih*s;x.drawImage(im,W/2-dw/2,250-dh/2,dw,dh)}x.restore();done()};const timer=setTimeout(()=>finish(false),8000);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=cph}
@@ -444,7 +464,7 @@ async function adminCardURL(a,bw){
  x.textAlign='center';x.direction='rtl';
  x.fillStyle=bw?'#000':'#fff';x.font='700 30px "Noto Kufi Arabic",sans-serif';x.fillText('كشافة مارمينا وأبي سيفين',W/2,88);
  const lg=await loadLogo(bw);if(lg)x.drawImage(lg,W/2-72,108,144,144);
- const am=adminMe(a);const q=qrcode(0,'M');q.addData(enc(am));q.make();const n=q.getModuleCount(),Z=Math.floor(410/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=288;
+ const am=adminMe(a);const qd=enc(am);if(!qd){x.fillStyle=navy;x.font='700 26px "Noto Kufi Arabic",sans-serif';x.fillText('الكارت مش جاهز',W/2,420);x.direction='ltr';return c.toDataURL('image/jpeg',.95)}const q=qrcode(0,'M');q.addData(qd);q.make();const n=q.getModuleCount(),Z=Math.floor(410/(n+4)),Q=Z*(n+4),ox=(W-Q)/2,oy=288;
  x.fillStyle='#fff';x.fillRect(ox-14,oy-14,Q+28,Q+28);
  x.lineWidth=3;x.strokeStyle=bw?'#000':'#d8cba8';x.strokeRect(ox-14,oy-14,Q+28,Q+28);
  x.fillStyle=bw?'#000':'#14274a';
@@ -475,14 +495,14 @@ async function makeQrPdf(list,bw,fname,cardFn){
 }
 function openQrPdf(kind,id){
  qrfCtx={kind:kind,id:id};
- $d('#qrf-sub').textContent='اختار نسخة الطباعة — '+(kind==='all'?('كل الأعضاء ('+dMy().length+' عضو)'):kind==='admins'?('الأدمنز ('+admScope().length+' أدمن)'):kind==='admin'?'كارت أدمن واحد':'كارت عضو واحد');
+ $d('#qrf-sub').textContent='اختار نسخة الطباعة — '+(kind==='all'?('كل الأعضاء ('+dPlain().length+' عضو)'):kind==='admins'?('الأدمنز ('+admScope().length+' أدمن)'):kind==='admin'?'كارت أدمن واحد':'كارت عضو واحد');
  openM('modal-qrpdf');
 }
 function qrfGo(bw){
  if(!qrfCtx)return;const kind=qrfCtx.kind,id=qrfCtx.id;closeM('modal-qrpdf');
  let list,fname;
  let cardFn=memberCardURL;
- if(kind==='all'){list=dMy().slice().sort((a,b)=>a.n.localeCompare(b.n,'ar'));fname='QR-كل-الأعضاء'+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
+ if(kind==='all'){list=dPlain().slice().sort((a,b)=>a.n.localeCompare(b.n,'ar'));fname='QR-كل-الأعضاء'+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
  else if(kind==='admins'){list=admScope();cardFn=adminCardURL;fname='QR-الأدمنز'+(isSup()&&dSF!=='all'?'-'+DST[dSF]:'')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
  else if(kind==='admin'){const a=ADMINS.find(x=>x.id===id);list=a?[a]:[];cardFn=adminCardURL;fname='QR-'+(a?a.n:'أدمن')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}
  else{const m=MEMBERS.find(x=>x.id===id);list=m?[m]:[];fname='QR-'+(m?m.n:'عضو')+(bw?'-ابيض-واسود':'-ملون')+'.pdf'}

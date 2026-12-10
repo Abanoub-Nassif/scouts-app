@@ -110,7 +110,7 @@ img[data-l]{object-fit:contain;object-position:center}
 .qrbox{background:#fff;border-radius:22px;padding:10px;display:grid;place-items:center}
 .backbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.85);border:1px solid var(--line);color:var(--navy);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .2s var(--e),background .2s}
 .backbtn:active{transform:scale(.88)}
-.toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;width:calc(100% - 28px);max-width:430px;transform:translate(-50%,calc(-100% - 24px));background:#1d1a35;border:1px solid rgba(255,255,255,.18);color:#fff;padding:14px 16px;border-radius:16px;font-size:15.5px;font-weight:700;box-shadow:0 16px 40px rgba(10,8,30,.34);opacity:0;pointer-events:none;transition:opacity .25s var(--e),transform .42s var(--e);z-index:60;display:flex;align-items:center;gap:9px;line-height:1.5}
+.toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;width:calc(100% - 28px);max-width:430px;transform:translate(-50%,calc(-100% - 24px));background:#1d1a35;border:1px solid rgba(255,255,255,.18);color:#fff;padding:14px 16px;border-radius:16px;font-size:15.5px;font-weight:700;box-shadow:0 16px 40px rgba(10,8,30,.34);opacity:0;pointer-events:none;transition:opacity .25s var(--e),transform .42s var(--e);z-index:90;display:flex;align-items:center;gap:9px;line-height:1.5}
 .toast svg{width:20px;height:20px;flex:none;color:#7ee29a}
 .toast.err{background:#7d1f26;border-color:rgba(255,255,255,.22)}
 .toast.err svg{color:#ffd0d3}
@@ -204,6 +204,8 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .cpbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;margin-inline-start:8px;
  border:0;border-radius:11px;background:rgba(45,37,99,.07);color:#2d2563;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cpbtn:active{transform:scale(.94)}
+/* the toast ignores the pointer, but the copy button in it must not */
+.toast .cpbtn{pointer-events:auto}
 .cpbtn svg{width:17px;height:17px}
 .cpbtn.mini{width:26px;height:26px;border-radius:9px;vertical-align:middle}
 .cpbtn.mini svg{width:14px;height:14px}

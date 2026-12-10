@@ -48,9 +48,15 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       /* a stage admin may only create the login of a member in their own stage */
-      allow create: if isSup() || (isAdm() && plainMemberOfMyStage(request.resource.data.uid));
+      allow create: if isSup() || (isAdm() && plainMemberOfMyStage(request.resource.data.uid))
+        /* anyone renaming themselves moves their own login document, but never
+           onto a name that already has one: that would lock the owner of the
+           name out of their own login */
+        || (signedIn() && request.resource.data.uid == request.auth.uid
+            && !exists(/databases/$(db)/documents/logins/$(k)));
       allow update: if isSup();
-      allow delete: if isSup() || (isAdm() && plainMemberOfMyStage(resource.data.uid));
+      allow delete: if isSup() || (isAdm() && plainMemberOfMyStage(resource.data.uid))
+        || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     /* A card token -> that member's password. The token is the credential:
@@ -60,8 +66,13 @@ service cloud.firestore {
       allow get: if true;
       /* a signed-in member may look up the one card document that is theirs */
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create: if isSup() || (isAdm() && sameStageUid(request.resource.data.uid));
-      allow update, delete: if isSup();
+      allow create: if isSup() || (isAdm() && plainMemberOfMyStage(request.resource.data.uid));
+      /* a stage admin may remove the card of a plain member of their own stage,
+         as part of deleting that member. Updating a card stays super-admin only:
+         a card holds the password, and rewriting one would let a stage admin
+         sign in as the member. */
+      allow update: if isSup();
+      allow delete: if isSup() || (isAdm() && plainMemberOfMyStage(resource.data.uid));
     }
 
     match /members/{uid} {
@@ -83,8 +94,17 @@ service cloud.firestore {
         /* a member may change one thing on their own record: the photo */
         || (request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo'])
-            && okPhoto(request.resource.data.photo));
-      allow delete: if isSup();
+            && okPhoto(request.resource.data.photo))
+        /* anyone may correct their own name; the login document is renamed with it */
+        || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'key'])
+            && okStr(request.resource.data.n, 120));
+      allow delete: if isSup()
+        /* a stage admin may remove a plain member of their own stage: the
+           dashboard writes a copy to trash, then deletes the card, the login and
+           the member. Never themselves, never another admin, never another stage. */
+        || (isAdm() && notSelf(uid)
+            && resource.data.r == 'member' && resource.data.s == myStage());
     }
 
     match /posts/{id} {
@@ -130,8 +150,30 @@ service cloud.firestore {
                  || (isAdm() && resource.data.s == 'admins' && resource.data.get('uid', '') == request.auth.uid);
     }
 
-    /* the sweeper (GitHub Actions) drains this queue; it re-checks the
-       requester's role and stage before touching the provider */
+    /* A member delete writes a full copy here first, so a wrong delete can be
+       undone. The copy never holds a password. Only the owner and the super
+       admins read it; an admin
+       may only create one, and nothing in the app changes or removes it. */
+    match /trash/{id} {
+      allow read: if isSup();
+      allow create: if isAdm()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind == 'member'
+        && request.resource.data.uid is string
+        && request.resource.data.ts is number
+        && (isSup() || request.resource.data.stage == myStage())
+        && request.resource.data.stage == get(/databases/$(db)/documents/members/$(request.resource.data.uid)).data.s
+        && request.resource.data.members is map
+        && request.resource.data.logins is map
+        && request.resource.data.qr is map
+        && request.resource.data.keys().hasOnly(['kind','uid','n','stage','by','ts','members','logins','qr','loginId','qrId']);
+      allow update, delete: if false;
+    }
+
+    /* the sweeper (tools/sweep-deletions.py) drains this queue with project
+       credentials, not a user's. It trusts nothing in the line: it acts only
+       when members/<uid> is already gone, so a line naming a live member (or an
+       admin) is skipped and reported instead of executed. */
     match /deletions/{id} {
       allow read: if isAdm();
       allow create: if isAdm() && request.resource.data.by == request.auth.uid

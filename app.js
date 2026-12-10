@@ -3,7 +3,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function unesc(s){return String(s==null?'':s).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&')}
 function safeUrl(u){u=String(u||'');return /^(https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-\/.%~]+|blob:https:\/\/[A-Za-z0-9_.\-:]+\/[A-Za-z0-9\-]+)$/.test(u)?u:''}
 function safePhoto(u){u=String(u||'');return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:safeUrl(u)}
-function safeTok(t){t=String(t||'');return /^[A-Za-z0-9]{24}$/.test(t)?t:''}
+function safeTok(t){t=String(t||'');return /^[A-Za-z0-9]{24}(?:[A-Za-z0-9]{2})?$/.test(t)?t:''}
 /* shared app logic (moved out of index.html) */
 /* asset root: works from / and from /dash/ alike */
 const ASSET=(function(){try{const s=document.currentScript&&document.currentScript.src;if(s)return s.replace(/app\.js(\?.*)?$/,'');}catch(e){}return location.pathname.indexOf('/dash/')>-1?'../':'./'})();
@@ -177,8 +177,8 @@ function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,
 let stream=null,scanOn=false,det=null,track=null;
 const cam=$('#cam'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 function msg(t,err){const e=$('#scanmsg');e.textContent=t;e.className='sub'+(err?' camerr':'');e.style.textAlign='center'}
-function accept(text){const m=dec(text);if(!m){msg('الكود ده مش كارت',1);return false}
- $('#scanner').classList.add('done');msg('أهلاً '+shortDisp(m));toast('تم الدخول');stopScan(true);setMe(m);setTimeout(()=>{$('#scanner').classList.remove('done');if(cur()==='qr')go('home')},850);return true}
+function accept(text){ /* cloud.js owns card login: a card is a token, and the token document holds the credentials. Never sign anyone in from the code itself. */
+ msg('لسه بنحمّل، جرّب تاني بعد لحظة',1);return false}
 function decodeCanvas(){const d=cx.getImageData(0,0,cv.width,cv.height);const r=window.jsQR&&jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});return r&&r.data}
 async function tick(){if(!scanOn)return;
  if(cam.readyState>=2&&cam.videoWidth){try{let txt=null;
@@ -382,7 +382,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     if(busyNow()){upBar();return;}
     didReload=true;location.reload();
   });
-  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-12-10-c',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register((location.pathname.indexOf('/dash/')>-1?'../':'')+'sw.js?v=2026-12-10-d',{updateViaCache:'none'}).then(reg=>{
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{
       if(w.state==='installed'&&navigator.serviceWorker.controller){try{w.postMessage({type:'SKIP_WAITING'})}catch(_){}}
     });};

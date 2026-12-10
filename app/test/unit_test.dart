@@ -47,4 +47,27 @@ void main() {
     expect(d.stageLabel('k'), 'كشافة');
     expect(d.stageLabel('all'), 'كل المراحل');
   });
+
+  test('a card token reads at 24 and at 26 characters, nothing else', () {
+    expect(cardToken('#q=AbCdEfGhJkMnPqRsTuVwXy23'), 'AbCdEfGhJkMnPqRsTuVwXy23');
+    expect(cardToken('#q=AbCdEfGhJkMnPqRsTuVwXy2345'), 'AbCdEfGhJkMnPqRsTuVwXy2345');
+    expect(cardToken('AbCdEfGhJkMnPqRsTuVwXy2345'), 'AbCdEfGhJkMnPqRsTuVwXy2345');
+    expect(cardToken('AbCdEfGhJkMnPqRsTuVwXy234'), isNull);
+    expect(cardToken('AbCdEfGhJkMnPqRsTuVwXy23456'), isNull);
+  });
+
+  test('an admin card carries identity, a member card carries the login token', () {
+    final id = cardQrData({'n': 'مريم جرجس', 'code': 'SC-1042', 'r': 'stage'});
+    expect(id.startsWith('SCOUTS1.'), isTrue);
+    final back = decodeIdentityCard(id)!;
+    expect(back['n'], 'مريم جرجس');
+    expect(back['c'], 'SC-1042');
+    expect(back['r'], 'stage');
+    /* an identity card is not a card token: the scanner can never sign in with it */
+    expect(cardToken(id), isNull);
+    final tok = randToken();
+    expect(cardQrData({'n': 'بيشوي', 'r': 'member', 'tok': tok}), endsWith('#q=$tok'));
+    /* a plain member with no card has no QR at all */
+    expect(cardQrData({'n': 'بيشوي', 'r': 'member'}), '');
+  });
 }
