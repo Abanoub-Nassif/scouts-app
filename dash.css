@@ -233,8 +233,41 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 .ahd{font-size:19px;font-weight:800;color:var(--navy);margin:18px 2px 10px;display:flex;align-items:center;gap:9px;letter-spacing:-.2px}
 @media(max-width:420px){.ahd{font-size:17px;margin-top:14px}}
 .ahd em{font-style:normal;font-size:13px;font-weight:700;background:rgba(45,37,99,.08);padding:2px 9px;border-radius:999px}
-.acd{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 12px 26px rgba(45,37,99,.1);display:flex;flex-direction:column;gap:12px;animation:rise .45s var(--e) both}
-.acd .top2{display:flex;gap:12px;align-items:center}
+.acd{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 12px 26px rgba(45,37,99,.1);display:flex;flex-direction:column;gap:12px;animation:rise .45s var(--e) both;cursor:pointer;transition:transform .18s var(--e),box-shadow .18s var(--e),border-color .18s var(--e)}
+@media(hover:hover){.acd[data-aprof]:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(45,37,99,.16);border-color:rgba(45,37,99,.18)}}
+.acd[data-aprof]:active{transform:scale(.99)}
+.acd:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.acd-chev{position:absolute;inset-inline-end:12px;top:15px;width:16px;height:16px;color:rgba(45,37,99,.32);pointer-events:none}
+html[data-theme=dark] .acd-chev{color:rgba(255,255,255,.34)}
+.acd-chev svg{width:16px;height:16px;display:block}
+.dprofile{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dprofile-head,.dprofile-card,.dprofile-sec{border:1px solid var(--line);background:#fffdf8;border-radius:18px;min-width:0}
+.dprofile-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:linear-gradient(225deg,rgba(74,61,153,.12),rgba(45,37,99,.04))}
+.dprofile-head strong{display:block;color:var(--navy);font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+.dprofile-head .pho{width:66px;height:66px}
+.dprofile-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dprofile-tags span{border:1px solid var(--line);border-radius:99px;padding:4px 9px;color:var(--muted);font-size:12px;font-weight:700}
+.dprofile-tags span[dir=ltr]{background:rgba(74,61,153,.12);color:var(--navy)}
+.dprofile-card{display:grid;justify-items:center;gap:10px;padding:16px;border-radius:22px;color:var(--muted);font-size:13px;text-align:center}
+.dprofile-card .qrbox{width:194px;max-width:100%;min-height:194px;box-sizing:border-box;padding:12px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.18);color:#5b6274}
+.dprofile-card .qrbox svg{display:block;width:100%;height:auto}
+.dprofile-card .qrbox .meta{color:#5b6274}
+.dprofile-sec{padding:12px 14px 4px}
+.dprofile-sec h3{margin:0 0 6px;display:flex;align-items:center;gap:8px;color:var(--navy2);font-size:14px;font-weight:800}
+.dprofile-sec svg{width:18px;height:18px;flex:none}
+.dprofile-sec dl,.dprofile-sec dd{margin:0}
+.dprofile-row{display:flex;align-items:center;gap:8px;padding:10px 0}
+.dprofile-row:not(:last-child){border-bottom:1px solid var(--line)}
+.dprofile-row>div{flex:1;min-width:0}
+.dprofile-row dt{color:var(--muted);font-size:12.5px}
+.dprofile-row dd{color:var(--ink);font-size:15.5px;font-weight:700;line-height:1.4;margin-top:3px;text-align:right;overflow-wrap:anywhere;white-space:pre-wrap}
+.dprofile-phone{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:12px;flex:none;background:rgba(45,37,99,.07);color:var(--navy2);cursor:pointer}
+html[data-theme=dark] .dprofile-head{background:linear-gradient(225deg,rgba(139,125,255,.20),rgba(255,255,255,.06))}
+html[data-theme=dark] .dprofile-card,html[data-theme=dark] .dprofile-sec{background:rgba(255,255,255,.045)}
+html[data-theme=dark] .dprofile-phone{background:rgba(139,125,255,.14)}
+#aprof-actions .dbtn{flex:1;min-width:0;padding-inline:8px;justify-content:center}
+#aprof-actions .ddel{align-self:center;flex:none}
+.acd .top2{display:flex;gap:12px;align-items:center;padding-inline-end:24px}
 .pho.ph{color:transparent;font-size:0}
 .dmav.ph{color:transparent;font-size:0;background-size:cover;background-position:center}
 .pho{width:58px;height:58px;border-radius:50%;background:linear-gradient(140deg,var(--navy2),var(--navy));color:#fff;display:grid;place-items:center;font-size:21px;font-weight:800;flex:none;background-size:cover;background-position:center;border:3px solid #fff;box-shadow:0 6px 14px rgba(45,37,99,.22)}

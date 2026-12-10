@@ -166,7 +166,11 @@ function renderAll(){if(!$('#home-news'))return;
  setHTML('#lib-chips', LCH.map(([k,t])=>`<button class="${k===libF?'on':''}" data-lf="${k}">${t}</button>`).join(''));
  const lla=ll.filter(x=>x.k==='audio'),lls=ll.filter(x=>x.k!=='audio');
  const libHTML=lls.length?lls.map(x=>libCard(x)).join(''):(booting&&libF==='all'?skeletons(2):(failed?bootErr():''));
- if(setHTML('#lib-list', (!lls.length&&!lla.length&&!booting&&!failed)?'<div class="empty" style="grid-column:1/-1">مفيش حاجة هنا لسه</div>':libHTML))chg.push('lib-list');
+ /* an empty library puts its line in the middle of the space under the filters,
+    the way the app should show it, instead of hugging the filter chips */
+ const libEmpty=!lls.length&&!lla.length&&!booting&&!failed;
+ if(setHTML('#lib-list', libEmpty?'<div class="empty"><svg class="lib-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.5 4.6 6.4 4 3 4.8v13.5c3.4-.8 6.5-.2 9 1.7 2.5-1.9 5.6-2.5 9-1.7V4.8c-3.4-.8-6.5-.2-9 1.7Zm0 0V20M6 8.4c1.2 0 2.2.3 3.2.8M6 11.7c1.2 0 2.2.3 3.2.8m5.6-3.3c1-.5 2-.8 3.2-.8m-3.2 4.1c1-.5 2-.8 3.2-.8"/></svg><span>مفيش حاجة هنا لسه</span></div>':libHTML))chg.push('lib-list');
+ const lbe=$('#lib-list');if(lbe)lbe.classList.toggle('is-empty',libEmpty);
  if(setHTML('#lib-audio', lla.map(x=>audioCardHTML(x)).join('')))chg.push('lib-audio');
  /* the entrance animation only runs for containers that really changed */
  chg.forEach(id=>{const el=$('#'+id);if(el)stagger(el)});

@@ -692,7 +692,7 @@ saveAdmin = async function (admEdit, admPhoto) {
     } else {
       const loginId = await loginKey(n);
       const dup = await fdb.collection('logins').doc(loginId).get();
-      if (dup.exists) { toast('في عضو بنفس الاسم، زوّد اسم الأب', 1); return; }
+      if (dup.exists) { toast('في أدمن بنفس الاسم، زوّد اسم العيلة', 1); return; }
       const pass = randDigits(12);
       const email = 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000) + '@scouts.local';
       const second = firebase.initializeApp(FB, 'creator' + Date.now());
@@ -738,7 +738,7 @@ saveAdmin = async function (admEdit, admPhoto) {
         return;
       }
       closeM('modal-adm'); renderAdmins(); renderDash(); setPanel('admins');
-      toast('الأدمن اتضاف ✓ · كلمة السر ' + pass);
+      toast('تم إضافة الأدمن ✓ · كلمة السر ' + pass);
     }
   } catch (e) {
     toast((e && e.message) || 'حصلت مشكلة', 1);
