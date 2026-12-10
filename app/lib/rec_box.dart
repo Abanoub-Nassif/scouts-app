@@ -6,7 +6,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
-import 'cam_page.dart';
 import 'mp4info.dart';
 import 'tmp.dart';
 import 'site_tokens.dart';
@@ -563,7 +562,10 @@ class _CapBoxState extends State<CapBox> {
   }
 
   Future<void> _pick() async {
-    final pick = widget.picker ?? () => recordClip(context);
+    /* the phone's own camera app records the clip, exactly as it did before the app grew one: the
+       member opens the camera from here, films, and comes back with the file */
+    final pick = widget.picker ??
+        () => ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: const Duration(minutes: 5));
     XFile? f;
     try {
       f = await pick();

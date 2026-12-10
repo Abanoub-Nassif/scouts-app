@@ -121,6 +121,21 @@ class _VideoPageState extends State<VideoPage> {
       if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
       posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
       await ctl.play();
+      /* mdk never reports an error: a decoder that prepares the clip and paints no frame leaves the
+         page black and silent, which is the state a phone with a broken hardware decoder is in. Four
+         seconds after play, a player with no picture size or a position that never moved says so on
+         screen, with the numbers, instead of nothing */
+      final watched = ctl;
+      Future<void>.delayed(const Duration(seconds: 4), () {
+        if (!mounted || failed || v != watched) return;
+        final val = watched.value;
+        if (val.size.width <= 0 || val.position == Duration.zero) {
+          setState(() {
+            failed = true;
+            errDetail = 'المشغل مفتحش صورة — المقاس ${val.size.width.round()}×${val.size.height.round()}، الموضع ${val.position.inMilliseconds}ms، شغال ${val.isPlaying ? 'أيوة' : 'لأ'}';
+          });
+        }
+      });
       if (mounted) setState(() {});
     } catch (e) {
       final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();

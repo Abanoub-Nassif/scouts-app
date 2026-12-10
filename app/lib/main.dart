@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fvp/fvp.dart' as fvp;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
 import 'qr.dart';
@@ -53,8 +54,20 @@ Future<void> wipeSess() async {
   try { (await SharedPreferences.getInstance()).setBool('clr_cache', true); } catch (_) {}
 }
 
+/// mdk's video decoders, in the order to try them. Empty keeps mdk's own order (the phone's
+/// hardware decoder first, FFmpeg as its fallback). Naming 'FFmpeg' forces software decoding, which
+/// is the one-word answer for a phone whose hardware decoder prepares a clip and paints nothing.
+const fvpDecoders = <String>[];
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  /* the player behind video_player: an explicit call, because fvp declares no dart plugin class for
+     android. Without it the vendored video_player_android keeps the job */
+  if (fvpDecoders.isEmpty) {
+    fvp.registerWith();
+  } else {
+    fvp.registerWith(options: {'video.decoders': fvpDecoders});
+  }
   /* portrait only: the layout is built for a tall phone and does not turn */
   await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

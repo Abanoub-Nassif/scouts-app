@@ -28,10 +28,12 @@ dependencies:
   pdf: ^3.11.1
   just_audio: ^0.9.40
   video_player: ^2.9.1
+  # the player behind video_player on Android: it implements VideoPlayerPlatform and paints the same
+  # Texture, so the video page does not change. mdk brings its own decoders (MediaCodec and FFmpeg)
+  fvp: ^0.28.0
   pdfrx: ^1.0.100
   path_provider: ^2.1.4
   record: ^6.2.1
-  camera: ^0.11.0+2
 dev_dependencies:
   flutter_test:
     sdk: flutter
