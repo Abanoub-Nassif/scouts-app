@@ -158,8 +158,9 @@ class _VideoPageState extends State<VideoPage> {
             Container(
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 30, offset: Offset(0, 14))]),
               clipBehavior: Clip.antiAlias,
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
+              child: VideoFrame(
+                aspect: ready ? v!.value.aspectRatio : null,
+                radius: 20,
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
                   if (l.poster.isNotEmpty && !ready) NetImg(l.poster, fit: BoxFit.cover, error: const SizedBox.shrink()),

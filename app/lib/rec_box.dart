@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
 import 'site_tokens.dart';
+import 'video_controls.dart';
 
 /// the mic, behind a small interface so the widget tests can drive the three
 /// states (idle / recording / done) without a device
@@ -649,10 +650,9 @@ class _CapBoxState extends State<CapBox> {
     final ready = _v != null && _v!.value.isInitialized;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: AspectRatio(
-          aspectRatio: 16 / 9,
+      child: VideoFrame(
+          aspect: ready ? _v!.value.aspectRatio : null,
+          radius: 14,
           child: GestureDetector(
             onTap: _toggle,
             child: Stack(children: [
@@ -694,7 +694,6 @@ class _CapBoxState extends State<CapBox> {
               ),
             ]),
           ),
-        ),
       ),
     );
   }

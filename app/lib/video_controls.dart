@@ -215,3 +215,38 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
         ]),
       );
 }
+
+/// The frame a clip is shown in, following the clip's own shape.
+///
+/// A landscape clip keeps the full width and grows by its ratio. A portrait clip takes the full
+/// width too, but its height is capped at 65% of the screen so a tall clip never pushes the rest
+/// of the page off screen; when the cap applies the clip is letterboxed, never stretched.
+class VideoFrame extends StatelessWidget {
+  final double? aspect;
+  final double fallback;
+  final double radius;
+  final Widget child;
+  const VideoFrame({super.key, required this.aspect, required this.child, this.fallback = 16 / 9, this.radius = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = aspect;
+    final ar = (raw != null && raw.isFinite && raw > 0.05) ? raw : fallback;
+    final maxH = MediaQuery.of(context).size.height * 0.65;
+    return LayoutBuilder(builder: (ctx, bc) {
+      final w = bc.maxWidth;
+      final natural = w / ar;
+      final h = natural > maxH ? maxH : natural;
+      return SizedBox(
+        width: w,
+        height: h,
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: ar,
+            child: radius > 0 ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: child) : child,
+          ),
+        ),
+      );
+    });
+  }
+}
