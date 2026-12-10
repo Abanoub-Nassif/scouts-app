@@ -3,6 +3,9 @@ import 'package:scouts_app/data.dart';
 import 'package:scouts_app/downloads.dart';
 import 'package:scouts_app/qr.dart';
 import 'package:scouts_app/dash.dart' show siteLink, randToken, randDigits;
+import 'package:scouts_app/video_controls.dart' show safeAspect;
+import 'package:video_player/video_player.dart' show VideoPlayerValue;
+import 'dart:ui' show Size;
 
 void main() {
   test('card token from a card URL and from a bare token', () {
@@ -152,6 +155,15 @@ void main() {
     /* the file on disk still needs a name */
     expect(fileNameFor(LibItem(id: 'x', kind: 'video', title: 'VID_20261210.mp4', ts: ts)), 'فيديو 10/12');
     expect(prettyLibTitle(LibItem(id: 'x', kind: 'video', title: 'كورال', ts: ts)), 'كورال');
+  });
+
+  test('a stream with no size yet never lays the frame out at NaN', () {
+    /* what the player answers before the stream reports its size: 0x0, and video_player calls
+       that 1.0, which would draw a square box holding a zero-size picture */
+    const empty = VideoPlayerValue(duration: Duration.zero, size: Size.zero);
+    expect(empty.aspectRatio, 1.0);
+    expect(safeAspect(empty), 16 / 9);
+    expect(safeAspect(empty, fallback: 9 / 16), 9 / 16);
   });
 
   test('a poster is an image built from the 720 copy, and only the media host reaches a widget', () {

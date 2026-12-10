@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'data.dart';
 import 'downloads.dart';
+import 'photo.dart' show warmMedia;
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
 import 'video_controls.dart';
@@ -74,11 +75,25 @@ class _VideoPageState extends State<VideoPage> {
         if (mounted) setState(() { failed = true; errDetail = 'لينك الفيديو مش من Cloudinary'; v = null; });
         return;
       }
-      final ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
+      /* a Cloudinary copy that has not been rendered yet streams with no byte ranges, and the
+         player then reports no size and no length: the picture never draws. One request that
+         reads its first chunk renders it, so the player gets a real file (cloud.js prewarm) */
+      if (p == null) await warmMedia(src);
+      var ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
       v = ctl;
       ctl.addListener(() { if (mounted) setState(() {}); });
       setState(() {});
       await ctl.initialize();
+      /* the player still has no picture size: render the copy and ask it again, once */
+      if (p == null && ctl.value.size.width <= 0) {
+        await warmMedia(src);
+        await ctl.dispose();
+        if (!mounted) return;
+        ctl = VideoPlayerController.networkUrl(Uri.parse(src));
+        v = ctl;
+        ctl.addListener(() { if (mounted) setState(() {}); });
+        await ctl.initialize();
+      }
       final last = await VidPos.load(l.id);
       if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
       posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
@@ -90,11 +105,15 @@ class _VideoPageState extends State<VideoPage> {
     }
   }
 
-  /// the shape of the frame: the player's own ratio when it has one, the poster's otherwise
+  /// the shape of the frame: the poster's own ratio, else the size stored with the item. Never
+  /// the player's: a stream that has not reported its size answers NaN, and a frame laid out at
+  /// NaN draws nothing at all, which is the black box with the sound playing.
   double? get _frameAspect {
-    final ar = (v != null && v!.value.isInitialized) ? v!.value.aspectRatio : 0.0;
-    if (ar.isFinite && ar > 0.05) return ar;
-    return posterAr;
+    final pa = posterAr;
+    if (pa != null && pa.isFinite && pa > 0.05) return pa;
+    final l = widget.l;
+    if (l.w > 0 && l.h > 0) return l.w / l.h;
+    return null; // VideoFrame falls back to 16:9
   }
 
   /// the length stored with the item ('0:04', '1:02:03'): shown while the stream reports 0:00
@@ -207,7 +226,7 @@ class _VideoPageState extends State<VideoPage> {
                   if (poster.isNotEmpty)
                     Transform.scale(scale: 1.04, child: NetImg(poster, fit: BoxFit.cover, alignment: Alignment.center, error: const SizedBox.shrink(), onSize: _posterSize)),
                   if (ready)
-                    Transform.scale(scale: 1.02, child: Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!)))),
+                    Transform.scale(scale: 1.02, child: Center(child: AspectRatio(aspectRatio: safeAspect(v!.value, fallback: _frameAspect ?? 16 / 9), child: VideoPlayer(v!)))),
                   if (!ready)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,

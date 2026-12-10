@@ -213,7 +213,7 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.black,
         body: Stack(fit: StackFit.expand, children: [
-          Center(child: AspectRatio(aspectRatio: widget.c.value.aspectRatio, child: VideoPlayer(widget.c))),
+          Center(child: AspectRatio(aspectRatio: safeAspect(widget.c.value), child: VideoPlayer(widget.c))),
           VideoControls(c: widget.c, full: true, onFullscreen: () => Navigator.of(context).pop(), onStart: widget.onStart, total: widget.total),
         ]),
       );
@@ -224,6 +224,18 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
 /// A landscape clip keeps the full width and grows by its ratio. A portrait clip takes the full
 /// width too, but its height is capped at 65% of the screen so a tall clip never pushes the rest
 /// of the page off screen; when the cap applies the clip is letterboxed, never stretched.
+/// the ratio to draw a controller at. A stream that has not reported its size yet answers
+/// size 0x0, and 0/0 is NaN: an AspectRatio of NaN lays out to nothing, which is a black frame
+/// with the sound playing. Anything that is not a real ratio falls back.
+double safeAspect(VideoPlayerValue v, {double fallback = 16 / 9}) {
+  final s = v.size;
+  /* video_player answers 1.0 for an empty size, which reads as a real 1:1 clip, so the size is
+     checked first: an empty one means the picture has not arrived */
+  if (s.width <= 0 || s.height <= 0) return fallback;
+  final ar = s.width / s.height;
+  return (ar.isFinite && ar > 0.05) ? ar : fallback;
+}
+
 class VideoFrame extends StatelessWidget {
   final double? aspect;
   final double fallback;

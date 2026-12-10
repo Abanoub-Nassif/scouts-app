@@ -87,15 +87,15 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
   if (poster.isNotEmpty) out['poster'] = poster;
   /* render both now: Cloudinary streams a transformation it has not built yet with no byte
      ranges, and a player that gets that shows 0:00 and drops the sound */
-  await _warm(u720);
-  if (poster.isNotEmpty) await _warm(poster);
+  await warmMedia(u720);
+  if (poster.isNotEmpty) await warmMedia(poster);
   return out;
 }
 
 /// ask Cloudinary to render the copy now. The first chunk is the proof it exists (the whole
 /// asset is derived before the response starts), so the request is closed there: the phone
 /// never holds the full copy in memory. cloud.js prewarm() does the same.
-Future<void> _warm(String u) async {
+Future<void> warmMedia(String u) async {
   final client = http.Client();
   try {
     final res = await client.send(http.Request('GET', Uri.parse(u))).timeout(const Duration(seconds: 25));
