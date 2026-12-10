@@ -52,6 +52,12 @@ vm.createContext(c);vm.runInContext(code,c);
  /* a clip the plan cannot transform is handed over as uploaded, with no rewrite at all */
  const big='https://res.cloudinary.com/btzuhvgh/video/upload/v1700000000/scouts/big.mov';
  assert.equal(c2.itemPlayUrl({url:big,no720:1}),big);
+ /* the guard reads the path, so a query does not slip a recording past it */
+ const m4aq=m4a+'?_a=BAM';
+ assert.equal(c2.itemPlayUrl({url:m4aq}),m4aq);
+ assert.equal(c2.playUrl(m4aq),m4aq);
+ /* what an upload stores is already the shape the player asks for, so one key is warmed and read */
+ assert.ok(c2.cleanUrl(c2.playUrl(big,{w:720,h:1280},true)).endsWith('.mp4'));
  /* a stored copy built at Main 3.1 is raised to 4.0 on its way to the player */
  assert.equal(c2.cleanUrl('https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/v1/a.mov'),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,q_auto:eco,vc_h264:main:4.0,ac_aac,f_mp4/v1/a.mp4');
  assert.ok(fs.readFileSync('app.js','utf8').includes('src="${itemPlayUrl(m)}"'));

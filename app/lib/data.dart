@@ -100,8 +100,10 @@ String playableUrl(String u) {
 
 String playableVideoUrl(String u, {int w = 0, int h = 0, bool box = false}) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
-  // a recording is not a clip: a 720 video copy of it is a public id Cloudinary does not have
-  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(u)) return u;
+  // a recording is not a clip: a 720 video copy of it is a public id Cloudinary does not have.
+  // the extension is read off the path, so a URL with a query still counts
+  final p = u.split('?').first;
+  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(p)) return u;
   if (RegExp(r'/video/upload/[a-z]+[_,][^/]*/').hasMatch(u)) return u; // already transformed
   return u.replaceFirst('/video/upload/', '/video/upload/${_v720Trans(w, h, box)}/');
 }
@@ -123,7 +125,7 @@ String posterFor(String stored, String play) {
   final isClip = RegExp(r'\.(mp4|mov|webm|m4v|3gp)(\?.*)?$', caseSensitive: false);
   /// a recording has no frame to pull: the copy of a sound file asked for as an image is a
   /// request Cloudinary answers with nothing
-  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(play)) return '';
+  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(play.split('?').first)) return '';
   if (st.isNotEmpty && !st.contains('/video/upload/') && !isClip.hasMatch(st)) return safeMediaUrl(st);
   if (!RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(play)) return '';
   return safeMediaUrl(play

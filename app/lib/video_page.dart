@@ -25,6 +25,9 @@ class VideoPage extends StatefulWidget {
 class _VideoPageState extends State<VideoPage> {
   VideoPlayerController? v;
   bool failed = false, dlFailed = false;
+  /// a tap while the first one is still opening must not build a second controller: the one it
+  /// replaced would never be disposed
+  bool _starting = false;
   String errDetail = '';
   /// the poster's own aspect, read from the picture itself: the frame takes it so no
   /// empty strip is left beside a clip that is not 16:9
@@ -66,6 +69,8 @@ class _VideoPageState extends State<VideoPage> {
 
   Future<void> _start() async {
     if (v != null) { v!.value.isPlaying ? await v!.pause() : await v!.play(); return; }
+    if (_starting) return;
+    _starting = true;
     final l = widget.l;
     try {
       final p = await downloads.pathOf(l);
@@ -120,6 +125,8 @@ class _VideoPageState extends State<VideoPage> {
     } catch (e) {
       final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
       if (mounted) setState(() { failed = true; errDetail = d.length > 140 ? d.substring(0, 140) : d; v = null; });
+    } finally {
+      _starting = false;
     }
   }
 

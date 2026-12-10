@@ -131,7 +131,9 @@ async function videoFields(up) {
     if (up.dur) plain.dur = fmtSec(up.dur);
     return plain;
   }
-  const url720 = playUrl(up.url, d, true);
+  /* stored in the shape the player will ask for: a .mov upload is cleaned to .mp4 on its way to
+     the player, and a copy rendered under one key must not be asked for under another */
+  const url720 = cleanUrl(playUrl(up.url, d, true));
   const poster = posterFrom720(url720);
   /* render both now, so the first viewer gets a static file with ranges */
   await prewarm(url720);
@@ -438,8 +440,9 @@ function v720Trans(d, box) {
 function playUrl(u, d, box) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
   /* a recording is not a clip: asking for a 720 video copy of it renames the public id and the
-     file goes 404. Cloudinary keeps audio under /video/upload/, so the extension decides */
-  if (/\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$/i.test(u)) return u;
+     file goes 404. Cloudinary keeps audio under /video/upload/, so the extension decides, and it
+     is read off the path: a URL with a query still ends in the file's own name */
+  if (/\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$/i.test(u.split('?')[0])) return u;
   if (/\/video\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;   /* already transformed */
   return u.replace('/video/upload/', '/video/upload/' + v720Trans(d, box) + '/');
 }
@@ -1075,7 +1078,9 @@ renderView = function () {
          ranges, and the player then reports 0:00. One request renders it for good, so it runs
          beside the player and the element is pointed at it again if the length never arrives
          (the app does the same in video_page.dart) */
-      prewarm(u);
+      /* only a URL that is not the one stored needs it: a copy rendered at upload time is already
+         a static file with ranges, and warming it again is a request the CDN does not need */
+      if (!VIEW.url720 || u !== VIEW.url720) prewarm(u);
       v.src = u;
       setTimeout(() => { if (v && v.src === u && !(v.duration > 0)) v.src = u; }, 2500);
     }

@@ -99,7 +99,9 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
     }
     return out;
   }
-  final u720 = playableVideoUrl(url, w: w, h: h, box: true);
+  /* stored in the shape the player will ask for: playUrl cleans a .mov to .mp4 on the way to the
+     player, and a copy warmed under one key must not be requested under another */
+  final u720 = playableUrl(playableVideoUrl(url, w: w, h: h, box: true));
   if (u720.isEmpty || u720 == url) {
     out['no720'] = '1';
     return out;

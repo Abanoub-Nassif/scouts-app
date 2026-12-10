@@ -124,6 +124,10 @@ void main() {
        a.m4a.mp4, which is a public id Cloudinary does not have, and the recording would 404 */
     const m4a = 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/voice.m4a';
     expect(playableUrl(m4a), m4a);
+    /* the guard reads the path, so a query does not slip a recording past it */
+    const m4aq = '${m4a}?_a=BAM';
+    expect(playableUrl(m4aq), m4aq);
+    expect(playableVideoUrl(m4aq), m4aq);
     expect(playableUrl('https://example.test/a.mov'), 'https://example.test/a.mov');
   });
 
