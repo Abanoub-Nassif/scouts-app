@@ -73,10 +73,17 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
   final dims = (w > 0 && h > 0) ? v720Dims(w, h) : null;
   if (dims == null || bytes > 40 * 1024 * 1024) {
     out['no720'] = '1';
-    /* the upload itself is played, but its frame is still an image: without it the page has
-       nothing to draw until the decoder delivers a picture */
-    final p0 = posterFor('', url);
-    if (p0.isNotEmpty) out['poster'] = p0;
+    /* the shape is still worth keeping: the frame takes it even when the upload itself plays */
+    if (w > 0 && h > 0) {
+      out['w'] = '$w';
+      out['h'] = '$h';
+    }
+    /* a file over the free plan's limit cannot be transformed at all, so a frame is a request
+       Cloudinary refuses every time: it is only asked for when the file is inside the limit */
+    if (bytes <= 40 * 1024 * 1024) {
+      final p0 = posterFor('', url);
+      if (p0.isNotEmpty) out['poster'] = p0;
+    }
     return out;
   }
   final u720 = playableVideoUrl(url, w: w, h: h);
