@@ -276,6 +276,18 @@ Future<void> openItem(LibItem l) async {
   try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) {}
 }
 
+/// every kind plays inside the app: the browser showed a black box for a clip and left the
+/// site for audio. Only a PDF without a reader falls back to the browser.
+void openLib(BuildContext c, LibItem l, {String stageName = ''}) {
+  if (l.url.isEmpty) return;
+  Widget? page;
+  if (l.kind == 'video') page = VideoPage(l);
+  else if (l.kind == 'audio') page = AudioPage(l, stageName);
+  else if (l.kind == 'pdf') page = ReaderPage(l);
+  if (page == null) { openItem(l); return; }
+  Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => page!, transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch)));
+}
+
 const _covGradsDark = [
   [Color(0xFF2A2160), Color(0xFF14102F)],
   [Color(0xFF4D3A1C), Color(0xFF1E150A)],
@@ -372,9 +384,7 @@ class LibTile extends StatelessWidget {
     );
     return TapScale(
       scale: .97,
-      onTap: () => (l.kind == 'pdf' && l.url.isNotEmpty) || l.kind == 'video'
-          ? Navigator.of(c).push(PageRouteBuilder(transitionDuration: M.sheet, pageBuilder: (_, __, ___) => l.kind == 'video' ? VideoPage(l) : ReaderPage(l), transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch)))
-          : openItem(l),
+      onTap: () => openLib(c, l),
       child: Container(
         padding: t.dark ? const EdgeInsets.fromLTRB(8, 8, 8, 4) : EdgeInsets.zero,
         decoration: t.dark ? cardDeco(c, 20) : null,

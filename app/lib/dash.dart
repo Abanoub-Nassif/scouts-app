@@ -20,7 +20,7 @@ import 'photo.dart';
 import 'rec_box.dart';
 import 'site_tokens.dart';
 import 'qr.dart' show cardQrData;
-import 'screens.dart' show LibTile;
+import 'screens.dart' show LibTile, openLib;
 import 'main.dart' show ThemeBtn, navy, ink, muted, bgDeco, fbOptions, loginKey, appToast, PageScroll;
 
 
@@ -1347,9 +1347,11 @@ class _DashPageState extends State<DashPage> {
   Widget libCard(LibItem l, AppData d) {
     final audio = l.kind == 'audio', vid = l.kind == 'video';
     return GestureDetector(
-      onTap: () async {
+      /* the dashboard opens media in the app's own players: the browser showed a black box for
+         a clip and took audio off to the site */
+      onTap: () {
         if (l.url.isEmpty) { toast('الملف ده مش متاح', true); return; }
-        try { await launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication); } catch (_) { toast('مش قادر أفتح الملف', true); }
+        openLib(context, l, stageName: d.stageLabel(l.stage));
       },
       child: Container(
         clipBehavior: Clip.antiAlias,
