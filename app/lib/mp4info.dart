@@ -5,16 +5,21 @@ import 'dart:typed_data';
 /// clips whose sound stops early (measured once: 3.557s of audio under 7.006s of video) and nothing
 /// the player reports says so, so the clip's own track headers are read here.
 class ClipDurations {
-  const ClipDurations(this.videoMs, this.audioMs, {this.videoW = 0, this.videoH = 0});
+  const ClipDurations(this.videoMs, this.audioMs,
+      {this.videoW = 0, this.videoH = 0, this.rotationDeg = 0});
 
   final int videoMs;
   final int audioMs;
 
-  /// the size the picture is drawn at, from the video track's tkhd. A phone camera writes the
-  /// rotation into the container and states the size after it, so this is the size to build a
-  /// frame and a copy from — not what the player reports about the file it just made.
+  /// the size the picture is drawn at: the video track's tkhd size with its matrix applied. The
+  /// frame is encoded in sensor orientation and the turn lives in that matrix (measured: the same
+  /// frame stays the same size in tkhd after -display_rotation 90, only the matrix changes), so a
+  /// size read from tkhd alone would put a portrait clip in a landscape frame.
   final int videoW;
   final int videoH;
+
+  /// 0, 90, 180 or 270: how far the picture is turned from the frame that is encoded
+  final int rotationDeg;
 
   bool get hasAudio => audioMs > 0;
 
@@ -26,7 +31,7 @@ class ClipDurations {
 ClipDurations? parseMp4Durations(Uint8List b) {
   final moov = _find(b, 0, b.length, 'moov');
   if (moov == null) return null;
-  var v = 0, a = 0, vw = 0, vh = 0;
+  var v = 0, a = 0, vw = 0, vh = 0, vrot = 0;
   for (final t in _all(b, moov.$2, moov.$3, 'trak')) {
     final mdia = _find(b, t.$2, t.$3, 'mdia');
     if (mdia == null) continue;
@@ -39,28 +44,30 @@ ClipDurations? parseMp4Durations(Uint8List b) {
       v = ms;
       final tkhd = _find(b, t.$2, t.$3, 'tkhd');
       if (tkhd != null) {
-        final s = _tkhdSize(b, tkhd.$2, tkhd.$3);
+        final s = _tkhdInfo(b, tkhd.$2, tkhd.$3);
         vw = s.$1;
         vh = s.$2;
+        vrot = s.$3;
       }
     }
     if (kind == 'soun' && a == 0) a = ms;
   }
   if (v == 0 && a == 0) return null;
-  return ClipDurations(v, a, videoW: vw, videoH: vh);
+  return ClipDurations(v, a, videoW: vw, videoH: vh, rotationDeg: vrot);
 }
 
 /// The same for a file on disk. Only the moov box is read, never the whole clip, so a 40 MB
-/// recording costs a few kilobytes of memory.
-Future<ClipDurations?> clipDurations(String path) async {
+/// recording costs a few kilobytes of memory. It is synchronous on purpose: the box a preview is
+/// drawn in is decided from it, and a shape that arrives a frame late was drawn wrong first.
+ClipDurations? clipDurations(String path) {
   RandomAccessFile? f;
   try {
-    f = await File(path).open();
-    final len = await f.length();
+    f = File(path).openSync();
+    final len = f.lengthSync();
     var p = 0;
     while (p + 8 <= len) {
-      await f.setPosition(p);
-      final head = await f.read(16);
+      f.setPositionSync(p);
+      final head = f.readSync(16);
       if (head.length < 8) break;
       var size = _u32(head, 0);
       final type = String.fromCharCodes(head.sublist(4, 8));
@@ -75,8 +82,8 @@ Future<ClipDurations?> clipDurations(String path) async {
       if (size < h) break;
       if (type == 'moov') {
         const cap = 8 << 20;
-        await f.setPosition(p);
-        return parseMp4Durations(await f.read(size > cap ? cap : size));
+        f.setPositionSync(p);
+        return parseMp4Durations(f.readSync(size > cap ? cap : size));
       }
       p += size;
     }
@@ -84,7 +91,7 @@ Future<ClipDurations?> clipDurations(String path) async {
     /* a file that is not an mp4, or one that vanished: the caller shows no measurement */
   } finally {
     try {
-      await f?.close();
+      f?.closeSync();
     } catch (_) {}
   }
   return null;
@@ -123,12 +130,30 @@ Iterable<(String, int, int)> _boxes(Uint8List b, int start, int end) sync* {
 List<(String, int, int)> _all(Uint8List b, int start, int end, String type) =>
     _boxes(b, start, end).where((x) => x.$1 == type).toList();
 
-/// tkhd width/height: 16.16 fixed point at the end of the box — 76/80 bytes in on v0, 88/92 on v1
-(int, int) _tkhdSize(Uint8List b, int start, int end) {
-  if (start >= end) return (0, 0);
-  final at = start + (b[start] == 1 ? 88 : 76);
-  if (at + 8 > end) return (0, 0);
-  return (_u32(b, at) >> 16, _u32(b, at + 4) >> 16);
+/// tkhd gives the size of the frame as it is encoded plus a 3x3 matrix (16.16 fixed point) that
+/// says how it is turned for display: width/height at 76/80 (v0) or 88/92 (v1), the matrix at 40
+/// (v0) or 52 (v1). The matrix's second word is the sine term, and it is zero unless the picture is
+/// turned a quarter; a quarter turn swaps the pair, a half turn keeps it.
+(int, int, int) _tkhdInfo(Uint8List b, int start, int end) {
+  if (start >= end) return (0, 0, 0);
+  final v1 = b[start] == 1;
+  final at = start + (v1 ? 88 : 76);
+  if (at + 8 > end) return (0, 0, 0);
+  var w = _u32(b, at) >> 16, h = _u32(b, at + 4) >> 16;
+  final m = start + (v1 ? 52 : 40);
+  if (m + 36 > end) return (w, h, 0);
+  const neg = 0x80000000;
+  final sin = _u32(b, m + 4);
+  if (sin != 0) {
+    final t = w;
+    w = h;
+    h = t;
+    /* the sine is negative for a quarter turn one way and positive for the other */
+    return (w, h, (sin & neg) != 0 ? 90 : 270);
+  }
+  final cos = _u32(b, m + 16);
+  if ((_u32(b, m) & neg) != 0 && (cos & neg) != 0) return (w, h, 180);
+  return (w, h, 0);
 }
 
 /// mdhd: version+flags, created, modified, timescale, duration — 4-byte fields on v0, 8-byte on v1

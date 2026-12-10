@@ -552,6 +552,9 @@ class _CapBoxState extends State<CapBox> {
   bool _playing = false;
   /// what the clip's own headers say about its two tracks: the measurement the camera is judged on
   ClipDurations? _durs;
+  /// the size the clip is drawn at, from its own tkhd and matrix. Some devices have the player
+  /// report the frame as encoded, which drew a portrait clip inside a landscape box.
+  int _vw = 0, _vh = 0;
 
   @override
   void dispose() {
@@ -576,12 +579,17 @@ class _CapBoxState extends State<CapBox> {
     await _v?.dispose();
     _v = null;
     if (!mounted) return;
+    final hdr = clipDurations(f.path);
+    if (!mounted) return;
     setState(() {
       _path = f!.path;
       _name = name;
       _bytes = bytes;
       _ms = 0;
       _playing = false;
+      _durs = hdr;
+      _vw = hdr?.videoW ?? 0;
+      _vh = hdr?.videoH ?? 0;
     });
     final c = VideoPlayerController.file(File(f.path));
     try {
@@ -604,15 +612,15 @@ class _CapBoxState extends State<CapBox> {
       await c.dispose();
     }
     widget.onCaptured(_path, _name, _bytes, _ms);
-    final d = await clipDurations(_path);
-    if (d != null && mounted) setState(() => _durs = d);
   }
 
   /// «الفيديو 0:07 • الصوت 0:07»: the numbers Bebo needs to see, in red when the sound stops first
   String _durLine(ClipDurations d) {
     final v = mmss((d.videoMs / 1000).round());
     final a = d.hasAudio ? mmss((d.audioMs / 1000).round()) : 'مفيش صوت';
-    return d.audioShort ? 'الفيديو $v • الصوت $a — الصوت ناقص' : 'الفيديو $v • الصوت $a';
+    /* the turn belongs to the measurement: it decides whether the frame comes out the right way */
+    final r = d.rotationDeg == 0 ? '' : ' • دوران ${d.rotationDeg}°';
+    return d.audioShort ? 'الفيديو $v • الصوت $a$r — الصوت ناقص' : 'الفيديو $v • الصوت $a$r';
   }
 
   void _clear() {
@@ -626,6 +634,8 @@ class _CapBoxState extends State<CapBox> {
       _ms = 0;
       _playing = false;
       _durs = null;
+      _vw = 0;
+      _vh = 0;
     });
     widget.onCleared?.call();
   }
@@ -671,7 +681,7 @@ class _CapBoxState extends State<CapBox> {
       padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         VideoFrame(
-          aspect: ready ? safeAspect(_v!.value) : null,
+          aspect: _vw > 0 && _vh > 0 ? _vw / _vh : (ready ? safeAspect(_v!.value) : null),
           radius: 14,
           /* the preview paints its own dark surface: the frame must not add one behind it */
           color: Colors.transparent,

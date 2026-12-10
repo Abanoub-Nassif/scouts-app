@@ -71,7 +71,7 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
      into the container and states the size after it in tkhd, while the player's report is the guess
      that once put a portrait clip in a landscape frame. Only when the header says nothing do we
      keep what the player reported. */
-  final clip = await clipDurations(path);
+  final clip = clipDurations(path);
   if (clip != null) {
     if (clip.videoW > 0 && clip.videoH > 0) {
       w = clip.videoW;

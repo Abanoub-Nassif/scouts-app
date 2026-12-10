@@ -21,11 +21,20 @@ void main() {
     expect([d.videoW, d.videoH], [96, 96]);
   });
 
-  test('the same file read from disk through the moov box', () async {
-    final d = await clipDurations('test/fixtures/clip_short_audio.mp4');
+  test('the same file read from disk through the moov box', () {
+    final d = clipDurations('test/fixtures/clip_short_audio.mp4');
     expect(d, isNotNull);
     expect((d!.videoMs / 1000).toStringAsFixed(2), '1.00');
     expect((d.audioMs / 1000).toStringAsFixed(2), '0.42');
+  });
+
+  test('a clip whose frame is turned a quarter reports the size it is drawn at', () {
+    /* fixtures/clip_rotated.mp4: 160x96 of picture with a 90 degree display matrix, so it is drawn
+       96x160. The tkhd size alone would call it landscape. */
+    final d = clipDurations('test/fixtures/clip_rotated.mp4');
+    expect(d, isNotNull);
+    expect([d!.videoW, d.videoH], [96, 160]);
+    expect(d.rotationDeg, 90);
   });
 
   test('bytes that are not an mp4 report nothing instead of guessing', () {

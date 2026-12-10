@@ -122,6 +122,9 @@ class _CamPageState extends State<CamPage> with WidgetsBindingObserver {
       p = f?.path ?? '';
     } catch (_) {}
     if (p.isNotEmpty) dropTemp(p);
+    /* the camera went with the foreground: a controller kept here looks alive on the next resume,
+       leaves the preview black and throws on the record button */
+    _drop();
     _say('التسجيل اتلغى لأن التطبيق خرج من المقدمة');
   }
 

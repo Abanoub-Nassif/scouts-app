@@ -339,16 +339,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
     await t.tap(find.text('ملف جديد').first, warnIfMissed: false);
     await t.pump(const Duration(seconds: 1));
-    /* no name, nothing uploaded: the dialog must stay and say why */
+    /* no name, nothing uploaded: the dialog stays and says what is missing. A name is optional —
+       an unnamed file takes a readable one with the day — so the file is the only thing it asks
+       for */
     await t.tap(find.text('احفظ'), warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('اكتب اسم الملف'), findsOneWidget);
-    expect(find.text('ارفع ملف من الموبايل'), findsOneWidget);
-    await t.enterText(find.byType(TextField).first, 'ملف تجريبي');
-    await t.pump(const Duration(milliseconds: 200));
-    await t.tap(find.text('احفظ'), warnIfMissed: false);
-    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('اكتب اسم الملف'), findsNothing);
     expect(find.text('ارفع الملف الأول'), findsOneWidget);
+    expect(find.text('ارفع ملف من الموبايل'), findsOneWidget);
     expect(find.text('إلغاء'), findsOneWidget);
   });
 

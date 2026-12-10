@@ -363,7 +363,9 @@ class _DashPageState extends State<DashPage> {
     Future<void> doSave(BuildContext c, StateSetter set) async {
       if (saving) return;
       set(() { err = ''; saving = true; });
-      if (t.text.trim().isEmpty) { set(() { saving = false; err = 'اكتب اسم الملف'; }); return; }
+      /* an unnamed file is still saved: it takes a readable name with the day, never the file's own
+         name and never an id */
+      final title = t.text.trim().isEmpty ? defaultTitle(kind) : t.text.trim();
       var uu = u.text.trim();
       if (capPath.isNotEmpty) {
         try {
@@ -382,7 +384,7 @@ class _DashPageState extends State<DashPage> {
       try {
         final vw = int.tryParse(vmeta['w'] ?? '') ?? 0, vh = int.tryParse(vmeta['h'] ?? '') ?? 0;
         await FirebaseFirestore.instance.collection('library').add({
-          'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': t.text.trim(), 'url': uu,
+          'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': title, 'url': uu,
           'sz': sz.text.trim(), 'dur': dur.text.trim().isNotEmpty ? dur.text.trim() : (vmeta['dur'] ?? ''),
           if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
           'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
@@ -414,7 +416,15 @@ class _DashPageState extends State<DashPage> {
           title: Text(presetKind == 'video' ? 'فيديو جديد' : presetKind == 'audio' ? 'صوتية جديدة' : 'ملف جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: t, decoration: dec('الاسم')),
+              TextField(
+                controller: t,
+                /* the label floats so the hint has the field to itself: an empty name shows
+                   «اسم الفيديو» and the member sees the field is optional */
+                decoration: dec('الاسم').copyWith(
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  hintText: kind == 'video' ? 'اسم الفيديو' : kind == 'audio' ? 'اسم التسجيل' : 'اسم الملف',
+                ),
+              ),
               if (kind == 'audio')
                 RecBox(
                   engine: widget.recEngine,
@@ -424,7 +434,6 @@ class _DashPageState extends State<DashPage> {
                   ),
                   onRecorded: (path, name, bytes, secs) {
                     capPath = path; capName = name;
-                    if (t.text.trim().isEmpty) { autoName = 'تسجيل صوتي'; t.text = autoName; }
                     sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
                     dur.text = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
                     set(() {});
@@ -440,7 +449,6 @@ class _DashPageState extends State<DashPage> {
                   ),
                   onCaptured: (path, name, bytes, ms) {
                     capPath = path; capName = name;
-                    if (t.text.trim().isEmpty) { autoName = name.replaceAll(RegExp(r'\.[^.]+$'), ''); t.text = autoName; }
                     sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
                     if (ms > 0) { final s2 = ms ~/ 1000; dur.text = '${s2 ~/ 60}:${(s2 % 60).toString().padLeft(2, '0')}'; }
                     set(() {});
@@ -1486,6 +1494,13 @@ class _DashPageState extends State<DashPage> {
   }
 
   static const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /// what an unnamed library item is called: «فيديو 11 ديسمبر»
+  static String defaultTitle(String kind, [DateTime? at]) {
+    final d = at ?? DateTime.now();
+    final k = kind == 'video' ? 'فيديو' : kind == 'audio' ? 'تسجيل صوتي' : 'ملف';
+    return '$k ${d.day} ${_months[d.month - 1]}';
+  }
   String dDate(String bd) {
     final x = DateTime.tryParse(bd);
     return x == null ? '—' : '${x.day} ${_months[x.month - 1]} ${x.year}';
