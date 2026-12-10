@@ -76,6 +76,8 @@ function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
  $$d('.dpanel').forEach(x=>x.classList.toggle('on',x.dataset.panel===p));
  $$d('[data-panel]').forEach(b=>{if(b.classList.contains('dnav-btn')||b.closest('.dnavm'))b.classList.toggle('on',b.dataset.panel===p)});
  $d('#dash-title').textContent=DPT[p]||'نظرة عامة';
+ /* the admins panel carries its own big heading, so the page title steps aside there */
+ document.body.classList.toggle('p-admins',p==='admins');
  window.scrollTo(0,0);
 }
 function fillStageSel(sel,withAll,cur){const o=[['a','أشبال'],['k','كشافة'],['m','متقدم']];if(withAll)o.push(['all','للكل']);if(isSup()){sel.innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');sel.disabled=false;sel.value=cur&&o.some(x=>x[0]===cur)?cur:(dSF!=='all'?dSF:'k')}else{const k=skey(me&&me.s);sel.innerHTML=`<option value="${k}">${DST[k]||'كشافة'}</option>`;sel.value=k;sel.disabled=true}}
@@ -341,14 +343,23 @@ function applyRole(){if(!$d('#d-stage-lbl'))return;
  $d('#d-posts-s').textContent=sup?'اختار المرحلة اللي تنشر لها':'أي حاجة تنشرها هنا بتوصل لأعضاء '+(me.s||'كشافة')+' بس';
  $d('#post-sub').textContent=sup?'اختار المرحلة اللي هيوصلها':'بيوصل لأعضاء مرحلة '+(me.s||'كشافة')+' بس';
  $d('#mf-sub').textContent=sup?'اختار مرحلة العضو':'البيانات دي بتتسجل في مرحلة '+(me.s||'كشافة');
- ['#nav-admins','#navm-admins'].forEach(x=>{$d(x).style.display=sup?'':'none'});
- $d('#dstagef').style.display=sup?'flex':'none';
+ /* the admins tab is for every admin, not the super admin only: a stage admin
+    sees the admins of their own stage (the members query already brings their
+    stage, and the rules refuse anything else) */
+ const adm=!!(me&&me.r&&me.r!=='member');
+ ['#nav-admins','#navm-admins'].forEach(x=>{$d(x).style.display=adm?'':'none'});
+ if($d('#adm-new'))$d('#adm-new').style.display=sup?'':'none';
+ $d('#dstagef').style.display=sup?'':'none';
+ if($d('#dstagef-adm'))$d('#dstagef-adm').style.display=sup?'':'none';
  if(!sup)dSF='all';
  const pic=me&&ADMINS.find(a=>a.id===me.i);
  renderStageF();
 }
-function renderStageF(){const el=$d('#dstagef');el.innerHTML=[['all','كل المراحل'],['a','أشبال'],['k','كشافة'],['m','متقدم']].map(([k,t])=>`<button class="${k===dSF?'on':''}" data-sf="${k}">${t}</button>`).join('')}
-D2('#dstagef','click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;dSF=b.dataset.sf;renderStageF();renderDash()});
+/* the stage row exists twice: once above the panels (publishing, overview) and
+   once inside the admins panel, under its heading. Both show the same choice. */
+function renderStageF(){const html=[['all','كل المراحل'],['a','أشبال'],['k','كشافة'],['m','متقدم']].map(([k,t])=>`<button class="${k===dSF?'on':''}" data-sf="${k}">${t}</button>`).join('');['#dstagef','#dstagef-adm'].forEach(sel=>{const el=$d(sel);if(el)el.innerHTML=html})}
+function pickStage(e){const b=e.target.closest('[data-sf]');if(!b)return;dSF=b.dataset.sf;renderStageF();renderDash();renderAdmins()}
+D2('#dstagef','click',pickStage);D2('#dstagef-adm','click',pickStage);
 function admCard(a,i){
  const age=dAge(a.bd);
  const ac=[`<button class="dbtn ghost" data-acard="${a.id}">الكارت</button>`,` <button class="dbtn ghost" data-aqr="${a.id}">QR PDF</button>`];
@@ -359,9 +370,18 @@ function admCard(a,i){
  if(isSup()&&a.role!=='owner')ac.push(`<button class="ddel" data-del="adm:${a.id}" aria-label="مسح">${TRASH}</button>`);
  return `<div class="acd" style="animation-delay:${Math.min(i*50,250)}ms"><div class="top2">${pho(a)}<div><b>${a.n}</b><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span></div></div><div class="inf"><div class="kv"><div>ميلاده <b>${dDate(a.bd)}</b></div><div>السن <b>${age} سنة</b></div><div>الموبايل <b dir="ltr">${a.phone||'—'}</b></div></div><div class="qrs">${qrSVG(adminMe(a))}</div></div><div class="acts">${ac.join('')}</div></div>`}
 function renderAdmins(){if(!$d('#adm-list'))return;
+ if(!isSup()){
+  /* a stage admin's list holds their own stage and nothing else */
+  const mine=ADMINS.filter(a=>a.role==='stage');
+  $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${me&&me.s?me.s:''} <em>${mine.length}</em></div><div class="agrid">${mine.map((a,i)=>admCard(a,i)).join('')||'<div class="dempty">لسه مفيش أدمنز للمرحلة دي</div>'}</div>`;
+  return;
+ }
  const sup=ADMINS.filter(a=>a.role!=='stage'),st=ADMINS.filter(a=>a.role==='stage');
  let i=0;
- if(dSF==='all'){$d('#adm-list').innerHTML=`<div class="ahd">الأدمنز الكبار <em>${sup.length}</em></div><div class="agrid">${sup.map(a=>admCard(a,i++)).join('')}</div><div class="ahd">أدمنز المراحل <em>${st.length}</em></div><div class="agrid">${st.map(a=>admCard(a,i++)).join('')||'<div class="dempty">لسه مفيش</div>'}</div>`;return}
+ /* one grid for everyone: with two separate grids a short list sat in a narrow
+    column at the edge and the rest of a wide screen stayed empty. The counts
+    stay on one line, and the cards fill the row. */
+ if(dSF==='all'){$d('#adm-list').innerHTML=`<div class="ahd">الأدمنز الكبار <em>${sup.length}</em><span class="ahd-sep"></span>أدمنز المراحل <em>${st.length}</em></div><div class="agrid">${[...sup,...st].map(a=>admCard(a,i++)).join('')||'<div class="dempty">لسه مفيش أدمنز</div>'}</div>`;return}
  const f=st.filter(a=>a.s===dSF);
  $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${DST[dSF]} <em>${f.length}</em></div><div class="agrid">${f.map(a=>admCard(a,i++)).join('')||'<div class="dempty">لسه مفيش أدمنز للمرحلة دي</div>'}</div>`}
 let admEdit=null,admPhoto='';
@@ -394,6 +414,8 @@ function openCard(a){acardA=a;const m=adminMe(a);
     new card document, and the rules allow that for the super admin only. */
  const rb=$d('#acard-reissue');
  if(rb)rb.style.display=(isSup()&&a&&a.tok&&a.role!=='owner')?'':'none';
+ /* the card is drawn from the token on the member document: same shape every time,
+    on any device, and nothing to store */
  $d('#acard-body').innerHTML=`<div class="bigcard"><div class="bh"><small>كشافة مارمينا وأبي سيفين</small></div>${pho(a)}<h3>${ttl(a)}${a.n}</h3><span class="rtag ${a.role==='owner'?'own':(a.role==='super'?'gold':'')}">${admRole(a)}</span><div class="qrbox">${qrSVG(m)}</div><div class="kv2"><span>ميلاده ${dDate(a.bd)}</span><span dir="ltr">${a.phone||''}</span></div></div>${a.role==='owner'?'<div class="meta" style="margin-top:12px;text-align:center;line-height:1.7">كارت المالك للتعريف — الدخول بالاسم والباسورد</div>':''}`;openM('modal-acard');prepareCard(a)}
 D2('#acard-reissue','click',async()=>{
  const a=acardA;if(!a||!isSup()||!a.tok||a.role==='owner')return;
