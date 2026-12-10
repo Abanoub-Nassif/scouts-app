@@ -225,8 +225,10 @@ class VideoFrame extends StatelessWidget {
   final double? aspect;
   final double fallback;
   final double radius;
+  /// what the frame shows wherever the media does not reach: black, never the page behind it
+  final Color color;
   final Widget child;
-  const VideoFrame({super.key, required this.aspect, required this.child, this.fallback = 16 / 9, this.radius = 0});
+  const VideoFrame({super.key, required this.aspect, required this.child, this.fallback = 16 / 9, this.radius = 0, this.color = Colors.black});
 
   @override
   Widget build(BuildContext context) {
@@ -237,15 +239,14 @@ class VideoFrame extends StatelessWidget {
       final w = bc.maxWidth;
       final natural = w / ar;
       final h = natural > maxH ? maxH : natural;
+      final box = ColoredBox(
+        color: color,
+        child: Center(child: AspectRatio(aspectRatio: ar, child: child)),
+      );
       return SizedBox(
         width: w,
         height: h,
-        child: Center(
-          child: AspectRatio(
-            aspectRatio: ar,
-            child: radius > 0 ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: child) : child,
-          ),
-        ),
+        child: radius > 0 ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: box) : box,
       );
     });
   }

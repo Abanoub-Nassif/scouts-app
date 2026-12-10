@@ -215,7 +215,7 @@ D2('#post-aud','click',e=>{const b=e.target.closest('button[data-a]');if(b)setAu
 D2('#post-media-drop','click',()=>$d('#post-media').click());
 D2('#post-media','change',e=>{[...e.target.files].forEach(f=>{const k=f.type.indexOf('video/')===0?'video':(f.type.indexOf('image/')===0?'image':null);if(!k)return;postMedia.push({k,f,name:f.name,url:k==='image'?URL.createObjectURL(f):''})});e.target.value='';renderPostMedia()});
 D2('#post-media-thumbs','click',e=>{const b=e.target.closest('button[data-pm]');if(!b)return;const m=postMedia[+b.dataset.pm];if(m&&m.url)URL.revokeObjectURL(m.url);postMedia.splice(+b.dataset.pm,1);renderPostMedia()});
-D2('#post-file','change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس',1);e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس',1);e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس',1);e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'');return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=f.name.replace(/\.[^.]+$/,'')});
+D2('#post-file','change',e=>{const f=e.target.files[0];if(!f)return;if(postType==='file'&&f.type!=='application/pdf'){toast('اختار ملف PDF بس',1);e.target.value='';return}if(postType==='video'&&f.type.indexOf('video/')!==0){toast('اختار ملف فيديو بس',1);e.target.value='';return}if(postType==='audio'&&f.type.indexOf('audio/')!==0){toast('اختار ملف صوتي بس',1);e.target.value='';return}postFile=f.name;postObj=f;if(postType==='audio'){recDur=0;recShow(f);if(!$d('#post-title').value.trim())$d('#post-title').value=prettyName(f.name,postType);return}$d('#post-file-name').textContent=f.name;if(!$d('#post-title').value.trim())$d('#post-title').value=prettyName(f.name,postType)});
 D2('#mem-search','input',renderMembers);
 if($d('#mf-stage'))D2('#mf-stage','change',syncPhoneNote);
 D2('#mem-list','click',e=>{const r=e.target.closest('[data-mid]');if(r)openMember(r.dataset.mid)});
@@ -276,14 +276,20 @@ async function renderView(){
  $('#v-kind').textContent=VKIND[l.k];
  let media='';
  if(l.k==='video')media=`<div class="vmedia"><video id="v-el" controls playsinline preload="none" poster="${posterOf(l)}"></video></div>`;
- else if(l.k==='audio')media=`<div class="apl" id="apl"><button class="spd" id="ap-spd">1x</button><div class="ahead"><div class="acov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div><div><b>${l.t}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div></div><div class="wave" id="ap-wave">${Array.from({length:44},(_,i)=>`<i style="height:${14+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*46)}px"></i>`).join('')}<u id="ap-dot"></u></div><div class="tm"><span id="ap-cur">0:00</span><span id="ap-dur">${l.dur||'0:00'}</span></div><div class="ctl"><button class="apsk" id="ap-b">-10</button><button class="big" id="ap-btn"></button><button class="apsk" id="ap-f">+10</button></div><audio id="v-el" preload="metadata"></audio></div>`;
+ else if(l.k==='audio')media=`<div class="apl" id="apl"><button class="spd" id="ap-spd">1x</button><div class="ahead"><div class="acov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div><div><b>${prettyT(l)}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div></div><div class="wave" id="ap-wave">${Array.from({length:44},(_,i)=>`<i style="height:${14+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*46)}px"></i>`).join('')}<u id="ap-dot"></u></div><div class="tm"><span id="ap-cur">0:00</span><span id="ap-dur">${l.dur||'0:00'}</span></div><div class="ctl"><button class="apsk" id="ap-b">-10</button><button class="big" id="ap-btn"></button><button class="apsk" id="ap-f">+10</button></div><audio id="v-el" preload="metadata"></audio></div>`;
  else media=l.coverURL?`<div class="vmedia pdfv" style="background:#fff;padding:10px"><img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px"></div>`:`<div class="vmedia pdfv"><div class="pp"><b></b><u></u><u></u><u></u><u></u><u></u><u></u></div></div>`;
  const primary=l.k==='pdf'?`<button class="btn pri" id="v-play">${IOPEN}<span>افتح الآن</span></button>`:`<button class="btn pri" id="v-play">${IPLAY}<span>شغّل الآن</span></button>`;
  const down=!dlReady?`<button class="btn" id="v-dl" disabled><span>بنتحقق من التنزيلات…</span></button>`:(dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`);
  const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||window.__netfail===true;
  const note=(l.k==='pdf'&&l.coverFail)?'الملف مش متاح دلوقتي، جرّب تاني بعد شوية.':(!dlReady?'بنتحقق من التنزيلات…':((off&&!dl)?'الملف ده مش محمّل على موبايلك، محتاج نت عشان يفتح. حمّله وانت متصل وهيفتح من غير نت.':''));
  const K=skey(me&&me.s);const more=filt(LIB,K).filter(x=>x.id!==l.id).slice(0,4);
- $('#v-body').innerHTML=media+`<div class="vtitle">${l.t}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div>${note?`<div class="vnote">${note}</div>`:""}${dl?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
+ $('#v-body').innerHTML=media+`<div class="vtitle">${prettyT(l)}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div>${note?`<div class="vnote">${note}</div>`:""}${dl?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
+ /* the box takes the clip's own shape: the poster gives it first, the video corrects it, so no
+    empty strip is left beside a clip that is not 16:9 */
+ if(l.k==='video'){const vm=document.querySelector('#v-body .vmedia'),el=document.getElementById('v-el');
+  const fitR=(w,h)=>{if(vm&&w>0&&h>0){vm.style.aspectRatio=w+' / '+h;vm.classList.add('fit')}};
+  if(el){el.addEventListener('loadedmetadata',()=>fitR(el.videoWidth,el.videoHeight));const p=posterOf(l);
+   if(p){const im=new Image();im.onload=()=>fitR(im.naturalWidth,im.naturalHeight);im.src=p}}}
  const el=$('#v-el');
  if(el){const u=await mediaUrl(l);if(tok!==viewTok)return;el.src=u}
  const IPAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
@@ -314,7 +320,7 @@ async function doDownload(l){
  const t=setInterval(()=>{p=Math.min(95,p+9+Math.random()*9);bar.style.width=p+'%';lab.textContent='جاري التحميل '+Math.round(p)+'%'},110);
  let b;try{b=await savedOrFetch(l)}catch(e){clearInterval(t);toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
  await dbPut(l.id,b);DL.add(l.id);
- try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
+ try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=prettyRaw(l)+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
  toast('اتحمّل على الموبايل ✓');if(VIEW&&VIEW.id===l.id)renderView();renderAll();
 }
 document.addEventListener('click',e=>{
@@ -592,7 +598,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 
 /* ===== home mini player (card only - opens the item page, no playback on Home) ===== */
 function hpL(){return filt(LIB,skey(me&&me.s)).find(x=>x.k==='audio'&&x.pin)}
-function audioCardHTML(l){const bars=Array.from({length:30},(_,i)=>`<i style="height:${8+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*24)}px"></i>`).join('');return `<div class="apl mini" data-lid="${l.id}" role="button" aria-label="${l.t}"><button class="big" tabindex="-1" aria-hidden="true">${HP_PLAY}</button><div class="mb"><div class="mt"><b>${l.t}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div><div class="wave">${bars}</div><div class="tm"><span>${l.dur?'0:00':''}</span><span>${l.dur||''}</span></div></div></div>`}
+function audioCardHTML(l){const bars=Array.from({length:30},(_,i)=>`<i style="height:${8+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*24)}px"></i>`).join('');return `<div class="apl mini" data-lid="${l.id}" role="button" aria-label="${prettyT(l)}"><button class="big" tabindex="-1" aria-hidden="true">${HP_PLAY}</button><div class="mb"><div class="mt"><b>${prettyT(l)}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div><div class="wave">${bars}</div><div class="tm"><span>${l.dur?'0:00':''}</span><span>${l.dur||''}</span></div></div></div>`}
 function renderHomePlayer(){
  const box=$('#home-player');if(!box)return;
  const ls=filt(LIB,skey(me&&me.s)).filter(x=>x.k==='audio'&&x.pin);
@@ -836,7 +842,7 @@ function rdStyleViewer(fr){
 }
 async function renderReader(){
  const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdZ=1;rdCurP=1;
- $('#rd-title').textContent=l.t;
+ $('#rd-title').textContent=prettyRaw(l);
  const cc=$('#rd-cur');if(cc)cc.textContent='1';
  const tt=$('#rd-total');if(tt)tt.textContent='…';
  rdShowEmbed(false);
@@ -918,7 +924,7 @@ async function readerSave(){
  const l=READ;if(!l||rdBusy)return;rdBusy=true;
  try{
   const b=await savedOrFetch(l);await dbPut(l.id,b);DL.add(l.id);
-  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=l.t+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=prettyRaw(l)+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('اتحمّل على الموبايل ✓');renderAll();
  }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
  rdBusy=false;

@@ -653,6 +653,8 @@ class _CapBoxState extends State<CapBox> {
       child: VideoFrame(
           aspect: ready ? _v!.value.aspectRatio : null,
           radius: 14,
+          /* the preview paints its own dark surface: the frame must not add one behind it */
+          color: Colors.transparent,
           child: GestureDetector(
             onTap: _toggle,
             child: Stack(children: [

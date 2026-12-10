@@ -1,5 +1,34 @@
 /* ---- safety helpers: all stored text is HTML-escaped once, when a row is built ---- */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+/* A phone file name is not a title: UUIDs, camera names, hashes, anything with an extension.
+   Those used to reach the library as the item's title because the upload form filled itself
+   from the picked file's name. */
+function looksLikeFileId(s){
+  const v=String(s==null?'':s).trim();
+  if(!v||/\s/.test(v))return false;
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v))return true;
+  if(/\.(mp4|mov|m4v|3gp|webm|mkv|m4a|mp3|aac|wav|ogg|pdf|jpe?g|png|heic)$/i.test(v))return true;
+  if(/^(IMG|VID|PXL|AUD|SCREEN|REC)[-_ ]?\d/i.test(v))return true;
+  if(v.length>=18&&/^[0-9a-f][0-9a-f\-_]+$/i.test(v))return true;
+  return false;
+}
+/* the name to put in the form when a file is picked: never the raw file name */
+function prettyName(raw,kind){
+  const base=String(raw==null?'':raw).replace(/\.[^.]+$/,'');
+  if(base&&!looksLikeFileId(base))return base;
+  const d=new Date();
+  return (kind==='audio'?'تسجيل':kind==='video'?'فيديو':'ملف')+' '+d.getDate()+'/'+(d.getMonth()+1);
+}
+/* what an item shows as its name: the stored title when a human wrote one, otherwise a readable
+   label and the item's date. The stored value itself never changes. */
+function prettyRaw(l){
+  const t=String((l&&l.t)||'').trim();
+  if(t&&!looksLikeFileId(t))return t;
+  const kind=(l&&l.k)==='audio'?'تسجيل':(l&&l.k)==='video'?'فيديو':'ملف';
+  const ts=+((l&&l.ts)||0),d=ts>0?new Date(ts):new Date();
+  return kind+' '+d.getDate()+'/'+(d.getMonth()+1);
+}
+function prettyT(l){return esc(prettyRaw(l))}
 function unesc(s){return String(s==null?'':s).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&')}
 function safeUrl(u){u=String(u||'');return /^(https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-\/.%~]+|blob:https:\/\/[A-Za-z0-9_.\-:]+\/[A-Za-z0-9\-]+)$/.test(u)?u:''}
 function safePhoto(u){u=String(u||'');return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:safeUrl(u)}
@@ -136,7 +165,7 @@ function cover(l){
  else inner=wave()+`<span class="bd">صوت</span><span class="dur">${l.dur||''}</span>`;
  const dl=DL.has(l.id)?'<span class="dlb">✓ محمّل</span>':(dlReady?'':'<span class="dlb wait">…</span>');
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
-function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${l.t}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
+function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${prettyT(l)}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr.filter(x=>x.s!=='admins'||isAdm()):arr.filter(x=>x.s===k||x.s==='all'||(x.s==='admins'&&isAdm()));
 const isAdm=()=>!!me&&(['stage','super','owner'].includes(me.r));
 const isSupA=()=>!!me&&(['super','owner'].includes(me.r));

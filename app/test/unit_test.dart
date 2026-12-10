@@ -97,4 +97,23 @@ void main() {
     expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/'));
     expect(m.posterUrl, contains('/video/upload/so_0.5,w_720/'));
   });
+
+  test('a phone file name never shows as a title', () {
+    /* the raw value the library doc carried, and the shapes a phone produces */
+    expect(looksLikeFileId('bf6f8127-7921-49b2-90c4-0022485f3a11'), isTrue);
+    expect(looksLikeFileId('VID_20261210_213045.mp4'), isTrue);
+    expect(looksLikeFileId('IMG-20261210-WA0003.jpg'), isTrue);
+    expect(looksLikeFileId('a1b2c3d4e5f60718293a4b5c6d7e8f90'), isTrue);
+    /* a title a human wrote is left alone, spaces and all */
+    expect(looksLikeFileId('اجتماع الفريق'), isFalse);
+    expect(looksLikeFileId('ترانيم العيد'), isFalse);
+    expect(looksLikeFileId('القداس 10/12'), isFalse);
+    expect(prettyTitle('ترانيم العيد', kind: 'فيديو'), 'ترانيم العيد');
+    /* the UUID becomes a readable label with the item's date, the stored value is untouched */
+    final ts = DateTime(2026, 12, 10, 21, 30).millisecondsSinceEpoch;
+    expect(prettyTitle('bf6f8127-7921-49b2-90c4-0022485f3a11', kind: 'فيديو', ts: ts), 'فيديو 10/12');
+    expect(prettyTitle('', kind: 'ملف', ts: ts), 'ملف 10/12');
+    expect(prettyLibTitle(LibItem(id: 'x', kind: 'audio', title: 'VID_20261210.mp3', ts: ts)), 'تسجيل 10/12');
+    expect(prettyLibTitle(LibItem(id: 'x', kind: 'video', title: 'كورال', ts: ts)), 'كورال');
+  });
 }

@@ -25,6 +25,17 @@ class _VideoPageState extends State<VideoPage> {
   VideoPlayerController? v;
   bool failed = false, dlFailed = false;
   String errDetail = '';
+  /// the poster's own aspect, read from the picture itself: the frame takes it so no
+  /// empty strip is left beside a clip that is not 16:9
+  double? posterAr;
+
+  void _posterSize(int w, int h) {
+    if (h <= 0 || w <= 0) return;
+    final ar = w / h;
+    if (posterAr != null && (posterAr! - ar).abs() < 0.002) return;
+    if (!mounted) return;
+    setState(() => posterAr = ar);
+  }
 
   @override
   void initState() {
@@ -114,6 +125,7 @@ class _VideoPageState extends State<VideoPage> {
     final saved = downloads.has(l.id);
     final prog = downloads.progress[l.id];
     final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    final poster = l.posterUrl;
     final note = failed
         ? 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.'
         : '';
@@ -159,12 +171,16 @@ class _VideoPageState extends State<VideoPage> {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 30, offset: Offset(0, 14))]),
               clipBehavior: Clip.antiAlias,
               child: VideoFrame(
-                aspect: ready ? v!.value.aspectRatio : null,
+                aspect: ready ? v!.value.aspectRatio : posterAr,
                 radius: 20,
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
-                  if (l.poster.isNotEmpty && !ready) NetImg(l.poster, fit: BoxFit.cover, error: const SizedBox.shrink()),
-                  if (ready) Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!))),
+                  /* the poster stays under the player too: a pixel the video surface does not
+                     draw shows the frame instead of the surface's own colour */
+                  if (poster.isNotEmpty)
+                    Transform.scale(scale: 1.04, child: NetImg(poster, fit: BoxFit.cover, alignment: Alignment.center, error: const SizedBox.shrink(), onSize: _posterSize)),
+                  if (ready)
+                    Transform.scale(scale: 1.02, child: Center(child: AspectRatio(aspectRatio: v!.value.aspectRatio, child: VideoPlayer(v!)))),
                   if (!ready)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -184,7 +200,7 @@ class _VideoPageState extends State<VideoPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(l.title, style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.dark ? const Color(0xFFD9D4FF) : t.navy)),
+            Text(prettyTitle(l.title, kind: 'فيديو', ts: l.ts), style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.dark ? const Color(0xFFD9D4FF) : t.navy)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               _chip(t, 'فيديو'),

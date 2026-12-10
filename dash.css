@@ -208,6 +208,8 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 #lib-dash-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px;padding:10px 0 4px}
 .vmedia{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 14px 30px rgba(45,37,99,.24)}
 .vmedia video{width:100%;height:100%;display:block;background:#000}
+.vmedia.fit{aspect-ratio:auto}
+.vmedia.fit video{object-fit:cover;transform:scale(1.02)}
 .vmedia.pdfv{aspect-ratio:auto;padding:26px 0;display:flex;justify-content:center;background:linear-gradient(145deg,#4a3d99,#2d2563)}
 .vtitle{font-size:19px;line-height:1.5;font-weight:800;color:var(--navy)}
 .vmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

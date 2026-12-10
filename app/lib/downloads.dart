@@ -57,7 +57,7 @@ class Downloads extends ChangeNotifier {
           taskId: 'lib-${l.id}', url: l.url, filename: '${l.id}.${_ext(l)}',
           baseDirectory: BaseDirectory.applicationDocuments, directory: 'downloads',
           updates: Updates.statusAndProgress, retries: 3, allowPause: true,
-          displayName: l.title.isEmpty ? 'ملف' : l.title,
+          displayName: prettyLibTitle(l),
         ),
         (p) { if (p >= 0) { progress[l.id] = p; notifyListeners(); } },
       );

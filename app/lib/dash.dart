@@ -281,7 +281,12 @@ class _DashPageState extends State<DashPage> {
               final ms = await mediaDurationMs(f.path!, k);
               if (ms > 0) { final s2 = ms ~/ 1000; durCtl.text = '${s2 ~/ 60}:${(s2 % 60).toString().padLeft(2, '0')}'; }
             }
-            if (t.text.trim().isEmpty) t.text = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+            /* a phone file name is a UUID or a camera name: it must never become the item's
+               title. Fill a readable label instead, the admin can still type over it */
+            if (t.text.trim().isEmpty) {
+              final base = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+              t.text = looksLikeFileId(base) ? prettyTitle('', kind: k == 'audio' ? 'تسجيل' : k == 'video' ? 'فيديو' : 'ملف') : base;
+            }
           } catch (e) {
             toast('الرفع فشل، جرب تاني', true);
           }
@@ -1353,7 +1358,7 @@ class _DashPageState extends State<DashPage> {
           SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? NetImg(l.poster, fit: BoxFit.cover, error: libArt(l)) : libArt(l)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.4)),
+            Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.4)),
             const SizedBox(height: 4),
             Text('${l.kind == 'pdf' ? 'PDF' : audio ? 'صوتية' : vid ? 'فيديو' : l.kind}${l.size.isEmpty ? '' : ' · ${l.size}'} · ${d.stageLabel(l.stage)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
             if (audio) const Padding(padding: EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.play_circle_fill_rounded, size: 22, color: navy), SizedBox(width: 6), Text('شغّل الصوت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy))])),

@@ -71,6 +71,14 @@ class LibItem {
   final int pin, ts, pages, col;
   /// the library player streams this, not the original upload
   String get playUrl => playableVideoUrl(url);
+  /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the clip
+  String get posterUrl {
+    if (poster.isNotEmpty) return poster;
+    if (RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(url)) {
+      return url.replaceFirst('/video/upload/', '/video/upload/so_0.5,w_720/').replaceFirst(RegExp(r'\.(mp4|mov|webm|m4v)(\?.*)?$', caseSensitive: false), '.jpg');
+    }
+    return '';
+  }
   LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0});
   factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
         id: id,
@@ -90,6 +98,29 @@ class LibItem {
       );
 }
 
+/// A phone file name is not a title: UUIDs, IMG_/VID_ camera names, hashes, anything with an
+/// extension. Those used to reach the library as the item's title because the save form
+/// pre-filled itself from the picked file's name.
+bool looksLikeFileId(String s) {
+  final v = s.trim();
+  if (v.isEmpty) return false;
+  if (RegExp(r'\s').hasMatch(v)) return false;
+  if (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v)) return true;
+  if (RegExp(r'\.(mp4|mov|m4v|3gp|webm|mkv|m4a|mp3|aac|wav|ogg|pdf|jpe?g|png|heic)$', caseSensitive: false).hasMatch(v)) return true;
+  if (RegExp(r'^(IMG|VID|PXL|AUD|SCREEN|REC)[-_ ]?\d', caseSensitive: false).hasMatch(v)) return true;
+  if (v.length >= 18 && RegExp(r'^[0-9a-fA-F][0-9a-fA-F\-_]+$').hasMatch(v)) return true;
+  return false;
+}
+
+/// What to show for a title: the stored title when a human wrote one, otherwise a readable
+/// label and the item's date. The stored value is never changed.
+String prettyTitle(String raw, {String kind = 'ملف', int ts = 0}) {
+  final v = raw.trim();
+  if (v.isNotEmpty && !looksLikeFileId(v)) return v;
+  final d = ts > 0 ? DateTime.fromMillisecondsSinceEpoch(ts) : DateTime.now();
+  return '$kind ${d.day}/${d.month}';
+}
+
 String ago(int ts) {
   if (ts == 0) return 'دلوقتي';
   var s = (DateTime.now().millisecondsSinceEpoch - ts) ~/ 1000;
@@ -101,6 +132,10 @@ String ago(int ts) {
   if (s < 2592000) return 'منذ ${s ~/ 86400} يوم';
   return 'منذ ${s ~/ 2592000} شهر';
 }
+
+/// what a library item shows as its name, in the app: never a raw file name
+String prettyLibTitle(LibItem l) =>
+    prettyTitle(l.title, kind: l.kind == 'audio' ? 'تسجيل' : l.kind == 'video' ? 'فيديو' : 'ملف', ts: l.ts);
 
 /// Live data mirroring cloud.js: one snapshot per source, merged on read.
 class AppData extends ChangeNotifier {

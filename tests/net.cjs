@@ -30,3 +30,20 @@ vm.createContext(c);vm.runInContext(code,c);
  assert.ok(fs.readFileSync('dash.js','utf8').includes("l.k==='video'?playUrl(l.url)"));
  console.log('video play url: passed');
 })();
+
+// a phone file name never becomes a library title (app.js prettyName/prettyRaw)
+(()=>{
+ const as=fs.readFileSync('app.js','utf8');
+ const code=as.slice(as.indexOf('function looksLikeFileId'),as.indexOf('function prettyT'));
+ const c3={Date};vm.createContext(c3);vm.runInContext(code,c3);
+ assert.equal(c3.looksLikeFileId('bf6f8127-7921-49b2-90c4-0022485f3a11'),true);
+ assert.equal(c3.looksLikeFileId('VID_20261210_213045.mp4'),true);
+ assert.equal(c3.looksLikeFileId('اجتماع الفريق'),false);
+ assert.equal(c3.prettyName('bf6f8127-7921-49b2-90c4-0022485f3a11.mp4','video'),'فيديو '+new Date().getDate()+'/'+(new Date().getMonth()+1));
+ assert.equal(c3.prettyName('ترانيم.mp4','audio'),'ترانيم');
+ const ts=new Date(2026,11,10,21,30).getTime();
+ assert.equal(c3.prettyRaw({t:'bf6f8127-7921-49b2-90c4-0022485f3a11',k:'video',ts}),'فيديو 10/12');
+ assert.equal(c3.prettyRaw({t:'كورال',k:'video',ts}),'كورال');
+ assert.ok(fs.readFileSync('app.js','utf8').includes('${prettyT(l)}'));
+ console.log('file name titles: passed');
+})();

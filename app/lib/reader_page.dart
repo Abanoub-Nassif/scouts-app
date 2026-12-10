@@ -163,7 +163,7 @@ class _ReaderPageState extends State<ReaderPage> {
                         child: Icon(Icons.arrow_forward, size: 20, color: navyT),
                       ),
                     ),
-                    Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(l.title.isEmpty ? 'ملف PDF' : l.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.heading, height: 1.4)))),
+                    Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(prettyTitle(l.title, kind: 'ملف', ts: l.ts), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.heading, height: 1.4)))),
                     const SizedBox(width: 40),
                   ]),
                 ),

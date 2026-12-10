@@ -365,7 +365,7 @@ class LibTile extends StatelessWidget {
     final body = Padding(
       padding: const EdgeInsets.fromLTRB(3, 8, 3, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(l.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
+        Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
         const SizedBox(height: 3),
         Text('$kindName${l.size.isEmpty ? '' : ' · ${l.size}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.6)),
       ]),
@@ -847,7 +847,7 @@ class AudioMini extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.4)),
+                  Text(prettyLibTitle(l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white, height: 1.4)),
                   SizedBox(height: 31, child: Align(alignment: AlignmentDirectional.topStart, child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('صوت${l.size.isEmpty ? '' : ' · ${l.size}'}', style: const TextStyle(fontSize: 10.5, color: Color(0xB3FFFFFF), height: 1.8))))),
                   const SizedBox(height: 7),
                   Directionality(
