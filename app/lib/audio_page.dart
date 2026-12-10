@@ -221,7 +221,7 @@ class _AudioPageState extends State<AudioPage> {
                     decoration: const BoxDecoration(shape: BoxShape.circle, color: white, boxShadow: [BoxShadow(color: Color(0x4D000000), blurRadius: 22, offset: Offset(0, 10))]),
                     child: loading && !failed
                         ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4, color: t.navy))
-                        : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 34, color: const Color(0xFF2D2563)),
+                        : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 34, color: t.navy),
                   ),
                 ),
                 const SizedBox(width: 16),
