@@ -22,7 +22,7 @@ service cloud.firestore {
     function okPost(d) {
       return okStr(d.t, 300) && (!('body' in d) || okStr(d.body, 6000))
           && okStr(d.by, 120) && d.ts is number
-          && (!('media' in d) || (d.media is list && d.media.size() <= 10));
+          && (!('media' in d) || d.media is list);
     }
     function okLib(d) {
       return okStr(d.t, 300) && okStr(d.by, 120) && d.ts is number
