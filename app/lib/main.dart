@@ -10,6 +10,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
@@ -93,29 +94,7 @@ class ScoutsApp extends StatelessWidget {
               locale: const Locale('ar'),
               supportedLocales: const [Locale('ar')],
               localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-              theme: () {
-                // the site's default letter-spacing is normal (0); Material's text theme carries its own
-                // letterSpacing values (e.g. bodyMedium 0.25) which widen Arabic text, so zero them all
-                final base = ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: t.navy, brightness: siteTheme.dark ? Brightness.dark : Brightness.light), useMaterial3: true);
-                TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0.0);
-                TextTheme zz(TextTheme th) => th.copyWith(displayLarge: z(th.displayLarge), displayMedium: z(th.displayMedium), displaySmall: z(th.displaySmall), headlineLarge: z(th.headlineLarge), headlineMedium: z(th.headlineMedium), headlineSmall: z(th.headlineSmall), titleLarge: z(th.titleLarge), titleMedium: z(th.titleMedium), titleSmall: z(th.titleSmall), bodyLarge: z(th.bodyLarge), bodyMedium: z(th.bodyMedium), bodySmall: z(th.bodySmall), labelLarge: z(th.labelLarge), labelMedium: z(th.labelMedium), labelSmall: z(th.labelSmall));
-                final dk = siteTheme.dark;
-                return base.copyWith(
-                  textTheme: zz(base.textTheme), primaryTextTheme: zz(base.primaryTextTheme),
-                  // site .msheet look for every AlertDialog
-                  dialogTheme: DialogTheme(
-                    backgroundColor: dk ? const Color(0xFF110E26) : const Color(0xFFFFFDF8),
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 24,
-                    shadowColor: dk ? const Color(0xA6000000) : const Color(0x61120C28),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: dk ? const BorderSide(color: Color(0x17FFFFFF)) : BorderSide.none),
-                    titleTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 17, fontWeight: FontWeight.w800, color: t.heading, height: 1.5),
-                    contentTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 13.5, color: t.muted, height: 1.6),
-                    insetPadding: const EdgeInsets.all(18),
-                  ),
-                  textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: t.navy2, textStyle: const TextStyle(fontFamily: 'Kufi', fontSize: 14, fontWeight: FontWeight.w700))),
-                );
-              }(),
+              theme: siteThemeData(t),
               // one full-screen gradient behind every route, so no screen or scroll can show a flat band
               builder: (context, child) => NetNotice(child: SiteBackground(child: child ?? const SizedBox.shrink())),
               home: const Gate(),
@@ -123,6 +102,41 @@ class ScoutsApp extends StatelessWidget {
           );
         },
       );
+}
+
+/// The app's Material theme for one site theme: the site's colours, letter-spacing zeroed for Arabic,
+/// the .msheet dialog look, and text fields (caret, selection, hints) that follow the theme.
+ThemeData siteThemeData(SiteTheme t) {
+  final dk = t.dark;
+  final base = ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: t.navy, brightness: dk ? Brightness.dark : Brightness.light), useMaterial3: true);
+  TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0.0);
+  TextTheme zz(TextTheme th) => th.copyWith(displayLarge: z(th.displayLarge), displayMedium: z(th.displayMedium), displaySmall: z(th.displaySmall), headlineLarge: z(th.headlineLarge), headlineMedium: z(th.headlineMedium), headlineSmall: z(th.headlineSmall), titleLarge: z(th.titleLarge), titleMedium: z(th.titleMedium), titleSmall: z(th.titleSmall), bodyLarge: z(th.bodyLarge), bodyMedium: z(th.bodyMedium), bodySmall: z(th.bodySmall), labelLarge: z(th.labelLarge), labelMedium: z(th.labelMedium), labelSmall: z(th.labelSmall));
+  return base.copyWith(
+    textTheme: zz(base.textTheme), primaryTextTheme: zz(base.primaryTextTheme),
+    // site .msheet look for every AlertDialog
+    dialogTheme: DialogTheme(
+      backgroundColor: dk ? const Color(0xFF110E26) : const Color(0xFFFFFDF8),
+      surfaceTintColor: Colors.transparent,
+      elevation: 24,
+      shadowColor: dk ? const Color(0xA6000000) : const Color(0x61120C28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: dk ? const BorderSide(color: Color(0x17FFFFFF)) : BorderSide.none),
+      titleTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 17, fontWeight: FontWeight.w800, color: t.heading, height: 1.5),
+      contentTextStyle: TextStyle(fontFamily: 'Kufi', fontSize: 13.5, color: t.muted, height: 1.6),
+      insetPadding: const EdgeInsets.all(18),
+    ),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: t.navy2, textStyle: const TextStyle(fontFamily: 'Kufi', fontSize: 14, fontWeight: FontWeight.w700))),
+    // typed text, caret and selection follow the theme: light on dark, dark on light
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: dk ? const Color(0xFF9A8CFF) : const Color(0xFF4A3D99),
+      selectionColor: dk ? const Color(0x4D9A8CFF) : const Color(0x334A3D99),
+      selectionHandleColor: dk ? const Color(0xFF9A8CFF) : const Color(0xFF4A3D99),
+    ),
+    // label/hint only: borders stay with each field (the site's fields have no underline)
+    inputDecorationTheme: InputDecorationTheme(
+      labelStyle: TextStyle(color: t.muted, fontSize: 13),
+      hintStyle: TextStyle(color: t.muted),
+    ),
+  );
 }
 
 void appToast(BuildContext context, String m, [bool err = false]) {
@@ -147,15 +161,69 @@ BoxDecoration bgDeco() => const BoxDecoration(
     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFAF0), Color(0xFFF7EAD0), Color(0xFFEFD9AB)], stops: [0, .45, 1]));
 
 
+/// "Made with ❤ by Abanoub Nassif", the same footer the site puts on the account page
+class MadeBy extends StatefulWidget {
+  const MadeBy({super.key});
+  @override
+  State<MadeBy> createState() => _MadeByState();
+}
+
+class _MadeByState extends State<MadeBy> with SingleTickerProviderStateMixin {
+  late final AnimationController beat = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+  @override
+  void dispose() { beat.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext c) {
+    if (MediaQuery.of(c).viewInsets.bottom > 0) return const SizedBox.shrink();
+    final t = Site.of(c);
+    // site: .madeby{font-size:10.5px;font-weight:600;opacity:.8;letter-spacing:.2px;padding:10px 0 2px}
+    final st = TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: t.muted, letterSpacing: .2);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Opacity(
+        opacity: .8,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 2),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('Made with ', style: st),
+            ScaleTransition(
+              scale: TweenSequence<double>([
+                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.22), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.22, end: 1.0), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.14), weight: 10),
+                TweenSequenceItem(tween: Tween(begin: 1.14, end: 1.0), weight: 10),
+                TweenSequenceItem(tween: ConstantTween(1.0), weight: 60),
+              ]).animate(beat),
+              // site: .madeby .hb{font-size:12px;filter:drop-shadow(0 1px 2px rgba(229,72,77,.35))}
+              child: const Icon(Icons.favorite, size: 12, color: Color(0xFFE5484D), shadows: [Shadow(color: Color(0x59E5484D), offset: Offset(0, 1), blurRadius: 2)]),
+            ),
+            Text(' by ', style: st),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => launchUrl(Uri.parse('https://github.com/Abanoub-Nassif'), mode: LaunchMode.externalApplication),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Abanoub Nassif', style: st)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// scrolling page whose footer sits at the bottom of the screen when the content is short, after the content when it is long
 class PageScroll extends StatelessWidget {
   final List<Widget> children;
   final double padX;
-  const PageScroll({super.key, required this.children, this.padX = 0});
+  /// only the account page carries the MadeBy footer; every other page passes none
+  final Widget? footer;
+  const PageScroll({super.key, required this.children, this.padX = 0, this.footer});
   @override
   Widget build(BuildContext c) => CustomScrollView(slivers: [
         SliverPadding(padding: EdgeInsets.symmetric(horizontal: padX), sliver: SliverList(delegate: SliverChildListDelegate(children))),
-        SliverToBoxAdapter(child: SizedBox(height: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom)),
+        if (footer == null)
+          SliverToBoxAdapter(child: SizedBox(height: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom))
+        else
+          SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom), child: Align(alignment: Alignment.bottomCenter, child: footer))),
       ]);
 }
 
@@ -651,7 +719,7 @@ class _NameLoginState extends State<NameLogin> {
           height: 54, padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: t.dark ? const Color(0x12FFFFFF) : const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line, width: 1.5)),
           child: Row(children: [
-            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: TextStyle(color: t.muted, fontSize: 14)), style: const TextStyle(fontSize: 15, color: ink))),
+            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, cursorColor: t.navy2, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: TextStyle(color: t.muted, fontSize: 14)), style: TextStyle(fontSize: 15, color: t.ink))),
             if (pw) GestureDetector(onTap: () => setState(() => show = !show), child: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: t.muted, size: 20)),
           ]),
         ),

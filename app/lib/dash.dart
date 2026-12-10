@@ -338,7 +338,7 @@ class _DashPageState extends State<DashPage> {
           backgroundColor: const Color(0xFFFFFDF8),
           title: Text('العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('الاسم: $key', style: const TextStyle(fontSize: 14, color: ink)),
+            Text('الاسم: $key', style: TextStyle(fontSize: 14, color: T.ink)),
             const SizedBox(height: 6),
             Text('كلمة السر: $pass', style: TextStyle(fontSize: 15, color: T.heading, fontWeight: FontWeight.w800, letterSpacing: 1)),
             const SizedBox(height: 6),

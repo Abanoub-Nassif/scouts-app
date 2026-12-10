@@ -23,7 +23,7 @@ import 'photo.dart';
 import 'dash.dart' show DashPage, siteLink;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'data.dart';
-import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn, saveSess;
+import 'main.dart' show navy, muted, appToast, PageScroll, TapScale, PriBtn, saveSess, MadeBy;
 import 'site_tokens.dart';
 import 'audio_page.dart';
 import 'update_dialog.dart';
@@ -671,7 +671,7 @@ class _ProfileTabState extends State<ProfileTab> {
     final tk = token;
     final t = Site.of(c);
     final navyT = t.dark ? const Color(0xFFD4CFFF) : navy;
-    return PageScroll(padX: M.padX, children: [
+    return PageScroll(padX: M.padX, footer: const MadeBy(), children: [
       const SizedBox(height: 24),
       Container(
         width: double.infinity,

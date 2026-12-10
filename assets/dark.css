@@ -134,6 +134,7 @@ html[data-theme=dark] .dtopm{background:linear-gradient(150deg,rgba(24,19,60,.92
 html[data-theme=dark] .dnav-btn.on{background:rgba(139,125,255,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(170,158,255,.25)}
 html[data-theme=dark] .dmain{background:transparent}
 html[data-theme=dark] .logo{filter:drop-shadow(0 8px 18px rgba(110,90,255,.35))}
+html[data-theme=dark] .madeby a{color:#b9b4e6}
 html.tswitch body,html.tswitch .post,html.tswitch .card,html.tswitch .lit,html.tswitch .tabbar,html.tswitch .top,html.tswitch .btn,html.tswitch .input,html.tswitch .dcard,html.tswitch .dstat{transition:background .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease}
 html[data-theme=dark] .theme-tg{background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4)}
 html[data-theme=dark] .dtopm .theme-tg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18)}
