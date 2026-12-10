@@ -55,6 +55,8 @@ Future<void> wipeSess() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  /* portrait only: the layout is built for a tall phone and does not turn */
+  await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(overlayFor(true));
   await siteTheme.load();
@@ -216,15 +218,23 @@ class PageScroll extends StatelessWidget {
   final double padX;
   /// only the account page carries the MadeBy footer; every other page passes none
   final Widget? footer;
-  const PageScroll({super.key, required this.children, this.padX = 0, this.footer});
+  /// a page with nothing to list hands its empty state here, so it takes the rest of
+  /// the screen and sits in the middle instead of hanging under the filters
+  final Widget? fill;
+  const PageScroll({super.key, required this.children, this.padX = 0, this.footer, this.fill});
   @override
-  Widget build(BuildContext c) => CustomScrollView(slivers: [
-        SliverPadding(padding: EdgeInsets.symmetric(horizontal: padX), sliver: SliverList(delegate: SliverChildListDelegate(children))),
-        if (footer == null)
-          SliverToBoxAdapter(child: SizedBox(height: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom))
-        else
-          SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom), child: Align(alignment: Alignment.bottomCenter, child: footer))),
-      ]);
+  Widget build(BuildContext c) {
+    final bottom = M.tabBottom + M.tabH + 14 + MediaQuery.paddingOf(c).bottom;
+    return CustomScrollView(slivers: [
+      SliverPadding(padding: EdgeInsets.symmetric(horizontal: padX), sliver: SliverList(delegate: SliverChildListDelegate(children))),
+      if (footer != null)
+        SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: bottom), child: Align(alignment: Alignment.bottomCenter, child: footer)))
+      else if (fill != null)
+        SliverFillRemaining(hasScrollBody: false, child: Padding(padding: EdgeInsets.only(bottom: bottom), child: Center(child: fill)))
+      else
+        SliverToBoxAdapter(child: SizedBox(height: bottom)),
+    ]);
+  }
 }
 
 /// Splash holds until auth state + (if signed in) the member doc are read.

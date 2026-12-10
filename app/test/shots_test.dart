@@ -1,3 +1,4 @@
+import 'package:scouts_app/site_tokens.dart';
 import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:scouts_app/crop.dart';
@@ -31,7 +32,7 @@ Widget app(Widget home) => MaterialApp(
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: navy), useMaterial3: true),
       home: home,
-      builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!),
+      builder: (c, w) => SiteBackground(child: MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!)),
     );
 
 AppData demo(String role) {
@@ -127,9 +128,9 @@ void main() {
     addTearDown(t.view.reset);
     final now = DateTime.now().millisecondsSinceEpoch;
     final ms = [
-      {'uid': 'u1', 'n': 'أبانوب نصيف', 's': 'all', 'g': 'm', 'r': 'owner', 'code': 'SC-OVCY02', 'bd': '2010-01-01', 'phone': '01501756925', 'dadPh': '01284488169', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now},
-      {'uid': 'u2', 'n': 'TESTER عضو كشافة', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-9202', 'bd': '2012-05-05', 'phone': '', 'dadPh': '01000000000', 'ts': now - 5},
-      {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2012-05-05', 'phone': '', 'dadPh': '01000000000', 'tok': 'xB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now - 9},
+      {'uid': 'u1', 'n': 'TESTER مالك تجريبي', 's': 'all', 'g': 'm', 'r': 'owner', 'code': 'SC-0001', 'bd': '2010-01-01', 'phone': '01000000001', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now},
+      {'uid': 'u2', 'n': 'TESTER عضو كشافة', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-9202', 'bd': '2012-05-05', 'phone': '', 'ts': now - 5},
+      {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2012-05-05', 'phone': '', 'tok': 'xB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now - 9},
     ];
     for (final e in [[0, 'ov'], [1, 'members'], [2, 'posts'], [3, 'library'], [4, 'admins']]) {
       await t.pumpWidget(app(DashPage((demo('super')..me['g']='m'), key: ValueKey(e[1]), previewMembers: ms, initialTab: e[0] as int)));
@@ -143,6 +144,79 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('رجوع للتطبيق'),findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dash-drawer.png'));
+  });
+  testWidgets('member sheet', (t) async {
+    /* tall enough for the whole sheet in one shot, so nothing hides below the fold */
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    /* a plain member's sheet shows the guardian and notes blocks (fake data only) */
+    final ms = [
+      {'uid': 'u2', 'n': 'TESTER عضو كشافة', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-9202', 'bd': '2012-05-05', 'phone': '01000000000', 'dad': 'تجريبي', 'dadPh': '01000000002', 'mom': 'تجريبي', 'momPh': '01000000003', 'addr': 'شبرا الخيمة', 'notes': 'ملاحظة', 'join': '2024-01-05', 'ts': now - 5},
+    ];
+    await t.pumpWidget(app(DashPage((demo('super')..me['g'] = 'm'), previewMembers: ms, initialTab: 1)));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.tap(find.text('TESTER عضو كشافة').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/member-sheet.png'));
+  });
+  testWidgets('new member form', (t) async {
+    t.view.physicalSize = const Size(360, 900) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(app(DashPage((demo('super')..me['g'] = 'm'), previewMembers: const [], initialTab: 1)));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.tap(find.text('عضو جديد').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/new-member-form.png'));
+  });
+  testWidgets('admins panel 390', (t) async {
+    t.view.physicalSize = const Size(390, 844) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final ms = [
+      {'uid': 'u1', 'n': 'TESTER مالك تجريبي', 's': 'all', 'g': 'm', 'r': 'owner', 'code': 'SC-0001', 'bd': '2010-01-01', 'phone': '01000000001', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now},
+      {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2012-05-05', 'phone': '01000000000', 'tok': 'xB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now - 9},
+    ];
+    await t.pumpWidget(app(DashPage((demo('super')..me['g'] = 'm'), previewMembers: ms, initialTab: 4)));
+    await t.pump(const Duration(milliseconds: 700));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/admins-390.png'));
+  });
+  testWidgets('admin sheet', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final ms = [
+      {'uid': 'u3', 'n': 'TESTER قائد كشافة', 's': 'k', 'g': 'm', 'r': 'stage', 'code': 'SC-9201', 'bd': '2000-05-05', 'phone': '01000000000', 'addr': 'عنوان تجريبي', 'notes': 'ملاحظة', 'dad': 'تجريبي', 'dadPh': '01000000002', 'ts': now},
+    ];
+    await t.pumpWidget(app(DashPage((demo('super')..me['g'] = 'm'), previewMembers: ms, initialTab: 4)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('الكارت').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/admin-sheet.png'));
+  });
+  testWidgets('library empty', (t) async {
+    t.view.physicalSize = const Size(390, 844) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final empty = AppData.demo({'n': 'مريم جرجس', 's': 'k', 'g': 'f', 'r': 'member', 'code': 'SC-1042'}, const [], const []);
+    await t.pumpWidget(app(Shell(me: const {}, preset: empty)));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.descendant(of: find.byType(NavBar), matching: find.text('المكتبة')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/library-empty.png'));
   });
   testWidgets('crop and card export', (t) async {
     t.view.physicalSize=const Size(360,740)*2;t.view.devicePixelRatio=2;addTearDown(t.view.reset);

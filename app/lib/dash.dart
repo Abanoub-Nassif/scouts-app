@@ -395,13 +395,15 @@ class _DashPageState extends State<DashPage> {
               TextButton.icon(onPressed: () async {final picked=await pickPhoto();if(picked==null||!c.mounted)return;final f=await cropPhoto(c,picked);if(f==null)return;try{final up=await uploadImage(f);set(()=>photo=up['url']!);}catch(_){toast('مش قادر أرفع الصورة',true);}},icon:const Icon(Icons.photo_outlined),label:const Text('تغيير الصورة الشخصية')),
               TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
               TextField(controller: ownPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفونه (اختياري)')),
-              TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
-              TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
-              TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
-              TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
+              if (r0 == 'member') ...[
+                TextField(controller: dad, decoration: const InputDecoration(labelText: 'اسم الأب')),
+                TextField(controller: dadPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأب')),
+                TextField(controller: mom, decoration: const InputDecoration(labelText: 'اسم الأم')),
+                TextField(controller: momPh, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون الأم')),
+              ],
               TextField(controller: bd, decoration: const InputDecoration(labelText: 'تاريخ الميلاد (سنة-شهر-يوم)')),
               TextField(controller: addr, decoration: const InputDecoration(labelText: 'العنوان')),
-              TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
+              if (r0 == 'member') TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
               if (isSup) DropdownButtonFormField<String>(
                 value: widget.data.stages.any((x) => x['k'] == st) ? st : null,
                 decoration: const InputDecoration(labelText: 'المرحلة'),
@@ -442,7 +444,10 @@ class _DashPageState extends State<DashPage> {
         final age = ageFromBirth(bd.text.trim()) ?? -1;
         if (age < 5 || age > 25) { toast('تاريخ الميلاد مش منطقي لعضو في الكشافة', true); return; }
       }
-      final data = {'photo': photo, 'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim(), 'addr': addr.text.trim(), 'notes': notes.text.trim()};
+      final data = {'photo': photo, 'n': name, 'key': name, 's': st, 'g': g, 'bd': bd.text.trim(), 'phone': ownPh.text.trim(), 'addr': addr.text.trim()};
+      /* guardian fields and notes are only on the form for a plain member; for an
+         admin they are left out of the update so whatever is saved there is kept */
+      if (r0 == 'member') data.addAll({'notes': notes.text.trim(), 'dad': dad.text.trim(), 'dadPh': dadPh.text.trim(), 'mom': mom.text.trim(), 'momPh': momPh.text.trim()});
       if(photo == v('photo')) data.remove('photo');
       if (isSup && r0 != 'member' && r0 != 'owner') { data['r'] = role; data['s'] = role == 'super' ? 'all' : (st == 'all' ? ownStage : st); }
       final old = v('n');
@@ -1358,20 +1363,22 @@ class _DashPageState extends State<DashPage> {
             _mRow('النوع', m['g'] == 'f' ? 'بنت' : 'ولد'),
             _mRow('تاريخ الميلاد', dDate('${m['bd'] ?? ''}')),
             _mRow('السن', age),
-            _mRow('تاريخ الانضمام', dDate('${m['join'] ?? ''}')),
             _mRow('المرحلة', d.stageLabelOf(m), last: true),
           ]),
           _mSec('التواصل', Icons.phone_rounded, [
             _mRow('الموبايل', v('phone'), phone: true),
             _mRow('العنوان', v('addr'), last: true),
           ]),
-          _mSec('ولي الأمر', Icons.family_restroom_rounded, [
-            _mRow('اسم الأب', v('dad')),
-            _mRow('رقم الأب', v('dadPh'), phone: true),
-            _mRow('اسم الأم', v('mom')),
-            _mRow('رقم الأم', v('momPh'), phone: true, last: true),
-          ]),
-          _mSec('ملاحظات', Icons.sticky_note_2_rounded, [_mRow('ملاحظات', v('notes'), last: true)]),
+          /* an admin's sheet has no guardian block and no notes block; a plain member's keeps both */
+          if (!isAdminCard) ...[
+            _mSec('ولي الأمر', Icons.family_restroom_rounded, [
+              _mRow('اسم الأب', v('dad')),
+              _mRow('رقم الأب', v('dadPh'), phone: true),
+              _mRow('اسم الأم', v('mom')),
+              _mRow('رقم الأم', v('momPh'), phone: true, last: true),
+            ]),
+            _mSec('ملاحظات', Icons.sticky_note_2_rounded, [_mRow('ملاحظات', v('notes'), last: true)]),
+          ],
           const SizedBox(height: 4),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (isSup || m['r'] == 'member') dbtn('تعديل', () { Navigator.pop(c); editMember(m); }),

@@ -437,6 +437,22 @@ class Empty extends StatelessWidget {
       );
 }
 
+/// the empty state of a whole tab: a quiet icon over the line, both centred in the space left
+class EmptyFill extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  const EmptyFill(this.text, {this.icon = Icons.inbox_rounded, super.key});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 46, weight: 200, color: t.muted.withOpacity(0.4)),
+      const SizedBox(height: 10),
+      Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: t.muted)),
+    ]);
+  }
+}
+
 class HomeTab extends StatelessWidget {
   final AppData d; final void Function(int) goTab;
   const HomeTab(this.d, this.goTab, {super.key});
@@ -490,7 +506,7 @@ class _LibraryTabState extends State<LibraryTab> {
     final shown = f == 'all' ? items : f == 'dl' ? (downloads.ready ? items.where((l) => downloads.has(l.id)).toList() : <LibItem>[]) : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
-    return ListenableBuilder(listenable: downloads, builder: (c, _) => PageScroll(padX: M.padX, children: [
+    return ListenableBuilder(listenable: downloads, builder: (c, _) => PageScroll(padX: M.padX, fill: (rest.isEmpty && audio.isEmpty) ? const EmptyFill('مفيش حاجة هنا لسه', icon: Icons.auto_stories_outlined) : null, children: [
       const SizedBox(height: 24),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -518,7 +534,6 @@ class _LibraryTabState extends State<LibraryTab> {
         const SizedBox(height: 14),
         ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l, widget.d.stageLabel(l.stage)))),
       ],
-      if (rest.isEmpty && audio.isEmpty) const Empty('مفيش حاجة هنا لسه'),
     ]));
   }
 }
@@ -610,7 +625,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (demoSheet == 'card') exportCard(context, {...widget.d.me}, widget.d, share: false);
         else if (demoSheet == 'crop') demoCrop(context);
         else if (demoSheet == 'audio') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AudioPage(LibItem(id: 'l2', title: 'ترنيمة المعسكر', kind: 'audio', dur: '0:30', size: '4 MB', url: Uri.base.resolve('test.wav').toString()), 'الكل')));
-        else if (demoSheet == 'dash') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DashPage(widget.d, previewMembers: const [{'uid': 'u1', 'n': 'مارمينا نصيف', 'r': 'owner', 'code': 'owner', 'bd': '1998-01-01', 'phone': '01000000000'}, {'uid': 'a2', 'n': 'كيرلس سمير', 'r': 'stage', 's': 'a', 'code': 'a2', 'bd': '1999-05-05', 'phone': '01000000001'}, {'uid': 'm1', 'n': 'بيشوي عادل', 's': 'm', 'bd': '2009-01-19', 'code': 'm3', 'phone': '', 'dadPh': ''}, {'uid': 'm2', 'n': 'مريم جورج', 's': 'k', 'bd': '2012-06-11', 'code': 'm2', 'phone': '01212345678', 'dadPh': '01512345678'}, {'uid': 'm3', 'n': 'يوسف مينا', 's': 'a', 'bd': '2015-03-02', 'code': 'm1', 'phone': '', 'dadPh': ''}], initialTab: int.tryParse(Uri.base.queryParameters['dtab'] ?? '') ?? 0)));
+        else if (demoSheet == 'dash') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DashPage(widget.d, previewMembers: const [{'uid': 'u1', 'n': 'مارمينا نصيف', 'r': 'owner', 'code': 'owner', 'bd': '1998-01-01', 'phone': '01000000000'}, {'uid': 'a2', 'n': 'كيرلس سمير', 'r': 'stage', 's': 'a', 'code': 'a2', 'bd': '1999-05-05', 'phone': '01000000001'}, {'uid': 'm1', 'n': 'بيشوي عادل', 's': 'm', 'bd': '2009-01-19', 'code': 'm3', 'phone': ''}, {'uid': 'm2', 'n': 'مريم جورج', 's': 'k', 'bd': '2012-06-11', 'code': 'm2', 'phone': '01212345678'}, {'uid': 'm3', 'n': 'يوسف مينا', 's': 'a', 'bd': '2015-03-02', 'code': 'm1', 'phone': ''}], initialTab: int.tryParse(Uri.base.queryParameters['dtab'] ?? '') ?? 0)));
         else if (demoSheet == 'videop') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '3.8 MB', dur: '0:40', col: 3, url: Uri.base.resolve('test.mp4').toString()), autoStart: true)));
         else if (demoSheet == 'video') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(LibItem(id: 'l3', title: 'فيديو العقد والحبال', kind: 'video', size: '38 MB', dur: '5:40', col: 3))));
         else if (demoSheet == 'reader') Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderPage(LibItem(id: 'l1', title: 'دليل الإسعافات الأولية', kind: 'pdf', url: Uri.base.resolve('test.pdf').toString()))));

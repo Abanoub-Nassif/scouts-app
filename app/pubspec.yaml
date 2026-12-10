@@ -1,7 +1,7 @@
 name: scouts_app
 description: كشافة مارمينا وأبي سيفين
 publish_to: none
-version: 1.0.12+13
+version: 1.0.13+14
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
