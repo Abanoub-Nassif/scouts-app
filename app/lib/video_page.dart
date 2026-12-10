@@ -28,6 +28,9 @@ class _VideoPageState extends State<VideoPage> {
   /// a tap while the first one is still opening must not build a second controller: the one it
   /// replaced would never be disposed
   bool _starting = false;
+  /// the frame watchdog raised its warning: dropped again if the picture turns up late, which on a
+  /// slow network it does
+  bool _earlyWarn = false;
   String errDetail = '';
   /// the poster's own aspect, read from the picture itself: the frame takes it so no
   /// empty strip is left beside a clip that is not 16:9
@@ -94,6 +97,11 @@ class _VideoPageState extends State<VideoPage> {
       void wire(VideoPlayerController c) {
         c.addListener(() {
           if (!mounted) return;
+          /* the picture is there: a warning the watchdog raised was early, and it goes */
+          if (_earlyWarn && c.value.size.width > 0) {
+            setState(() { _earlyWarn = false; failed = false; errDetail = ''; });
+            return;
+          }
           final e = c.value.errorDescription;
           if (e != null && e.isNotEmpty && !failed) {
             setState(() { failed = true; errDetail = e.length > 140 ? e.substring(0, 140) : e; });
@@ -125,17 +133,30 @@ class _VideoPageState extends State<VideoPage> {
          page black and silent, which is the state a phone with a broken hardware decoder is in. Four
          seconds after play, a player with no picture size or a position that never moved says so on
          screen, with the numbers, instead of nothing */
+      /* a local file is on the disk, so it either opens at once or not at all: four seconds. A
+         network copy has to be fetched first, so it gets eight, and a player that is still filling
+         its buffer is given another go rather than being called broken */
       final watched = ctl;
-      Future<void>.delayed(const Duration(seconds: 4), () {
-        if (!mounted || failed || v != watched) return;
-        final val = watched.value;
-        if (val.size.width <= 0 || val.position == Duration.zero) {
+      var tries = 0;
+      void watch() {
+        final wait = tries == 0 ? (p != null ? 4 : 8) : 6;
+        Future<void>.delayed(Duration(seconds: wait), () {
+          if (!mounted || v != watched) return;
+          final val = watched.value;
+          /* the size is the decoder's own report that it has a picture: with one, nothing is wrong */
+          if (val.size.width > 0) {
+            if (_earlyWarn && !failed) setState(() => _earlyWarn = false);
+            return;
+          }
+          if (val.isBuffering && tries < 2) { tries++; watch(); return; }
           setState(() {
+            _earlyWarn = true;
             failed = true;
             errDetail = 'المشغل مفتحش صورة — المقاس ${val.size.width.round()}×${val.size.height.round()}، الموضع ${val.position.inMilliseconds}ms، شغال ${val.isPlaying ? 'أيوة' : 'لأ'}';
           });
-        }
-      });
+        });
+      }
+      watch();
       if (mounted) setState(() {});
     } catch (e) {
       final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
