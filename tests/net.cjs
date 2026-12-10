@@ -47,3 +47,22 @@ vm.createContext(c);vm.runInContext(code,c);
  assert.ok(fs.readFileSync('app.js','utf8').includes('${prettyT(l)}'));
  console.log('file name titles: passed');
 })();
+
+// the stored title is escaped once by libRow; the label must not escape it again
+(()=>{
+ const as=fs.readFileSync('app.js','utf8');
+ const grab=n=>{const i=as.indexOf('function '+n+'(');if(i<0)throw new Error('missing '+n);let d=0;for(let k=as.indexOf('{',i);k<as.length;k++){if(as[k]==='{')d++;else if(as[k]==='}'){d--;if(!d)return as.slice(i,k+1)}}throw new Error('unbalanced '+n)};
+ const code=['esc','unesc','looksLikeFileId','prettyName','prettyRaw','prettyT'].map(grab).join('\n');
+ const c4={Date};vm.createContext(c4);vm.runInContext(code,c4);
+ const stored='كورال & ترانيم "العيد"';
+ const l={t:c4.esc(stored),k:'audio',ts:0};
+ assert.equal(c4.prettyT(l),c4.esc(stored));
+ assert.equal(c4.prettyT(l).includes('&amp;amp;'),false);
+ assert.equal(c4.prettyT(l).includes('&amp;quot;'),false);
+ assert.equal(c4.unesc(c4.prettyRaw(l)),stored);
+ const ts=new Date(2026,11,10,21,30).getTime();
+ assert.equal(c4.prettyT({t:c4.esc('bf6f8127-7921-49b2-90c4-0022485f3a11'),k:'video',ts}),'فيديو 10/12');
+ assert.ok(fs.readFileSync('dash.js','utf8').includes("textContent=unesc(prettyRaw(l))"));
+ assert.ok(fs.readFileSync('dash.js','utf8').includes("a.download=unesc(prettyRaw(l))"));
+ console.log('title escaped once: passed');
+})();

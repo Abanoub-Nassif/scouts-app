@@ -28,7 +28,8 @@ function prettyRaw(l){
   const ts=+((l&&l.ts)||0),d=ts>0?new Date(ts):new Date();
   return kind+' '+d.getDate()+'/'+(d.getMonth()+1);
 }
-function prettyT(l){return esc(prettyRaw(l))}
+/* libRow already escaped the stored title: escaping again would show &amp;amp; */
+function prettyT(l){return prettyRaw(l)}
 function unesc(s){return String(s==null?'':s).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&')}
 function safeUrl(u){u=String(u||'');return /^(https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-\/.%~]+|blob:https:\/\/[A-Za-z0-9_.\-:]+\/[A-Za-z0-9\-]+)$/.test(u)?u:''}
 function safePhoto(u){u=String(u||'');return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:safeUrl(u)}

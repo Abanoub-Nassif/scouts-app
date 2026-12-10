@@ -320,7 +320,7 @@ async function doDownload(l){
  const t=setInterval(()=>{p=Math.min(95,p+9+Math.random()*9);bar.style.width=p+'%';lab.textContent='جاري التحميل '+Math.round(p)+'%'},110);
  let b;try{b=await savedOrFetch(l)}catch(e){clearInterval(t);toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1);if(VIEW&&VIEW.id===l.id)renderView();return}await new Promise(r=>setTimeout(r,l.url?200:1300));clearInterval(t);
  await dbPut(l.id,b);DL.add(l.id);
- try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=prettyRaw(l)+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
+ try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=unesc(prettyRaw(l))+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){}
  toast('اتحمّل على الموبايل ✓');if(VIEW&&VIEW.id===l.id)renderView();renderAll();
 }
 document.addEventListener('click',e=>{
@@ -842,7 +842,7 @@ function rdStyleViewer(fr){
 }
 async function renderReader(){
  const l=READ;if(!l)return;readerStop();const tok=++rdTok;rdZ=1;rdCurP=1;
- $('#rd-title').textContent=prettyRaw(l);
+ $('#rd-title').textContent=unesc(prettyRaw(l));
  const cc=$('#rd-cur');if(cc)cc.textContent='1';
  const tt=$('#rd-total');if(tt)tt.textContent='…';
  rdShowEmbed(false);
@@ -924,7 +924,7 @@ async function readerSave(){
  const l=READ;if(!l||rdBusy)return;rdBusy=true;
  try{
   const b=await savedOrFetch(l);await dbPut(l.id,b);DL.add(l.id);
-  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=prettyRaw(l)+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=unesc(prettyRaw(l))+'.'+extOf(l);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('اتحمّل على الموبايل ✓');renderAll();
  }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
  rdBusy=false;
