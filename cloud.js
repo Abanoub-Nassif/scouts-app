@@ -309,6 +309,10 @@ function watchAll() {
       if(window.renderDash)if(window.renderDash)renderDash(); if(window.renderAdmins)if(window.renderAdmins)renderAdmins();
       /* the honorific (المالك / القائد) comes from the admin record, so re-render the name once the members arrive */
       if(me)setName(me.n);
+      /* the dashboard header is painted from the signed-in role. On a direct load
+         of dash/ that happened before the session resolved, so the owner could be
+         left looking at "لوحة القائد": paint it again now that the members are in */
+      if(me && typeof applyRole === 'function') applyRole();
       renderAll();
     }, () => {}));
   }
