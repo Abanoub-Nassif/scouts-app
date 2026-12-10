@@ -60,6 +60,42 @@ body.dmenu-open{overflow:hidden}
 .drow .dtag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(45,37,99,.08);color:var(--navy);flex:none}
 .dquick{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .dtoolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+/* one toolbar block: a title on the start side, its buttons on the end side. On a
+   phone the buttons drop to a full-width row of equal halves, so nothing is cut
+   and nothing floats in the middle. */
+.dbar{align-items:center;justify-content:space-between}
+.dbar-a{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+/* a panel's own heading: the page says what it is before anything else, on every
+   width (the page header .dhead is hidden on phones, this one never is) */
+.dpanel-h{margin:0}
+.dpanel-h h1{margin:0 0 5px;font-size:26px;font-weight:800;color:var(--navy);letter-spacing:-.2px;line-height:1.3}
+.dpanel-h p{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+@media(max-width:900px){.dpanel-h h1{font-size:24px}}
+@media(max-width:420px){.dpanel-h h1{font-size:22px}.dpanel-h p{font-size:13px}}
+/* the stage filter row: four even pills, never a ragged two-line wrap */
+#dstagef,#dstagef-adm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+#dstagef button,#dstagef-adm button{width:100%;padding:10px 4px;font-size:14px;text-align:center}
+@media(max-width:380px){#dstagef button,#dstagef-adm button{font-size:12.5px;padding:10px 2px;letter-spacing:-.2px}}
+@media(min-width:901px){#dstagef,#dstagef-adm{display:flex;gap:8px}#dstagef button,#dstagef-adm button{width:auto;padding:8px 15px;font-size:14px}}
+/* the admins panel keeps its own chips, so the page-level row stands down there */
+body.p-admins #dstagef{display:none!important}
+/* and its own big heading, so the page title does not say "الأدمنز" twice */
+body.p-admins .dhead>div:first-child{display:none}
+.dbar-acts{justify-content:flex-end;margin:0}
+/* one toolbar row on a wide screen: the stage filters on the start side, the
+   actions on the end side, the row itself as wide as the content */
+.dtools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dtools .lchips{margin:0}
+@media(max-width:900px){.dtools{flex-direction:column;align-items:stretch;gap:13px}.dtools .dbar-a{justify-content:stretch}}
+@media(max-width:420px){
+ .dbar-a{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));width:100%}
+ .dbar-a .dbtn{width:100%;padding:0 8px;font-size:13px}
+ /* a third action (إبطال كل الكروت) takes the whole next row instead of hanging alone */
+ .dbar-a>:nth-child(3){grid-column:1/-1}
+
+ .dtoolbar .dsearch{flex:1 1 100%}
+ .dbar-acts .dbtn{height:44px;font-size:13.5px}
+}
 .dsearch{flex:1;min-width:180px;height:44px;border-radius:14px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 13px;color:var(--muted)}
 .dsearch svg{width:17px;height:17px;flex:none}
 .dsearch input{border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);width:100%}
@@ -80,7 +116,6 @@ body.dmenu-open{overflow:hidden}
 .dchev{color:var(--muted);display:grid;place-items:center}
 .dchev svg{width:16px;height:16px}
 .dempty{padding:26px;text-align:center;color:var(--muted);font-size:14px}
-.dfab{display:none}
 .mform{display:flex;flex-direction:column;gap:11px;overflow:auto;min-height:0;padding-inline-end:2px;scrollbar-width:none}
 #md-body{overflow:auto;min-height:0;padding-inline-end:2px;scrollbar-width:none}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -159,10 +194,7 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
  .c-phone,.c-dad{grid-column:1;font-size:13px;color:var(--muted)}
  .c-phone i,.c-dad i{display:inline;color:var(--muted);font-size:13px;margin-inline-end:5px;opacity:.8}
  .dchev{grid-column:2;grid-row:1/span 3;align-self:center}
- .dfab{display:flex;position:fixed;inset-inline-start:16px;bottom:18px;width:56px;height:56px;border-radius:19px;background:linear-gradient(140deg,var(--navy2),var(--navy));color:#fff;border:0;align-items:center;justify-content:center;box-shadow:0 14px 28px rgba(45,37,99,.32);cursor:pointer;z-index:30;transition:transform .2s var(--e)}
- .dfab:active{transform:scale(.92)}
- .dfab svg{width:24px;height:24px}
- .modal{align-items:flex-end;padding:0}
+  .modal{align-items:flex-end;padding:0}
  .msheet{max-width:none;max-height:93vh;border-radius:26px 26px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
  .mrow{grid-template-columns:1fr 1fr}
 }
@@ -197,7 +229,9 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 .dsel{appearance:none;-webkit-appearance:none;font-weight:700!important;color:var(--navy)!important}
 .dsel:disabled{opacity:1;color:var(--navy)}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.ahd{font-size:14px;font-weight:800;color:var(--navy);margin:16px 2px 10px;display:flex;align-items:center;gap:8px}
+
+.ahd{font-size:19px;font-weight:800;color:var(--navy);margin:18px 2px 10px;display:flex;align-items:center;gap:9px;letter-spacing:-.2px}
+@media(max-width:420px){.ahd{font-size:17px;margin-top:14px}}
 .ahd em{font-style:normal;font-size:13px;font-weight:700;background:rgba(45,37,99,.08);padding:2px 9px;border-radius:999px}
 .acd{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 12px 26px rgba(45,37,99,.1);display:flex;flex-direction:column;gap:12px;animation:rise .45s var(--e) both}
 .acd .top2{display:flex;gap:12px;align-items:center}
@@ -244,7 +278,13 @@ textarea.dta:focus{border-color:var(--navy2);box-shadow:0 0 0 4px rgba(74,61,153
 #post-type button{position:relative;z-index:1;border:0;background:transparent;box-shadow:none;flex:1 1 0;min-width:0;transition:color .16s ease .16s}
 @media(min-width:901px){
  .dside{width:228px;padding:18px 12px;gap:13px}
- .dmain{max-width:940px;padding:20px 22px 40px;gap:12px}
+ .dmain{max-width:1680px;padding:22px 26px 40px;gap:12px}
+ .dgrid{grid-template-columns:1.5fr 1fr;align-items:start}
+ /* cards spread over the width, in equal-height rows */
+ /* a fixed cell: three to a line on a wide screen, and a section with one admin
+    still shows one card of the same size instead of one stretched across the page */
+ .agrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:stretch}
+ .agrid>.acd{height:100%;max-width:400px}
  .dhead h1{font-size:19px}
  .dbtn{height:40px;padding:0 14px;font-size:14px;border-radius:12px}
  .dstats{gap:10px}

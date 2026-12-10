@@ -312,10 +312,12 @@ class _DashPageState extends State<DashPage> {
         await second.delete();
       }
       final code = await nextCode();
-      /* an admin's card carries identity, not a credential: no token on the
-         member document and no qr document holding a password. A member's card
-         is the login, so it keeps its token and its qr document. */
-      final tok = admin ? '' : randToken();
+      /* every account gets the same three documents, the admin included: the
+         member document with its card token, the login name, and the card
+         itself. An admin's card is how a lost one is replaced for someone else:
+         any admin of the stage opens a colleague's card and uses it. The owner's
+         card is the one exception: it is identity only and is not made here. */
+      final tok = randToken();
       final db = FirebaseFirestore.instance;
       final lk = loginKey(key);
       final doc = <String, dynamic>{
@@ -326,9 +328,8 @@ class _DashPageState extends State<DashPage> {
         'codeNum': int.tryParse(code.replaceAll(RegExp(r'\D'), '')) ?? 0,
         'r': admin ? role : 'member', 'photo': '', 'ts': DateTime.now().millisecondsSinceEpoch,
         'join': admin ? '' : DateTime.now().toIso8601String().substring(0, 10),
-        'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '',
+        'createdBy': FirebaseAuth.instance.currentUser?.uid ?? '', 'tok': tok,
       };
-      if (tok.isNotEmpty) doc['tok'] = tok;
       /* the member document goes first: the rules only let a stage admin write
          the logins and qr of a member that already exists */
       var wroteMember = false, wroteLogin = false, wroteCard = false;
@@ -337,14 +338,12 @@ class _DashPageState extends State<DashPage> {
         wroteMember = true;
         await db.collection('logins').doc(lk).set({'e': email, 'uid': uid});
         wroteLogin = true;
-        if (tok.isNotEmpty) {
-          await db.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
-          wroteCard = true;
-        }
+        await db.collection('qr').doc(tok).set({'e': email, 'uid': uid, 'p': pass});
+        wroteCard = true;
       } catch (e) {
         /* half-made account: undo whatever landed, and queue the auth account */
         final left = <String>[];
-        if (wroteCard) { try { await db.collection('qr').doc(tok).delete(); } catch (_) { left.add('الكارت'); } }
+        if (wroteCard) { try { await db.collection('qr').doc(tok).delete(); } catch (_) { left.add(admin ? 'كارت الأدمن' : 'الكارت'); } }
         if (wroteLogin) { try { await db.collection('logins').doc(lk).delete(); } catch (_) { left.add('اسم الدخول'); } }
         if (wroteMember) { try { await db.collection('members').doc(uid).delete(); } catch (_) { left.add('ملف العضو'); } }
         var queued = true;
@@ -1301,6 +1300,8 @@ class _DashPageState extends State<DashPage> {
     final tok = '${m['tok'] ?? ''}';
     final qrData = cardQrData(m);
     final isAdminCard = roleOf(m) != 'member';
+    /* the owner's card is identity only; an admin's card logs in like a member's */
+    final identityOnly = qrData.startsWith('SCOUTS1.');
     String v(String k) => '${m[k] ?? ''}'.isEmpty ? '—' : '${m[k]}';
     final age = '${m['bd'] ?? ''}'.isEmpty ? '—' : '${dAge('${m['bd'] ?? ''}')} سنة';
     await showModalBottomSheet<void>(
@@ -1348,7 +1349,7 @@ class _DashPageState extends State<DashPage> {
                     : QrImageView(data: qrData, size: 170, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF14274A)), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF14274A))),
               ),
               const SizedBox(height: 10),
-              Text(isAdminCard ? 'كارت الأدمن · هوية بس، مش بيدخل' : 'كارت العضو', style: TextStyle(fontSize: 13, color: T.muted)),
+              Text(isAdminCard ? (identityOnly ? 'كارت الأدمن · هوية بس، مش بيدخل' : 'كارت الأدمن') : 'كارت العضو', style: TextStyle(fontSize: 13, color: T.muted)),
             ]),
           ),
           const SizedBox(height: 14),

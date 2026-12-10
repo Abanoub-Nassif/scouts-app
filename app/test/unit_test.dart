@@ -56,7 +56,12 @@ void main() {
     expect(cardToken('AbCdEfGhJkMnPqRsTuVwXy23456'), isNull);
   });
 
-  test('an admin card carries identity, a member card carries the login token', () {
+  test('an admin card logs in with its token, the owner card is identity only', () {
+    final tok = randToken();
+    /* an admin's card is a login card, exactly like a member's */
+    expect(cardQrData({'n': 'كيرلس', 'r': 'stage', 'tok': tok}), endsWith('#q=$tok'));
+    expect(cardToken(cardQrData({'n': 'كيرلس', 'r': 'super', 'tok': tok})), tok);
+    /* an admin with no card yet shows who they are, not a credential */
     final id = cardQrData({'n': 'مريم جرجس', 'code': 'SC-1042', 'r': 'stage'});
     expect(id.startsWith('SCOUTS1.'), isTrue);
     final back = decodeIdentityCard(id)!;
@@ -65,8 +70,11 @@ void main() {
     expect(back['r'], 'stage');
     /* an identity card is not a card token: the scanner can never sign in with it */
     expect(cardToken(id), isNull);
-    final tok = randToken();
-    expect(cardQrData({'n': 'بيشوي', 'r': 'member', 'tok': tok}), endsWith('#q=$tok'));
+    /* the owner's card never carries a credential, even when the document has a token */
+    final own = cardQrData({'n': 'أبانوب نصيف', 'code': 'SC-1001', 'r': 'owner', 'tok': tok});
+    expect(own.startsWith('SCOUTS1.'), isTrue);
+    expect(cardToken(own), isNull);
+    expect(decodeIdentityCard(own)!['r'], 'owner');
     /* a plain member with no card has no QR at all */
     expect(cardQrData({'n': 'بيشوي', 'r': 'member'}), '');
   });

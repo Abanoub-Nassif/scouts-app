@@ -9,13 +9,14 @@ import 'site_tokens.dart';
 
 const cardSite = 'https://abanoub-nassif.github.io/scouts-app/';
 
-/// What a card QR carries. A member's card is a login token link; an admin's
-/// card carries identity only (the site's SCOUTS1 payload), so anyone who reads
-/// it knows whose card it is and cannot sign in with it.
+/// What a card QR carries, exactly like the site's enc(). A member's card and an
+/// admin's card are both a login token link; the owner's card never carries a
+/// credential (nobody, not even a super admin, takes the owner's account) and
+/// says who he is and nothing more.
 String cardQrData(Map<String, dynamic> m) {
   final tok = '${m['tok'] ?? ''}'.trim();
-  if (tok.isNotEmpty) return '$cardSite#q=$tok';
   final r = '${m['r'] ?? ''}'.trim();
+  if (r != 'owner' && tok.isNotEmpty) return '$cardSite#q=$tok';
   if (r.isNotEmpty && r != 'member') {
     final id = {'n': '${m['n'] ?? ''}', 'c': '${m['code'] ?? ''}', 'r': r};
     return 'SCOUTS1.' + base64Encode(utf8.encode(jsonEncode(id)));
