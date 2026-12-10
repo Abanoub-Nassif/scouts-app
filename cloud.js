@@ -326,6 +326,14 @@ function thumbUrl(u, w) {
   if (/\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;      /* already transformed (f_auto,q_auto,w_640/...) */
   return u.replace('/upload/', '/upload/f_auto,q_auto,w_' + w + '/');   /* lands before the version segment */
 }
+/* the copy the player streams. The original upload is what the phone camera produced (1080p,
+   several Mbps) and that is what used to stall; w_720 + q_auto:eco + h264/aac is ~20x smaller
+   and Cloudinary still answers byte ranges on it. The app does the same in data.dart playUrl(). */
+function playUrl(u) {
+  if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
+  if (/\/video\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;   /* already transformed */
+  return u.replace('/video/upload/', '/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/');
+}
 function postRow(id, d) {
   return {
     id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,

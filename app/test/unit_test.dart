@@ -78,4 +78,23 @@ void main() {
     /* a plain member with no card has no QR at all */
     expect(cardQrData({'n': 'بيشوي', 'r': 'member'}), '');
   });
+
+  test('a video is played from a 720p copy, not the original upload', () {
+    const orig = 'https://res.cloudinary.com/btzuhvgh/video/upload/v1700000000/scouts/clip.mp4';
+    expect(playableVideoUrl(orig), 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/v1700000000/scouts/clip.mp4');
+    const done = 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720,q_auto:eco/v1/clip.mp4';
+    expect(playableVideoUrl(done), done);
+    expect(playableVideoUrl('https://example.test/clip.mp4'), 'https://example.test/clip.mp4');
+    expect(playableVideoUrl(''), '');
+    const img = 'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg';
+    expect(playableVideoUrl(img), img);
+  });
+
+  test('media and library items hand the player the smaller copy', () {
+    final m = Media('video', 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
+    expect(m.playUrl, contains('/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/'));
+    final l = LibItem(id: 'x', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
+    expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/'));
+    expect(m.posterUrl, contains('/video/upload/so_0.5,w_720/'));
+  });
 }

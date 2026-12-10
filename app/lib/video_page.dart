@@ -55,7 +55,7 @@ class _VideoPageState extends State<VideoPage> {
     final l = widget.l;
     try {
       final p = await downloads.pathOf(l);
-      final ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(l.url));
+      final ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(l.playUrl));
       v = ctl;
       ctl.addListener(() { if (mounted) setState(() {}); });
       setState(() {});

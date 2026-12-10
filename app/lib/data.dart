@@ -24,6 +24,10 @@ class Media {
     if (RegExp(r'/upload/[a-z]+[_,][^/]*/').hasMatch(src)) return src;
     return src.replaceFirst('/upload/', '/upload/f_auto,q_auto,w_640/');
   }
+  /// what the player gets: a 720p copy instead of the original upload.
+  /// A phone clip is several MB per 10 seconds at full size, so the original stalls on a weak
+  /// connection; Cloudinary serves the smaller copy with byte ranges like any other file.
+  String get playUrl => playableVideoUrl(src);
   /// site posterOf(): explicit poster, else a Cloudinary frame for videos
   String get posterUrl {
     if (poster.isNotEmpty) return poster;
@@ -32,6 +36,15 @@ class Media {
     }
     return '';
   }
+}
+
+/// Cloudinary serves any size from the same URL. Videos used to be played exactly as uploaded,
+/// which is what made a published clip stall; w_720 + q_auto:eco + h264/aac is the copy the
+/// players get now (the site does the same in cloud.js playUrl()).
+String playableVideoUrl(String u) {
+  if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
+  if (RegExp(r'/video/upload/[a-z]+[_,][^/]*/').hasMatch(u)) return u; // already transformed
+  return u.replaceFirst('/video/upload/', '/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/');
 }
 
 class Post {
@@ -56,6 +69,8 @@ class Post {
 class LibItem {
   final String id, title, kind, stage, url, poster, size, dur, pid, provider;
   final int pin, ts, pages, col;
+  /// the library player streams this, not the original upload
+  String get playUrl => playableVideoUrl(url);
   LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0});
   factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
         id: id,

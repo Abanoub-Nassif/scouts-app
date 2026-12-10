@@ -82,7 +82,7 @@ function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)
  el.innerHTML=`<div class="p-head">${avMarkup(n.by,authorPhoto(n),'avatar pav')}<div class="p-who"><b>${n.by||'قادة المجموعة'}</b><small>${n.w||''}${n.adm?' · <span class="aud adm">أخبار الأدمنز</span>':(n.s&&SNAME[n.s]?' · <span class="aud">'+SNAME[n.s]+'</span>':'')}</small></div></div>`
   +(n.body?`<div class="pf-text">${n.body}</div>`:'')
   +(()=>{const ms=n.media||[],ims=ms.map((m,i)=>[m,i]).filter(x=>x[0].k!=='video');let h='';if(ims.length){h+=`<div class="pst">`+ims.map(([m,i],k)=>`<figure><img src="${m.src}" alt="" decoding="async" data-img="${n.id}:${i}">`+(ims.length>1?`<span class="pst-n">${k+1} / ${ims.length}</span>`:'')+`</figure>`).join('')+`</div>`}
-   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${m.src}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
+   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${playUrl(m.src)}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
 /* image viewer: zoom, pan, download */
 let ivM=null,ivS=1,ivX=0,ivY=0;
 function ivApply(){const im=$('#imgv-img');if(!im)return;im.style.transform=`translate(${ivX}px,${ivY}px) scale(${ivS})`;const z=$('#imgv-z');if(z)z.textContent=Math.round(ivS*100)+'%'}
