@@ -164,13 +164,27 @@ class NewsCard extends StatelessWidget {
         ],
         for (final m in p.media.where((x) => x.isVideo)) ...[
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(alignment: Alignment.center, children: [
-              Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
-                  child: m.posterUrl.isEmpty ? null : NetImg(m.posterUrl, fit: BoxFit.cover, error: const SizedBox.shrink())),
-              const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
-            ]),
+          // the card looks the same; tapping it opens the player, which streams the 720p copy
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: m.src.isEmpty
+                ? null
+                : () => Navigator.of(c).push(PageRouteBuilder(
+                      transitionDuration: M.sheet,
+                      pageBuilder: (_, __, ___) => VideoPage(
+                        LibItem(id: 'post-${p.id}', title: p.title.isEmpty ? 'فيديو' : p.title, kind: 'video', url: m.src, poster: m.posterUrl),
+                        autoStart: true,
+                      ),
+                      transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch),
+                    )),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(alignment: Alignment.center, children: [
+                Container(height: 170, width: double.infinity, color: const Color(0xFF141031),
+                    child: m.posterUrl.isEmpty ? null : NetImg(m.posterUrl, fit: BoxFit.cover, error: const SizedBox.shrink())),
+                const Icon(Icons.play_circle_outline, size: 44, color: Colors.white),
+              ]),
+            ),
           ),
         ],
       ]),
