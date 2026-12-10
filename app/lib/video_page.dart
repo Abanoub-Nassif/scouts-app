@@ -79,9 +79,10 @@ class _VideoPageState extends State<VideoPage> {
          player then reports no size and no length: the picture never draws. One request that
          reads its first chunk renders it (cloud.js prewarm). It runs beside the player, never
          in front of it: a slow network must not leave the page empty */
-      /* only a document without the 720 copy needs it: an upload from this build was already
-         rendered at upload time */
-      final needsWarm = p == null && widget.l.url720.isEmpty;
+      /* a document without the 720 copy needs it, and so does one whose stored URL was repaired on
+         the way here (a new level in the transformation is a copy Cloudinary has not rendered yet):
+         an upload from this build was already rendered at upload time */
+      final needsWarm = p == null && (widget.l.url720.isEmpty || widget.l.playUrl != widget.l.url720);
       final warm = needsWarm ? warmMedia(src) : Future<void>.value();
       var ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
       v = ctl;
