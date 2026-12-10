@@ -651,7 +651,7 @@ class _CapBoxState extends State<CapBox> {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: VideoFrame(
-          aspect: ready ? _v!.value.aspectRatio : null,
+          aspect: ready ? safeAspect(_v!.value) : null,
           radius: 14,
           /* the preview paints its own dark surface: the frame must not add one behind it */
           color: Colors.transparent,

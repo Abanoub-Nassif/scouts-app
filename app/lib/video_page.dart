@@ -77,8 +77,9 @@ class _VideoPageState extends State<VideoPage> {
       }
       /* a Cloudinary copy that has not been rendered yet streams with no byte ranges, and the
          player then reports no size and no length: the picture never draws. One request that
-         reads its first chunk renders it, so the player gets a real file (cloud.js prewarm) */
-      if (p == null) await warmMedia(src);
+         reads its first chunk renders it (cloud.js prewarm). It runs beside the player, never
+         in front of it: a slow network must not leave the page empty */
+      final warm = p == null ? warmMedia(src) : Future<void>.value();
       var ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
       v = ctl;
       ctl.addListener(() { if (mounted) setState(() {}); });
@@ -86,7 +87,7 @@ class _VideoPageState extends State<VideoPage> {
       await ctl.initialize();
       /* the player still has no picture size: render the copy and ask it again, once */
       if (p == null && ctl.value.size.width <= 0) {
-        await warmMedia(src);
+        await warm;
         await ctl.dispose();
         if (!mounted) return;
         ctl = VideoPlayerController.networkUrl(Uri.parse(src));

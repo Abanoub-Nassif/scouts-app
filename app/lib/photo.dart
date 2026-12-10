@@ -102,8 +102,8 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
 Future<void> warmMedia(String u) async {
   final client = http.Client();
   try {
-    final res = await client.send(http.Request('GET', Uri.parse(u))).timeout(const Duration(seconds: 25));
-    await res.stream.first.timeout(const Duration(seconds: 25));
+    final res = await client.send(http.Request('GET', Uri.parse(u))).timeout(const Duration(seconds: 4));
+    await res.stream.first.timeout(const Duration(seconds: 4));
   } catch (_) {}
   client.close();
 }
