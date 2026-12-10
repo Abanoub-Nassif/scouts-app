@@ -20,7 +20,7 @@ vm.createContext(c);vm.runInContext(code,c);
  const code=cs.slice(cs.indexOf('function v16'),cs.indexOf('function postRow'));
  const c2={};vm.createContext(c2);vm.runInContext(code,c2);
  const orig='https://res.cloudinary.com/btzuhvgh/video/upload/v1700000000/scouts/clip.mp4';
- const T=',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+ const T=',q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
  assert.equal(c2.playUrl(orig),'https://res.cloudinary.com/btzuhvgh/video/upload/w_720'+T+'/v1700000000/scouts/clip.mp4');
  /* both sides rounded to 16: 1080 is not, which is what paints a green pad on some decoders */
  const d1=c2.v720Dims(1080,1920);assert.equal(d1.w,720);assert.equal(d1.h,1280);
@@ -57,7 +57,7 @@ vm.createContext(c);vm.runInContext(code,c);
    +'\n'+as.slice(as.indexOf('function posterOf'),as.indexOf('function pMedia'));
  const c3={};vm.createContext(c3);vm.runInContext(code,c3);
  const H='https://res.cloudinary.com/btzuhvgh/video/upload';
- const T='c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+ const T='c_scale,w_720,h_1280,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
  const orig=H+'/v1700000000/scouts/clip.mp4';
  const want=H+'/so_0.5,w_720,q_auto,f_jpg/v1700000000/scouts/clip.jpg';
  /* Cloudinary follows the f_ before the extension, so an f_mp4 left in the chain came back as video */

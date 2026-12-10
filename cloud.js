@@ -430,7 +430,7 @@ function v720Trans(d, box) {
      is asked for: Cloudinary then takes the height from the clip's own shape, so a wrong height
      cannot turn a portrait clip landscape the way c_scale,w_1280,h_720 did */
   const size = !d ? 'w_720' : (box ? 'c_scale,w_' + d.w + ',h_' + d.h : 'c_scale,w_' + d.w);
-  return size + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+  return size + ',q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
 }
 function playUrl(u, d, box) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
@@ -440,11 +440,25 @@ function playUrl(u, d, box) {
 /* the 720 URL stored with the item at upload time; a video uploaded before this existed
    has no url720, so build the same URL from its own size when the doc carries w/h */
 function itemDims(o) { const w = +((o && o.w) || 0), h = +((o && o.h) || 0); return (w && h) ? v720Dims(w, h) : null; }
+/* a stored URL is cleaned on its way to the player: the level a phone's decoder refuses is
+   replaced (720x1280 at Main 3.1 is over that level's own limits), and the container is mp4, so the
+   path ends with .mp4 */
+function cleanUrl(u) {
+  if (!u || u.indexOf('/video/upload/') < 0) return u || '';
+  const out = u.replace(/vc_h264:main:3\.1/g, 'vc_h264:high:4.0');
+  const q = out.indexOf('?');
+  const path = q < 0 ? out : out.slice(0, q);
+  const tail = q < 0 ? '' : out.slice(q);
+  if (/\.(jpe?g|png|webp|gif|avif)$/i.test(path)) return out;
+  if (/\.(mov|m4v|3gp|webm|mkv|avi|mpg|mpeg)$/i.test(path)) return path.replace(/\.(mov|m4v|3gp|webm|mkv|avi|mpg|mpeg)$/i, '.mp4') + tail;
+  if (/\.mp4$/i.test(path)) return out;
+  return path + '.mp4' + tail;
+}
 function itemPlayUrl(o) {
   if (!o) return '';
-  if (o.url720) return o.url720;
-  if (o.no720) return o.url || o.src || '';   /* too big to transform: the upload itself */
-  return playUrl(o.url || o.src || '', itemDims(o));
+  if (o.url720) return cleanUrl(o.url720);
+  if (o.no720) return cleanUrl(o.url || o.src || '');   /* too big to transform: the upload itself */
+  return cleanUrl(playUrl(o.url || o.src || '', itemDims(o)));
 }
 /* a frame of the 720 copy, used as the card poster */
 function posterFrom720(u) {

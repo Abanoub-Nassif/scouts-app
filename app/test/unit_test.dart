@@ -85,7 +85,7 @@ void main() {
 
   test('a video is played from a 720p copy, not the original upload', () {
     const orig = 'https://res.cloudinary.com/btzuhvgh/video/upload/v1700000000/scouts/clip.mp4';
-    const t = ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+    const t = ',q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
     expect(playableVideoUrl(orig), 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720$t/v1700000000/scouts/clip.mp4');
     /* both sides a multiple of 16: a decoder that pads to 16 paints the pad green */
     final po = v720Dims(1080, 1920)!;
@@ -110,14 +110,27 @@ void main() {
     expect(playableVideoUrl(img), img);
   });
 
+  test('a stored clip URL is repaired on its way to the player', () {
+    /* the level a phone's decoder refuses is replaced, and the path ends with the container we
+       asked Cloudinary for: a browser decodes the old one, a hardware decoder shows black */
+    const old = 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/v1/scouts/a.mov';
+    final fixed = playableUrl(old);
+    expect(fixed, contains('vc_h264:high:4.0'));
+    expect(fixed.endsWith('/v1/scouts/a.mp4'), isTrue);
+    /* a poster keeps its own extension */
+    const jpg = 'https://res.cloudinary.com/btzuhvgh/video/upload/so_0.5,w_720,q_auto,f_jpg/v1/a.jpg';
+    expect(playableUrl(jpg), jpg);
+    expect(playableUrl('https://example.test/a.mov'), 'https://example.test/a.mov');
+  });
+
   test('media and library items hand the player the smaller copy', () {
     final m = Media('video', 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
-    expect(m.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
+    expect(m.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4/'));
     final l = LibItem(id: 'x', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
-    expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
+    expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4/'));
     expect(m.posterUrl, contains('/video/upload/so_0.5,w_720,q_auto,f_jpg/'));
     /* the copy stored at upload wins over building one, and the poster comes from it */
-    const stored = 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/v1/scouts/a.mp4';
+    const stored = 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4/v1/scouts/a.mp4';
     final s = LibItem(id: 'y', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/a.mp4', url720: stored, w: 1080, h: 1920, dur: '0:04');
     expect(s.playUrl, stored);
     /* the whole chain goes: leaving the f_mp4 in it made Cloudinary answer with the video */
@@ -128,7 +141,7 @@ void main() {
   test('the offline copy is the 720p transcode, and it really is an mp4', () {
     /* the upload was a phone .mov; what the phone keeps is Cloudinary's mp4 copy */
     final l = LibItem(id: 'v1', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/a.mov');
-    expect(downloads.sourceOf(l), contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
+    expect(downloads.sourceOf(l), contains('/video/upload/w_720,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4/'));
     expect(downloads.extOfUrl(l), 'mp4');
     /* nothing outside the media host reaches the player or the downloader, so a tampered
        document cannot make the phone fetch another host */
@@ -174,7 +187,7 @@ void main() {
 
   test('a poster is an image built from the 720 copy, and only the media host reaches a widget', () {
     const h = 'https://res.cloudinary.com/btzuhvgh/video/upload';
-    const t = 'c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+    const t = 'c_scale,w_720,h_1280,q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
     const orig = '$h/v1700000000/scouts/clip.mp4';
     const copy = '$h/$t/v1700000000/scouts/clip.mp4';
     const want = '$h/so_0.5,w_720,q_auto,f_jpg/v1700000000/scouts/clip.jpg';
