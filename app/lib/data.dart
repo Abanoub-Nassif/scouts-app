@@ -31,7 +31,16 @@ class Media {
   }
   /// what the player gets: the 720 copy stored at upload, or the same copy built from the
   /// clip's own size when the doc predates it.
-  String get playUrl => safeMediaUrl(playableUrl(url720.isNotEmpty ? url720 : (no720 ? src : playableVideoUrl(src, w: w, h: h))));
+  /// a clip the plan cannot transform is played as uploaded: rewriting that URL would ask for a
+  /// transformation the plan refuses on a file over 40 MB. A copy built here takes the same 720
+  /// box the site computes (v720Dims): the size stored with the item is the original's, so passing
+  /// it through would ask Cloudinary for a 1080p copy of a 1080p clip, the one thing this is for.
+  String get playUrl {
+    final d = v720Dims(w, h);
+    return safeMediaUrl(url720.isNotEmpty
+        ? playableUrl(url720)
+        : (no720 ? src : playableUrl(playableVideoUrl(src, w: d?.w ?? 0, h: d?.h ?? 0))));
+  }
   /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the copy
   String get posterUrl => posterFor(poster, playUrl);
 }
@@ -66,21 +75,23 @@ V720? v720Dims(int w, int h) {
 /// was applied, and the height then comes from the clip's own shape.
 String _v720Trans(int w, int h, bool box) =>
     (!box || w <= 0 || h <= 0 ? (w > 0 ? 'c_scale,w_$w' : 'w_720') : 'c_scale,w_$w,h_$h') +
-    ',q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
+    ',q_auto:eco,vc_h264:main:4.0,ac_aac,f_mp4';
 
 /// A stored clip URL is cleaned on its way to the player:
-/// - the level it was built with is replaced when it is the one a phone's decoder refuses. 720x1280
-///   at Main 3.1 is over that level's own limits (measured: a 60fps portrait clip came back
-///   720x1280@60 in Main 3.1), and a browser decodes it anyway while a hardware decoder shows a
-///   black screen;
+/// - the level it was built with is raised to Main 4.0: 720x1280 at 60fps is 216000 macroblocks a
+///   second, twice what Main 3.1 allows, and a phone's decoder refuses a stream over its level while
+///   a browser plays it anyway. Main is the profile every decoder reads, so only the level moves;
 /// - the container asked for is mp4 whatever the upload was called, so the path ends with .mp4.
+/// An image and a sound file keep their own extension: an .m4a sent through the video branch would
+/// be asked for as .m4a.mp4, which is a public id Cloudinary does not have.
 String playableUrl(String u) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
-  final out = u.replaceAll('vc_h264:main:3.1', 'vc_h264:high:4.0');
+  final out = u.replaceAll('vc_h264:main:3.1', 'vc_h264:main:4.0');
   final q = out.indexOf('?');
   final path = q < 0 ? out : out.substring(0, q);
   final tail = q < 0 ? '' : out.substring(q);
   if (RegExp(r'\.(jpe?g|png|webp|gif|avif)$', caseSensitive: false).hasMatch(path)) return out;
+  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(path)) return out;
   final video = RegExp(r'\.(mov|m4v|3gp|webm|mkv|avi|mpg|mpeg)$', caseSensitive: false);
   if (video.hasMatch(path)) return path.replaceFirst(video, '.mp4') + tail;
   if (RegExp(r'\.mp4$', caseSensitive: false).hasMatch(path)) return out;
@@ -89,6 +100,8 @@ String playableUrl(String u) {
 
 String playableVideoUrl(String u, {int w = 0, int h = 0, bool box = false}) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
+  // a recording is not a clip: a 720 video copy of it is a public id Cloudinary does not have
+  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(u)) return u;
   if (RegExp(r'/video/upload/[a-z]+[_,][^/]*/').hasMatch(u)) return u; // already transformed
   return u.replaceFirst('/video/upload/', '/video/upload/${_v720Trans(w, h, box)}/');
 }
@@ -108,6 +121,9 @@ String safeMediaUrl(String u) {
 String posterFor(String stored, String play) {
   final st = stored.trim();
   final isClip = RegExp(r'\.(mp4|mov|webm|m4v|3gp)(\?.*)?$', caseSensitive: false);
+  /// a recording has no frame to pull: the copy of a sound file asked for as an image is a
+  /// request Cloudinary answers with nothing
+  if (RegExp(r'\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$', caseSensitive: false).hasMatch(play)) return '';
   if (st.isNotEmpty && !st.contains('/video/upload/') && !isClip.hasMatch(st)) return safeMediaUrl(st);
   if (!RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(play)) return '';
   return safeMediaUrl(play
@@ -141,7 +157,12 @@ class LibItem {
   final bool no720;
   /// the library player streams this: the 720 copy stored at upload, or the same copy built
   /// from the clip's own size when the doc predates it
-  String get playUrl => safeMediaUrl(playableUrl(url720.isNotEmpty ? url720 : (no720 ? url : playableVideoUrl(url, w: w, h: h))));
+  String get playUrl {
+    final d = v720Dims(w, h);
+    return safeMediaUrl(url720.isNotEmpty
+        ? playableUrl(url720)
+        : (no720 ? url : playableUrl(playableVideoUrl(url, w: d?.w ?? 0, h: d?.h ?? 0))));
+  }
   /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the copy
   String get posterUrl => posterFor(poster, playUrl);
   LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0, this.url720 = '', this.w = 0, this.h = 0, this.no720 = false});

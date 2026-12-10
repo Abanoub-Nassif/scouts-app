@@ -430,10 +430,16 @@ function v720Trans(d, box) {
      is asked for: Cloudinary then takes the height from the clip's own shape, so a wrong height
      cannot turn a portrait clip landscape the way c_scale,w_1280,h_720 did */
   const size = !d ? 'w_720' : (box ? 'c_scale,w_' + d.w + ',h_' + d.h : 'c_scale,w_' + d.w);
-  return size + ',q_auto:eco,vc_h264:high:4.0,ac_aac,f_mp4';
+  /* Main at level 4.0: 720x1280 at 60fps is 216000 macroblocks a second, twice what Main 3.1
+     allows, and a phone's decoder refuses a stream over its level while a browser plays it anyway.
+     Main is the profile every decoder reads, so the level is the only thing raised */
+  return size + ',q_auto:eco,vc_h264:main:4.0,ac_aac,f_mp4';
 }
 function playUrl(u, d, box) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
+  /* a recording is not a clip: asking for a 720 video copy of it renames the public id and the
+     file goes 404. Cloudinary keeps audio under /video/upload/, so the extension decides */
+  if (/\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$/i.test(u)) return u;
   if (/\/video\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;   /* already transformed */
   return u.replace('/video/upload/', '/video/upload/' + v720Trans(d, box) + '/');
 }
@@ -441,15 +447,17 @@ function playUrl(u, d, box) {
    has no url720, so build the same URL from its own size when the doc carries w/h */
 function itemDims(o) { const w = +((o && o.w) || 0), h = +((o && o.h) || 0); return (w && h) ? v720Dims(w, h) : null; }
 /* a stored URL is cleaned on its way to the player: the level a phone's decoder refuses is
-   replaced (720x1280 at Main 3.1 is over that level's own limits), and the container is mp4, so the
-   path ends with .mp4 */
+   replaced, and the container asked for is mp4 whatever the upload was called, so the path ends
+   with .mp4. An image keeps its own extension, and so does a sound file: an .m4a sent through the
+   video branch would be asked for as .m4a.mp4, which is a public id Cloudinary does not have */
 function cleanUrl(u) {
   if (!u || u.indexOf('/video/upload/') < 0) return u || '';
-  const out = u.replace(/vc_h264:main:3\.1/g, 'vc_h264:high:4.0');
+  const out = u.replace(/vc_h264:main:3\.1/g, 'vc_h264:main:4.0');
   const q = out.indexOf('?');
   const path = q < 0 ? out : out.slice(0, q);
   const tail = q < 0 ? '' : out.slice(q);
   if (/\.(jpe?g|png|webp|gif|avif)$/i.test(path)) return out;
+  if (/\.(m4a|mp3|aac|wav|ogg|oga|opus|flac)$/i.test(path)) return out;
   if (/\.(mov|m4v|3gp|webm|mkv|avi|mpg|mpeg)$/i.test(path)) return path.replace(/\.(mov|m4v|3gp|webm|mkv|avi|mpg|mpeg)$/i, '.mp4') + tail;
   if (/\.mp4$/i.test(path)) return out;
   return path + '.mp4' + tail;
@@ -457,7 +465,9 @@ function cleanUrl(u) {
 function itemPlayUrl(o) {
   if (!o) return '';
   if (o.url720) return cleanUrl(o.url720);
-  if (o.no720) return cleanUrl(o.url || o.src || '');   /* too big to transform: the upload itself */
+  /* too big to transform: the upload itself, handed over exactly as it was stored. Rewriting it
+     would ask Cloudinary for a transformation the plan refuses on a file over 40 MB */
+  if (o.no720) return o.url || o.src || '';
   return cleanUrl(playUrl(o.url || o.src || '', itemDims(o)));
 }
 /* a frame of the 720 copy, used as the card poster */
@@ -1058,7 +1068,17 @@ renderView = function () {
   if (VIEW && VIEW.url) {
     const v = $('#v-el');
     /* the player takes the 720 copy like every other player: the original is what stalled */
-    if (v && !v.src) { v.src = itemPlayUrl(VIEW); }
+    if (v && !v.src) {
+      const u = itemPlayUrl(VIEW);
+      /* a URL that was rewritten on its way here (a different level, a different container) is a
+         copy Cloudinary has not rendered yet: it streams with no content-length and no byte
+         ranges, and the player then reports 0:00. One request renders it for good, so it runs
+         beside the player and the element is pointed at it again if the length never arrives
+         (the app does the same in video_page.dart) */
+      prewarm(u);
+      v.src = u;
+      setTimeout(() => { if (v && v.src === u && !(v.duration > 0)) v.src = u; }, 2500);
+    }
   }
 };
 

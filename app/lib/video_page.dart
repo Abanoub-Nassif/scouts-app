@@ -84,9 +84,22 @@ class _VideoPageState extends State<VideoPage> {
          an upload from this build was already rendered at upload time */
       final needsWarm = p == null && (widget.l.url720.isEmpty || widget.l.playUrl != widget.l.url720);
       final warm = needsWarm ? warmMedia(src) : Future<void>.value();
+      /* an ExoPlayer failure arrives through the value, not as an exception from initialize():
+         without this the page keeps a black frame and never says what the decoder refused */
+      void wire(VideoPlayerController c) {
+        c.addListener(() {
+          if (!mounted) return;
+          final e = c.value.errorDescription;
+          if (e != null && e.isNotEmpty && !failed) {
+            setState(() { failed = true; errDetail = e.length > 140 ? e.substring(0, 140) : e; });
+            return;
+          }
+          setState(() {});
+        });
+      }
       var ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
       v = ctl;
-      ctl.addListener(() { if (mounted) setState(() {}); });
+      wire(ctl);
       setState(() {});
       await ctl.initialize();
       /* the player still has no picture size: render the copy and ask it again, once */
@@ -96,7 +109,7 @@ class _VideoPageState extends State<VideoPage> {
         if (!mounted) return;
         ctl = VideoPlayerController.networkUrl(Uri.parse(src));
         v = ctl;
-        ctl.addListener(() { if (mounted) setState(() {}); });
+        wire(ctl);
         await ctl.initialize();
       }
       final last = await VidPos.load(l.id);
