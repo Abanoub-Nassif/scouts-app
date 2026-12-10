@@ -719,7 +719,7 @@ class _NameLoginState extends State<NameLogin> {
           height: 54, padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: t.dark ? const Color(0x12FFFFFF) : const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line, width: 1.5)),
           child: Row(children: [
-            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, cursorColor: t.navy2, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: TextStyle(color: t.muted, fontSize: 14)), style: TextStyle(fontSize: 15, color: t.ink))),
+            Expanded(child: TextField(controller: ctl, obscureText: pw && !show, textAlign: TextAlign.right, textDirection: TextDirection.rtl, textAlignVertical: TextAlignVertical.center, cursorColor: t.navy2, decoration: InputDecoration(border: InputBorder.none, hintText: label, hintStyle: TextStyle(color: t.muted, fontSize: 14)), style: TextStyle(fontSize: 15, color: t.ink))),
             if (pw) GestureDetector(onTap: () => setState(() => show = !show), child: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: t.muted, size: 20)),
           ]),
         ),
