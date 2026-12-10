@@ -8,3 +8,6 @@ app/android/local.properties
 key.properties
 .DS_Store
 tests/*.pdf
+
+# golden test failure artifacts
+app/test/failures/
