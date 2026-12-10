@@ -152,6 +152,7 @@ class _AudioPageState extends State<AudioPage> {
         setState(() => dlFailed = false);
         final ok = await downloads.download(l);
         if (mounted && !ok) setState(() => dlFailed = true);
+        if (ok) await downloads.export(l);
       },
       child: Container(
         height: 52, width: double.infinity, alignment: Alignment.center, clipBehavior: Clip.antiAlias,

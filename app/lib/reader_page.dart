@@ -117,6 +117,7 @@ class _ReaderPageState extends State<ReaderPage> {
       setState(() => dlFailed = false);
       final ok = await downloads.download(l);
       if (mounted && !ok) setState(() => dlFailed = true);
+      if (ok) await downloads.export(l);
     }, pri: !busy, fill: busy ? prog : null);
   }
 

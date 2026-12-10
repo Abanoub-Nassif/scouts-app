@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'bg_dl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -69,6 +70,24 @@ class Downloads extends ChangeNotifier {
       progress.remove(l.id);
       notifyListeners();
     }
+  }
+
+  static const _files = MethodChannel('com.marmina.scouts/files');
+
+  /// The offline copy is the app's own, the user cannot see it. After a download the same
+  /// file is written again into the phone's Download/Scouts through MediaStore, and the
+  /// phone shows a notification saying where it went. Returns the visible path.
+  Future<String?> export(LibItem l) async {
+    if (kIsWeb) return null;
+    final p = await pathOf(l);
+    if (p == null) return null;
+    final name = '${prettyLibTitle(l)}.${_ext(l)}';
+    final mime = l.kind == 'video' ? 'video/mp4' : l.kind == 'pdf' ? 'application/pdf' : 'audio/mpeg';
+    try {
+      final r = await _files.invokeMethod<String>('saveDownload', {'path': p, 'name': name, 'mime': mime});
+      if (r != null && r.startsWith('saved|')) return r.substring(6);
+    } catch (_) {}
+    return null;
   }
 
   Future<void> remove(LibItem l) async {

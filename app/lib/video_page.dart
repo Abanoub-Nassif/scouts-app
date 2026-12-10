@@ -28,6 +28,8 @@ class _VideoPageState extends State<VideoPage> {
   /// the poster's own aspect, read from the picture itself: the frame takes it so no
   /// empty strip is left beside a clip that is not 16:9
   double? posterAr;
+  /// the phone-visible path of the last export (Download/Scouts/...)
+  String dlPath = '';
 
   void _posterSize(int w, int h) {
     if (h <= 0 || w <= 0) return;
@@ -125,6 +127,8 @@ class _VideoPageState extends State<VideoPage> {
     final saved = downloads.has(l.id);
     final prog = downloads.progress[l.id];
     final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    /* where the phone's own copy landed, after a download */
+    final inPhone = dlPath;
     final poster = l.posterUrl;
     final note = failed
         ? 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.'
@@ -217,9 +221,14 @@ class _VideoPageState extends State<VideoPage> {
                 setState(() => dlFailed = false);
                 final ok = await downloads.download(l);
                 if (mounted && !ok) setState(() => dlFailed = true);
+                if (ok) {
+                  final where = await downloads.export(l);
+                  if (mounted && where != null) setState(() => dlPath = where);
+                }
               }, prog: prog)),
             ]),
             const SizedBox(height: 14),
+            if (inPhone.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('اتحفظ في التنزيلات · $inPhone', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A)))),
             if (note.isNotEmpty) Text(note, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
             if (failed) ...[
               const SizedBox(height: 10),
