@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fvp/fvp.dart' as fvp;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
 import 'qr.dart';
@@ -55,6 +56,10 @@ Future<void> wipeSess() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  /* fvp (libmdk/FFmpeg) takes over video_player's platform side: it decodes the formats and the
+     odd containers the phone's own player drops, which is the case where the sound plays and the
+     picture never arrives. One line here, and every VideoPlayerController in the app uses it */
+  fvp.registerWith();
   /* portrait only: the layout is built for a tall phone and does not turn */
   await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

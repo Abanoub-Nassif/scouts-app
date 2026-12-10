@@ -31,6 +31,7 @@ dependencies:
   pdfrx: ^1.0.100
   path_provider: ^2.1.4
   record: ^6.2.1
+  fvp: ^0.28.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
