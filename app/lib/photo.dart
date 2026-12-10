@@ -73,6 +73,10 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
   final dims = (w > 0 && h > 0) ? v720Dims(w, h) : null;
   if (dims == null || bytes > 40 * 1024 * 1024) {
     out['no720'] = '1';
+    /* the upload itself is played, but its frame is still an image: without it the page has
+       nothing to draw until the decoder delivers a picture */
+    final p0 = posterFor('', url);
+    if (p0.isNotEmpty) out['poster'] = p0;
     return out;
   }
   final u720 = playableVideoUrl(url, w: w, h: h);
