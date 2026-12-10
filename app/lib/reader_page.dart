@@ -43,6 +43,8 @@ class _ReaderPageState extends State<ReaderPage> {
   bool err = false;
   String? localPath;
   bool dlFailed = false;
+  /// where the phone's own copy landed after a download
+  String dlPath = '';
 
   void _sync() {
     if (!ctl.isReady) return;
@@ -117,7 +119,10 @@ class _ReaderPageState extends State<ReaderPage> {
       setState(() => dlFailed = false);
       final ok = await downloads.download(l);
       if (mounted && !ok) setState(() => dlFailed = true);
-      if (ok) await downloads.export(l);
+      if (ok) {
+        final where = await downloads.export(l);
+        if (mounted && where != null) setState(() => dlPath = where);
+      }
     }, pri: !busy, fill: busy ? prog : null);
   }
 
@@ -225,7 +230,14 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
         if (!full) Padding(
           padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 10),
-          child: _downloadBtn(c, l, navyT),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _downloadBtn(c, l, navyT),
+            if (dlPath.isNotEmpty) Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text('اتحفظ في التنزيلات · $dlPath', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, height: 1.7, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A))),
+            ),
+          ]),
         ),
         Expanded(
           child: Padding(

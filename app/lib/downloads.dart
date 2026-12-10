@@ -74,6 +74,19 @@ class Downloads extends ChangeNotifier {
 
   static const _files = MethodChannel('com.marmina.scouts/files');
 
+  /// the real extension of the stored file, taken from its URL: a recording is .m4a, not .mp3
+  String extOfUrl(LibItem l) {
+    final m = RegExp(r'\.([a-zA-Z0-9]{2,4})(?:\?|$)', caseSensitive: false).firstMatch(l.url);
+    final e = (m?.group(1) ?? '').toLowerCase();
+    const known = {'mp4', 'm4v', 'mov', 'webm', 'mkv', 'm4a', 'mp3', 'aac', 'wav', 'ogg', 'pdf'};
+    return known.contains(e) ? e : _ext(l);
+  }
+
+  static const _mimes = {
+    'mp4': 'video/mp4', 'm4v': 'video/mp4', 'mov': 'video/quicktime', 'webm': 'video/webm', 'mkv': 'video/x-matroska',
+    'm4a': 'audio/mp4', 'mp3': 'audio/mpeg', 'aac': 'audio/aac', 'wav': 'audio/wav', 'ogg': 'audio/ogg', 'pdf': 'application/pdf',
+  };
+
   /// The offline copy is the app's own, the user cannot see it. After a download the same
   /// file is written again into the phone's Download/Scouts through MediaStore, and the
   /// phone shows a notification saying where it went. Returns the visible path.
@@ -81,8 +94,9 @@ class Downloads extends ChangeNotifier {
     if (kIsWeb) return null;
     final p = await pathOf(l);
     if (p == null) return null;
-    final name = '${prettyLibTitle(l)}.${_ext(l)}';
-    final mime = l.kind == 'video' ? 'video/mp4' : l.kind == 'pdf' ? 'application/pdf' : 'audio/mpeg';
+    final ext = extOfUrl(l);
+    final name = '${prettyLibTitle(l)}.$ext';
+    final mime = _mimes[ext] ?? 'application/octet-stream';
     try {
       final r = await _files.invokeMethod<String>('saveDownload', {'path': p, 'name': name, 'mime': mime});
       if (r != null && r.startsWith('saved|')) return r.substring(6);

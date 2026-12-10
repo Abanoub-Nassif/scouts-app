@@ -54,28 +54,34 @@ class MainActivity: FlutterActivity() {
                 val mime = call.argument<String>("mime") ?: "application/octet-stream"
                 val f = File(path)
                 if (!f.exists()) { result.error("missing", "file missing", null); return@setMethodCallHandler }
-                try {
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Scouts")
-                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                /* a 70-100 MB copy must never run on the main thread: the UI would freeze */
+                Thread {
+                    var saved: String? = null
+                    var failure: String? = null
+                    try {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            val values = ContentValues().apply {
+                                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Scouts")
+                                put(MediaStore.MediaColumns.IS_PENDING, 1)
+                            }
+                            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("insert failed")
+                            try {
+                                contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } } ?: throw Exception("write failed")
+                                values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
+                                notifyDone(uri, mime, name, true)
+                                saved = "saved|Download/Scouts/" + name
+                            } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
+                        } else {
+                            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Scouts"); dir.mkdirs()
+                            val out = File(dir, name)
+                            f.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+                            saved = "saved|Download/Scouts/" + name
                         }
-                        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("insert failed")
-                        try {
-                            contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } } ?: throw Exception("write failed")
-                            values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0); contentResolver.update(uri, values, null, null)
-                            notifyDone(uri, mime, name, true)
-                            result.success("saved|Download/Scouts/" + name)
-                        } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
-                    } else {
-                        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Scouts"); dir.mkdirs()
-                        val out = File(dir, name)
-                        f.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o) } }
-                        result.success("saved|Download/Scouts/" + name)
-                    }
-                } catch (e: Exception) { result.error("failed", e.message, null) }
+                    } catch (e: Exception) { failure = e.message }
+                    runOnUiThread { if (saved != null) result.success(saved) else result.error("failed", failure, null) }
+                }.start()
                 return@setMethodCallHandler
             }
             val bytes = call.argument<ByteArray>("bytes")

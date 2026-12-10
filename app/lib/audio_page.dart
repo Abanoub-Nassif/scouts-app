@@ -49,6 +49,8 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   bool dlFailed = false;
+  /// where the phone's own copy landed after a download
+  String dlPath = '';
   void _dl() { if (mounted) setState(() {}); }
 
   Future<void> _load() async {
@@ -133,6 +135,11 @@ class _AudioPageState extends State<AudioPage> {
               ]),
               const SizedBox(height: 14),
               _dlBtn(t, l),
+              if (dlPath.isNotEmpty) Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text('اتحفظ في التنزيلات · $dlPath', textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, height: 1.7, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A))),
+              ),
               if (failed) Padding(padding: const EdgeInsets.only(top: 14), child: Text('الملف مش متاح دلوقتي، جرّب تاني بعد شوية.', style: TextStyle(fontSize: 13.5, color: t.muted, height: 1.7))),
             ]),
           ),
@@ -152,7 +159,10 @@ class _AudioPageState extends State<AudioPage> {
         setState(() => dlFailed = false);
         final ok = await downloads.download(l);
         if (mounted && !ok) setState(() => dlFailed = true);
-        if (ok) await downloads.export(l);
+        if (ok) {
+          final where = await downloads.export(l);
+          if (mounted && where != null) setState(() => dlPath = where);
+        }
       },
       child: Container(
         height: 52, width: double.infinity, alignment: Alignment.center, clipBehavior: Clip.antiAlias,
