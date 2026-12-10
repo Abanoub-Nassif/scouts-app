@@ -258,6 +258,8 @@ class _DashPageState extends State<DashPage> {
     required TextEditingController sz,
     required void Function(String pid) onPid,
     void Function(String name)? onName,
+    void Function(String name)? onTitleFilled,
+    void Function(Map<String, String> r)? onMeta,
     TextEditingController? durCtl,
     bool side = false,
   }) {
@@ -272,6 +274,7 @@ class _DashPageState extends State<DashPage> {
                the old kind, so it is dropped instead of saved under the new one */
             if (kindOf() != k0) { onBusy(false); return; }
             u.text = r['url']!;
+            onMeta?.call(r);
             onPid(r['pid']!);
             onName?.call(f.name);
             sz.text = '${(f.size / 1048576).toStringAsFixed(1)} MB';
@@ -283,9 +286,11 @@ class _DashPageState extends State<DashPage> {
             }
             /* a phone file name is a UUID or a camera name: it must never become the item's
                title. Fill a readable label instead, the admin can still type over it */
+            /* Bebo: the title is the name he types and only that, so the form is never
+               filled from the file's own name */
             if (t.text.trim().isEmpty) {
               final base = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
-              t.text = looksLikeFileId(base) ? prettyTitle('', kind: k == 'audio' ? 'تسجيل' : k == 'video' ? 'فيديو' : 'ملف') : base;
+              if (!looksLikeFileId(base)) { t.text = base; onTitleFilled?.call(base); }
             }
           } catch (e) {
             toast('الرفع فشل، جرب تاني', true);
@@ -332,7 +337,19 @@ class _DashPageState extends State<DashPage> {
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: th.dark ? const Color(0xFF8B7DFF) : const Color(0xFF4A3D99), width: 1.4)),
           );
     String kind = presetKind, aud = isSup ? 'all' : ownStage, upPid = '';
-    String capPath = '', capName = '', upName = '';
+    String capPath = '', capName = '', upName = '', autoName = '';
+    /* what the upload said about a clip: url720, its shape, the poster, the length */
+    Map<String, String> vmeta = {};
+    /* the trash on a picked video or recording clears the pick and puts the form
+       back to empty: no stale upload url, no auto-filled name, no leftover
+       size or length, so a save after clearing can never post the old file */
+    void clearPick(StateSetter set) {
+      capPath = ''; capName = ''; upName = ''; upPid = ''; u.text = ''; vmeta = {};
+      sz.text = ''; dur.text = '';
+      if (autoName.isNotEmpty && t.text.trim() == autoName) t.text = '';
+      autoName = '';
+      set(() {});
+    }
     /* read only, filled from the file itself: name, size, duration when it has one */
     String details() {
       final name = capName.isNotEmpty ? capName : upName;
@@ -351,7 +368,7 @@ class _DashPageState extends State<DashPage> {
         try {
           final f = File(capPath);
           final r = await uploadPath(capPath, capName.isEmpty ? 'ملف' : capName, kind, f.existsSync() ? f.lengthSync() : 0);
-          uu = r['url']!; upPid = r['pid']!;
+          uu = r['url']!; upPid = r['pid']!; vmeta = r;
         } catch (_) {
           set(() { saving = false; err = 'الرفع فشل، جرب تاني'; });
           return;
@@ -362,10 +379,20 @@ class _DashPageState extends State<DashPage> {
       if (!c.mounted) return;
       if (uu.isEmpty) { set(() { saving = false; err = 'ارفع الملف الأول'; }); return; }
       try {
+        final vw = int.tryParse(vmeta['w'] ?? '') ?? 0, vh = int.tryParse(vmeta['h'] ?? '') ?? 0;
         await FirebaseFirestore.instance.collection('library').add({
           'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': t.text.trim(), 'url': uu,
-          'sz': sz.text.trim(), 'dur': dur.text.trim(), if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
+          'sz': sz.text.trim(), 'dur': dur.text.trim().isNotEmpty ? dur.text.trim() : (vmeta['dur'] ?? ''),
+          if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
           'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+          /* the same fields the site writes for a clip (cloud.js videoFields): without them the
+             app built a w_720 copy of an odd shape (720x405 paints a green pad) and a fresh
+             transformation showed 0:00 */
+          if ((vmeta['url720'] ?? '').isNotEmpty) 'url720': vmeta['url720'],
+          if (vw > 0 && vh > 0) 'w': vw,
+          if (vw > 0 && vh > 0) 'h': vh,
+          if ((vmeta['poster'] ?? '').isNotEmpty) 'poster': vmeta['poster'],
+          if (vmeta['no720'] == '1') 'no720': 1,
         });
       } catch (_) {
         set(() { saving = false; err = 'مش قادر أحفظ'; });
@@ -389,39 +416,39 @@ class _DashPageState extends State<DashPage> {
                   engine: widget.recEngine,
                   next: libUpload(
                     set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
-                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, side: true,
+                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, onTitleFilled: (n) => autoName = n, onMeta: (r) => vmeta = r, side: true,
                   ),
                   onRecorded: (path, name, bytes, secs) {
                     capPath = path; capName = name;
-                    if (t.text.trim().isEmpty) t.text = 'تسجيل صوتي';
+                    if (t.text.trim().isEmpty) { autoName = 'تسجيل صوتي'; t.text = autoName; }
                     sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
                     dur.text = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
                     set(() {});
                   },
-                  onCleared: () => set(() { capPath = ''; capName = ''; sz.text = ''; dur.text = ''; }),
+                  onCleared: () => clearPick(set),
                 ),
               if (kind == 'video')
                 CapBox(
                   picker: widget.camPick,
                   next: libUpload(
                     set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
-                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, side: true,
+                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, onTitleFilled: (n) => autoName = n, onMeta: (r) => vmeta = r, side: true,
                   ),
                   onCaptured: (path, name, bytes, ms) {
                     capPath = path; capName = name;
-                    if (t.text.trim().isEmpty) t.text = name.replaceAll(RegExp(r'\.[^.]+$'), '');
+                    if (t.text.trim().isEmpty) { autoName = name.replaceAll(RegExp(r'\.[^.]+$'), ''); t.text = autoName; }
                     sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
                     if (ms > 0) { final s2 = ms ~/ 1000; dur.text = '${s2 ~/ 60}:${(s2 % 60).toString().padLeft(2, '0')}'; }
                     set(() {});
                   },
-                  onCleared: () => set(() { capPath = ''; capName = ''; sz.text = ''; dur.text = ''; }),
+                  onCleared: () => clearPick(set),
                 ),
               if (kind == 'pdf')
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: libUpload(
                     set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
-                    t: t, u: u, sz: sz, onPid: (pid) => upPid = pid, onName: (n) => upName = n,
+                    t: t, u: u, sz: sz, onPid: (pid) => upPid = pid, onName: (n) => upName = n, onTitleFilled: (n) => autoName = n, onMeta: (r) => vmeta = r,
                   ),
                 ),
               if (details().isNotEmpty)
@@ -1360,7 +1387,7 @@ class _DashPageState extends State<DashPage> {
           SizedBox(width: 104, height: 96, child: l.poster.isNotEmpty ? NetImg(l.poster, fit: BoxFit.cover, error: libArt(l)) : libArt(l)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.4)),
+            if (prettyLibTitle(l).isNotEmpty) Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading, height: 1.4)),
             const SizedBox(height: 4),
             Text('${l.kind == 'pdf' ? 'PDF' : audio ? 'صوتية' : vid ? 'فيديو' : l.kind}${l.size.isEmpty ? '' : ' · ${l.size}'} · ${d.stageLabel(l.stage)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
             if (audio) const Padding(padding: EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.play_circle_fill_rounded, size: 22, color: navy), SizedBox(width: 6), Text('شغّل الصوت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: navy))])),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouts_app/data.dart';
+import 'package:scouts_app/downloads.dart';
 import 'package:scouts_app/qr.dart';
 import 'package:scouts_app/dash.dart' show siteLink, randToken, randDigits;
 
@@ -81,7 +82,17 @@ void main() {
 
   test('a video is played from a 720p copy, not the original upload', () {
     const orig = 'https://res.cloudinary.com/btzuhvgh/video/upload/v1700000000/scouts/clip.mp4';
-    expect(playableVideoUrl(orig), 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/v1700000000/scouts/clip.mp4');
+    const t = ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+    expect(playableVideoUrl(orig), 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720$t/v1700000000/scouts/clip.mp4');
+    /* both sides a multiple of 16: a decoder that pads to 16 paints the pad green */
+    final po = v720Dims(1080, 1920)!;
+    expect([po.w, po.h], [720, 1280]);
+    final la = v720Dims(1920, 1080)!;
+    expect([la.w, la.h], [1280, 720]);
+    final sq = v720Dims(1000, 1000)!;
+    expect([sq.w, sq.h], [720, 720]);
+    expect(v720Dims(0, 0), isNull);
+    expect(playableVideoUrl(orig, w: 720, h: 1280), 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280$t/v1700000000/scouts/clip.mp4');
     const done = 'https://res.cloudinary.com/btzuhvgh/video/upload/w_720,q_auto:eco/v1/clip.mp4';
     expect(playableVideoUrl(done), done);
     expect(playableVideoUrl('https://example.test/clip.mp4'), 'https://example.test/clip.mp4');
@@ -92,10 +103,33 @@ void main() {
 
   test('media and library items hand the player the smaller copy', () {
     final m = Media('video', 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
-    expect(m.playUrl, contains('/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/'));
+    expect(m.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
     final l = LibItem(id: 'x', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/a.mp4');
-    expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/'));
-    expect(m.posterUrl, contains('/video/upload/so_0.5,w_720/'));
+    expect(l.playUrl, contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
+    expect(m.posterUrl, contains('/video/upload/so_0.5,w_720,q_auto,f_jpg/'));
+    /* the copy stored at upload wins over building one, and the poster comes from it */
+    const stored = 'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/v1/scouts/a.mp4';
+    final s = LibItem(id: 'y', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/a.mp4', url720: stored, w: 1080, h: 1920, dur: '0:04');
+    expect(s.playUrl, stored);
+    /* the whole chain goes: leaving the f_mp4 in it made Cloudinary answer with the video */
+    expect(s.posterUrl, 'https://res.cloudinary.com/btzuhvgh/video/upload/so_0.5,w_720,q_auto,f_jpg/v1/scouts/a.jpg');
+    expect(s.dur, '0:04');
+  });
+
+  test('the offline copy is the 720p transcode, and it really is an mp4', () {
+    /* the upload was a phone .mov; what the phone keeps is Cloudinary's mp4 copy */
+    final l = LibItem(id: 'v1', kind: 'video', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/a.mov');
+    expect(downloads.sourceOf(l), contains('/video/upload/w_720,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4/'));
+    expect(downloads.extOfUrl(l), 'mp4');
+    /* nothing outside the media host reaches the player or the downloader, so a tampered
+       document cannot make the phone fetch another host */
+    final raw = LibItem(id: 'v2', kind: 'video', url: 'https://example.test/a.webm');
+    expect(downloads.sourceOf(raw), '');
+    expect(downloads.extOfUrl(raw), 'mp4');
+    /* audio is untouched, and a recording keeps its own extension */
+    final rec = LibItem(id: 'a1', kind: 'audio', url: 'https://res.cloudinary.com/btzuhvgh/video/upload/v1/scouts/r.m4a');
+    expect(downloads.sourceOf(rec), rec.url);
+    expect(downloads.extOfUrl(rec), 'm4a');
   });
 
   test('a phone file name never shows as a title', () {
@@ -111,9 +145,36 @@ void main() {
     expect(prettyTitle('ترانيم العيد', kind: 'فيديو'), 'ترانيم العيد');
     /* the UUID becomes a readable label with the item's date, the stored value is untouched */
     final ts = DateTime(2026, 12, 10, 21, 30).millisecondsSinceEpoch;
-    expect(prettyTitle('bf6f8127-7921-49b2-90c4-0022485f3a11', kind: 'فيديو', ts: ts), 'فيديو 10/12');
-    expect(prettyTitle('', kind: 'ملف', ts: ts), 'ملف 10/12');
-    expect(prettyLibTitle(LibItem(id: 'x', kind: 'audio', title: 'VID_20261210.mp3', ts: ts)), 'تسجيل 10/12');
+    /* Bebo: the title is the name he typed and only that, so nothing is invented */
+    expect(prettyTitle('bf6f8127-7921-49b2-90c4-0022485f3a11', kind: 'فيديو', ts: ts), '');
+    expect(prettyTitle('', kind: 'ملف', ts: ts), '');
+    expect(prettyLibTitle(LibItem(id: 'x', kind: 'audio', title: 'VID_20261210.mp3', ts: ts)), '');
+    /* the file on disk still needs a name */
+    expect(fileNameFor(LibItem(id: 'x', kind: 'video', title: 'VID_20261210.mp4', ts: ts)), 'فيديو 10/12');
     expect(prettyLibTitle(LibItem(id: 'x', kind: 'video', title: 'كورال', ts: ts)), 'كورال');
+  });
+
+  test('a poster is an image built from the 720 copy, and only the media host reaches a widget', () {
+    const h = 'https://res.cloudinary.com/btzuhvgh/video/upload';
+    const t = 'c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+    const orig = '$h/v1700000000/scouts/clip.mp4';
+    const copy = '$h/$t/v1700000000/scouts/clip.mp4';
+    const want = '$h/so_0.5,w_720,q_auto,f_jpg/v1700000000/scouts/clip.jpg';
+    /* the old builder left the f_mp4 chain in and Cloudinary answered with the video itself */
+    expect(posterFor('$h/so_0.5,w_720,q_auto/$t/v1700000000/scouts/clip.jpg', copy), want);
+    expect(posterFor('', copy), want);
+    expect(posterFor('', orig), want);
+    /* a real image poster is kept */
+    expect(posterFor('https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg', copy),
+        'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg');
+    /* nothing but https on the media host is handed to the player or an image widget */
+    expect(safeMediaUrl(want), want);
+    expect(safeMediaUrl('http://res.cloudinary.com/btzuhvgh/video/upload/a.mp4'), '');
+    expect(safeMediaUrl('https://evil.test/a.mp4'), '');
+    expect(safeMediaUrl('javascript:alert(1)'), '');
+    expect(safeMediaUrl(''), '');
+    final m = Media('video', 'https://evil.test/a.mp4', '', '', '', '', '', 0, 0, '', false);
+    expect(m.playUrl, '');
+    expect(m.posterUrl, '');
   });
 }

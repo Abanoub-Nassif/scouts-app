@@ -172,7 +172,8 @@ class NewsCard extends StatelessWidget {
                 : () => Navigator.of(c).push(PageRouteBuilder(
                       transitionDuration: M.sheet,
                       pageBuilder: (_, __, ___) => VideoPage(
-                        LibItem(id: 'post-${p.id}', title: p.title.isEmpty ? 'فيديو' : p.title, kind: 'video', url: m.src, poster: m.posterUrl),
+                        LibItem(id: 'post-${p.id}', title: p.title, kind: 'video', url: m.src, poster: m.posterUrl,
+                            url720: m.url720, w: m.w, h: m.h, no720: m.no720, dur: m.dur),
                         autoStart: true,
                       ),
                       transitionsBuilder: (_, a, __, ch) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: M.ease), child: ch),
@@ -377,7 +378,7 @@ class LibTile extends StatelessWidget {
     final body = Padding(
       padding: const EdgeInsets.fromLTRB(3, 8, 3, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
+        if (prettyLibTitle(l).isNotEmpty) Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.heading, height: 1.5)),
         const SizedBox(height: 3),
         Text('$kindName${l.size.isEmpty ? '' : ' · ${l.size}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.6)),
       ]),

@@ -11,40 +11,84 @@ const defaultStages = [
 ];
 
 class Media {
-  final String k, src, pid, provider, thumb, poster;
-  Media(this.k, this.src, [this.pid = '', this.provider = '', this.thumb = '', this.poster = '']);
+  final String k, src, pid, provider, thumb, poster, url720, dur;
+  final int w, h;
+  /// the clip is too big for the free plan's transformation, so the upload itself is played
+  final bool no720;
+  Media(this.k, this.src, [this.pid = '', this.provider = '', this.thumb = '', this.poster = '',
+      this.url720 = '', this.w = 0, this.h = 0, this.dur = '', this.no720 = false]);
   /// the site treats everything that is not 'video' as an image (stored kinds vary: img, image, photo...)
   bool get isVideo => k == 'video';
   /// the site's thumbUrl() (cloud.js): a card takes a 640px copy instead of the
   /// original upload, and only a Cloudinary image is touched at all
-  String get thumbUrl {
+  String get thumbUrl => safeMediaUrl(_thumbUrl);
+  String get _thumbUrl {
     if (thumb.isNotEmpty) return thumb;
     if (src.isEmpty || !src.contains('res.cloudinary.com') || !src.contains('/upload/')) return src;
     if (src.contains('/video/upload/')) return src;
     if (RegExp(r'/upload/[a-z]+[_,][^/]*/').hasMatch(src)) return src;
     return src.replaceFirst('/upload/', '/upload/f_auto,q_auto,w_640/');
   }
-  /// what the player gets: a 720p copy instead of the original upload.
-  /// A phone clip is several MB per 10 seconds at full size, so the original stalls on a weak
-  /// connection; Cloudinary serves the smaller copy with byte ranges like any other file.
-  String get playUrl => playableVideoUrl(src);
-  /// site posterOf(): explicit poster, else a Cloudinary frame for videos
-  String get posterUrl {
-    if (poster.isNotEmpty) return poster;
-    if (RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(src)) {
-      return src.replaceFirst('/video/upload/', '/video/upload/so_0.5,w_720/').replaceFirst(RegExp(r'\.(mp4|mov|webm|m4v)(\?.*)?$', caseSensitive: false), '.jpg');
-    }
-    return '';
-  }
+  /// what the player gets: the 720 copy stored at upload, or the same copy built from the
+  /// clip's own size when the doc predates it.
+  String get playUrl => safeMediaUrl(url720.isNotEmpty ? url720 : (no720 ? src : playableVideoUrl(src, w: w, h: h)));
+  /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the copy
+  String get posterUrl => posterFor(poster, playUrl);
 }
 
 /// Cloudinary serves any size from the same URL. Videos used to be played exactly as uploaded,
-/// which is what made a published clip stall; w_720 + q_auto:eco + h264/aac is the copy the
-/// players get now (the site does the same in cloud.js playUrl()).
-String playableVideoUrl(String u) {
+/// which is what made a published clip stall; a 720p h264/aac copy is ~6x smaller and Cloudinary
+/// answers byte ranges on it. Both sides are rounded to a multiple of 16 because some hardware
+/// decoders pad a frame up to 16 and paint the pad green (the site does the same in cloud.js).
+class V720 {
+  final int w, h;
+  const V720(this.w, this.h);
+}
+
+int _v16(num n) {
+  final r = (n / 16).round() * 16;
+  return r < 16 ? 16 : r;
+}
+
+/// the size of the 720 copy of a w x h clip: same shape, capped at 720x1280 portrait and
+/// 1280x720 landscape, every side a multiple of 16
+V720? v720Dims(int w, int h) {
+  if (w <= 0 || h <= 0) return null;
+  final portrait = h >= w;
+  final kw = (portrait ? 720 : 1280) / w, kh = (portrait ? 1280 : 720) / h;
+  final k = kw < kh ? (kw < 1 ? kw : 1.0) : (kh < 1 ? kh : 1.0);
+  return V720(_v16(w * k), _v16(h * k));
+}
+
+String _v720Trans(int w, int h) =>
+    (w > 0 && h > 0 ? 'c_scale,w_$w,h_$h' : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+
+String playableVideoUrl(String u, {int w = 0, int h = 0}) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;
   if (RegExp(r'/video/upload/[a-z]+[_,][^/]*/').hasMatch(u)) return u; // already transformed
-  return u.replaceFirst('/video/upload/', '/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/');
+  return u.replaceFirst('/video/upload/', '/video/upload/${_v720Trans(w, h)}/');
+}
+
+/// the site's safeUrl(): only an https URL on the media host may reach a player or an image
+/// widget. A post document is data, so a tampered one must not be able to make a member's
+/// phone request another host.
+String safeMediaUrl(String u) {
+  if (u.isEmpty) return '';
+  final p = Uri.tryParse(u);
+  return (p != null && p.scheme == 'https' && p.host == 'res.cloudinary.com') ? u : '';
+}
+
+/// the site's posterOf(): a stored poster that still points at the clip is not a poster. The
+/// older builder left the f_mp4 transformation in the URL and Cloudinary followed the f_ and
+/// answered with the video, so the frame is built from the 720 copy instead.
+String posterFor(String stored, String play) {
+  final st = stored.trim();
+  final isClip = RegExp(r'\.(mp4|mov|webm|m4v|3gp)(\?.*)?$', caseSensitive: false);
+  if (st.isNotEmpty && !st.contains('/video/upload/') && !isClip.hasMatch(st)) return safeMediaUrl(st);
+  if (!RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(play)) return '';
+  return safeMediaUrl(play
+      .replaceFirst(RegExp(r'/video/upload/(?:[a-z]+[_,][^/]*/)?'), '/video/upload/so_0.5,w_720,q_auto,f_jpg/')
+      .replaceFirst(isClip, '.jpg'));
 }
 
 class Post {
@@ -62,24 +106,21 @@ class Post {
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         adm: (d['adm'] == true || d['adm'] == 1) ? 1 : 0,
-        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String, (m['pid'] ?? '') as String, (m['provider'] ?? '') as String, (m['thumb'] ?? '') as String, (m['poster'] ?? '') as String)).where((m) => m.src.isNotEmpty).toList(),
+        media: ((d['media'] as List?) ?? const []).map((m) => Media((m['k'] ?? 'img') as String, (m['url'] ?? '') as String, (m['pid'] ?? '') as String, (m['provider'] ?? '') as String, (m['thumb'] ?? '') as String, (m['poster'] ?? '') as String, (m['url720'] ?? '') as String, (m['w'] ?? 0) is int ? (m['w'] ?? 0) as int : 0, (m['h'] ?? 0) is int ? (m['h'] ?? 0) as int : 0, (m['dur'] ?? '') as String, (m['no720'] == 1 || m['no720'] == true))).where((m) => m.src.isNotEmpty).toList(),
       );
 }
 
 class LibItem {
-  final String id, title, kind, stage, url, poster, size, dur, pid, provider;
-  final int pin, ts, pages, col;
-  /// the library player streams this, not the original upload
-  String get playUrl => playableVideoUrl(url);
-  /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the clip
-  String get posterUrl {
-    if (poster.isNotEmpty) return poster;
-    if (RegExp(r'res\.cloudinary\.com/.+/video/upload/').hasMatch(url)) {
-      return url.replaceFirst('/video/upload/', '/video/upload/so_0.5,w_720/').replaceFirst(RegExp(r'\.(mp4|mov|webm|m4v)(\?.*)?$', caseSensitive: false), '.jpg');
-    }
-    return '';
-  }
-  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0});
+  final String id, title, kind, stage, url, poster, size, dur, pid, provider, url720;
+  final int pin, ts, pages, col, w, h;
+  /// the clip is too big for the free plan's transformation, so the upload itself is played
+  final bool no720;
+  /// the library player streams this: the 720 copy stored at upload, or the same copy built
+  /// from the clip's own size when the doc predates it
+  String get playUrl => safeMediaUrl(url720.isNotEmpty ? url720 : (no720 ? url : playableVideoUrl(url, w: w, h: h)));
+  /// site posterOf(): the stored poster, else a frame Cloudinary pulls out of the copy
+  String get posterUrl => posterFor(poster, playUrl);
+  LibItem({required this.id, this.title = '', this.kind = 'pdf', this.stage = 'all', this.url = '', this.poster = '', this.size = '', this.dur = '', this.pid = '', this.provider = '', this.pin = 0, this.ts = 0, this.pages = 0, this.col = 0, this.url720 = '', this.w = 0, this.h = 0, this.no720 = false});
   factory LibItem.from(String id, Map<String, dynamic> d) => LibItem(
         id: id,
         title: (d['t'] ?? '') as String,
@@ -91,6 +132,10 @@ class LibItem {
         dur: (d['dur'] ?? '') as String,
         pid: (d['pid'] ?? '') as String,
         provider: (d['provider'] ?? '') as String,
+        url720: (d['url720'] ?? '') as String,
+        w: (d['w'] ?? 0) is int ? (d['w'] ?? 0) as int : 0,
+        h: (d['h'] ?? 0) is int ? (d['h'] ?? 0) as int : 0,
+        no720: d['no720'] == 1 || d['no720'] == true,
         pin: (d['pin'] == true || d['pin'] == 1) ? 1 : 0,
         ts: (d['ts'] ?? 0) is int ? (d['ts'] ?? 0) as int : 0,
         pages: (d['pg'] ?? 0) is int ? (d['pg'] ?? 0) as int : 0,
@@ -112,13 +157,20 @@ bool looksLikeFileId(String s) {
   return false;
 }
 
-/// What to show for a title: the stored title when a human wrote one, otherwise a readable
-/// label and the item's date. The stored value is never changed.
+/// What to show for a title: the stored title when a human wrote one, and nothing otherwise.
+/// Bebo: a file's title is the name he typed and only that, so a UUID or a camera file name
+/// never turns into "فيديو 10/12".
 String prettyTitle(String raw, {String kind = 'ملف', int ts = 0}) {
   final v = raw.trim();
-  if (v.isNotEmpty && !looksLikeFileId(v)) return v;
-  final d = ts > 0 ? DateTime.fromMillisecondsSinceEpoch(ts) : DateTime.now();
-  return '$kind ${d.day}/${d.month}';
+  return (v.isNotEmpty && !looksLikeFileId(v)) ? v : '';
+}
+
+/// the name a downloaded file gets on disk: the title, or a kind and date when there is none
+String fileNameFor(LibItem l) {
+  final t = prettyTitle(l.title, kind: l.kind == 'audio' ? 'تسجيل' : l.kind == 'video' ? 'فيديو' : 'ملف', ts: l.ts);
+  if (t.isNotEmpty) return t;
+  final d = l.ts > 0 ? DateTime.fromMillisecondsSinceEpoch(l.ts) : DateTime.now();
+  return '${l.kind == 'audio' ? 'تسجيل' : l.kind == 'video' ? 'فيديو' : 'ملف'} ${d.day}/${d.month}';
 }
 
 String ago(int ts) {
@@ -133,7 +185,7 @@ String ago(int ts) {
   return 'منذ ${s ~/ 2592000} شهر';
 }
 
-/// what a library item shows as its name, in the app: never a raw file name
+/// what a library item shows as its name, in the app: the title he typed, or nothing
 String prettyLibTitle(LibItem l) =>
     prettyTitle(l.title, kind: l.kind == 'audio' ? 'تسجيل' : l.kind == 'video' ? 'فيديو' : 'ملف', ts: l.ts);
 

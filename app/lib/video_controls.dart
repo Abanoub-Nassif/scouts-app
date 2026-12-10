@@ -34,7 +34,9 @@ class VideoControls extends StatefulWidget {
   final bool full;
   final VoidCallback onFullscreen;
   final Future<void> Function() onStart;
-  const VideoControls({super.key, required this.c, required this.full, required this.onFullscreen, required this.onStart});
+  /// the clip's length from the document, used when the stream itself reports 0:00
+  final Duration? total;
+  const VideoControls({super.key, required this.c, required this.full, required this.onFullscreen, required this.onStart, this.total});
   @override
   State<VideoControls> createState() => _VideoControlsState();
 }
@@ -82,7 +84,7 @@ class _VideoControlsState extends State<VideoControls> {
   @override
   Widget build(BuildContext context) {
     final v = c.value;
-    final total = v.duration.inMilliseconds / 1000.0;
+    final total = (v.duration > Duration.zero ? v.duration : (widget.total ?? v.duration)).inMilliseconds / 1000.0;
     final pos = drag ?? v.position.inMilliseconds / 1000.0;
     final buf = v.buffered.isEmpty ? 0.0 : v.buffered.last.end.inMilliseconds / 1000.0;
     return Directionality(
@@ -135,7 +137,7 @@ class _VideoControlsState extends State<VideoControls> {
                 ),
                 Row(children: [
                   const SizedBox(width: 6),
-                  Text('${fmtDur(Duration(milliseconds: (pos * 1000).round()))} / ${fmtDur(v.duration)}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  Text('${fmtDur(Duration(milliseconds: (pos * 1000).round()))} / ${fmtDur(v.duration > Duration.zero ? v.duration : (widget.total ?? v.duration))}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
                   const Spacer(),
                   PopupMenuButton<double>(
                     tooltip: 'السرعة', color: const Color(0xFF1B1740), initialValue: speed,
@@ -185,7 +187,8 @@ class _SeekBar extends StatelessWidget {
 class FullscreenVideo extends StatefulWidget {
   final VideoPlayerController c;
   final Future<void> Function() onStart;
-  const FullscreenVideo(this.c, this.onStart, {super.key});
+  final Duration? total;
+  const FullscreenVideo(this.c, this.onStart, {super.key, this.total});
   @override
   State<FullscreenVideo> createState() => _FullscreenVideoState();
 }
@@ -211,7 +214,7 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
         backgroundColor: Colors.black,
         body: Stack(fit: StackFit.expand, children: [
           Center(child: AspectRatio(aspectRatio: widget.c.value.aspectRatio, child: VideoPlayer(widget.c))),
-          VideoControls(c: widget.c, full: true, onFullscreen: () => Navigator.of(context).pop(), onStart: widget.onStart),
+          VideoControls(c: widget.c, full: true, onFullscreen: () => Navigator.of(context).pop(), onStart: widget.onStart, total: widget.total),
         ]),
       );
 }

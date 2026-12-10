@@ -19,17 +19,16 @@ function prettyName(raw,kind){
   const d=new Date();
   return (kind==='audio'?'تسجيل':kind==='video'?'فيديو':'ملف')+' '+d.getDate()+'/'+(d.getMonth()+1);
 }
-/* what an item shows as its name: the stored title when a human wrote one, otherwise a readable
-   label and the item's date. The stored value itself never changes. */
+/* what an item shows as its name: the stored title when a human wrote one, otherwise nothing.
+   Bebo: a file's title is the name he typed and only that, no date and no "فيديو 10/12". */
 function prettyRaw(l){
   const t=String((l&&l.t)||'').trim();
-  if(t&&!looksLikeFileId(t))return t;
-  const kind=(l&&l.k)==='audio'?'تسجيل':(l&&l.k)==='video'?'فيديو':'ملف';
-  const ts=+((l&&l.ts)||0),d=ts>0?new Date(ts):new Date();
-  return kind+' '+d.getDate()+'/'+(d.getMonth()+1);
+  return (t&&!looksLikeFileId(t))?t:'';
 }
 /* libRow already escaped the stored title: escaping again would show &amp;amp; */
 function prettyT(l){return prettyRaw(l)}
+/* an item whose stored title is a file id shows the name of its kind instead of a blank line */
+function kindName(l){const k=String((l&&l.k)||'');return k==='video'?'فيديو':(k==='audio'?'صوت':'ملف')}
 function unesc(s){return String(s==null?'':s).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&')}
 function safeUrl(u){u=String(u||'');return /^(https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-\/.%~]+|blob:https:\/\/[A-Za-z0-9_.\-:]+\/[A-Za-z0-9\-]+)$/.test(u)?u:''}
 function safePhoto(u){u=String(u||'');return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:safeUrl(u)}
@@ -90,7 +89,16 @@ let lastTabIdx;
 function renderTabs(){if(!document.querySelector('.tabbar'))return;const vis=document.querySelector('.page.show .tabbar');$$('.tabbar').forEach(tb=>{const act=tb.dataset.tabs;tb.innerHTML='<span class="tab-ind"></span>'+TABS.map(([k,t,ic])=>`<div class="${k===act?'on':''}" data-go="${k}"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i>${t}</div>`).join('');const ind=tb.querySelector('.tab-ind'),ni=TABS.findIndex(x=>x[0]===act);if(ni<0)return;if(tb===vis){if(lastTabIdx!==undefined&&lastTabIdx!==ni){ind.style.transition='none';ind.style.setProperty('--i',lastTabIdx);void ind.offsetWidth;ind.style.transition='';ind.style.setProperty('--i',ni)}else ind.style.setProperty('--i',ni);lastTabIdx=ni}else ind.style.setProperty('--i',ni)})}
 NEWS.forEach((n,i)=>{n.id='n'+(i+1);if(i<2)n.pin=1;if(n.vid)n.media=[{k:'video',src:'data:'+SAMPLE.video.t+';base64,'+SAMPLE.video.d}]});
 /* ===== post detail, video cards, image viewer ===== */
-function posterOf(m){if(!m)return '';if(m.poster)return m.poster;const s=String(m.src||'');if(/res\.cloudinary\.com\/.+\/video\/upload\//.test(s))return s.replace('/video/upload/','/video/upload/so_0.5,w_720/').replace(/\.(mp4|mov|webm|m4v)(\?.*)?$/i,'.jpg');return ''}
+/* the poster is built from the 720 copy, never trusted from the stored field: an older save
+   left the f_mp4 transformation in the URL and Cloudinary answered with the video itself */
+function posterOf(m){
+ if(!m)return '';
+ const st=String(m.poster||'');
+ if(st&&st.indexOf('/video/upload/')<0&&!/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i.test(st))return st;
+ const s=String(itemPlayUrl(m)||m.src||'');
+ if(!/res\.cloudinary\.com\/.+\/video\/upload\//.test(s))return '';
+ return s.replace(/\/video\/upload\/(?:[a-z]+[_,][^\/]*\/)?/,'/video/upload/so_0.5,w_720,q_auto,f_jpg/').replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i,'.jpg');
+}
 function pMedia(n){if(!n.media||!n.media.length)return '';
  const ims=[],vids=[];n.media.forEach((m,i)=>{(m.k==='video'?vids:ims).push([m,i])});
  let h='';
@@ -112,7 +120,7 @@ function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)
  el.innerHTML=`<div class="p-head">${avMarkup(n.by,authorPhoto(n),'avatar pav')}<div class="p-who"><b>${n.by||'قادة المجموعة'}</b><small>${n.w||''}${n.adm?' · <span class="aud adm">أخبار الأدمنز</span>':(n.s&&SNAME[n.s]?' · <span class="aud">'+SNAME[n.s]+'</span>':'')}</small></div></div>`
   +(n.body?`<div class="pf-text">${n.body}</div>`:'')
   +(()=>{const ms=n.media||[],ims=ms.map((m,i)=>[m,i]).filter(x=>x[0].k!=='video');let h='';if(ims.length){h+=`<div class="pst">`+ims.map(([m,i],k)=>`<figure><img src="${m.src}" alt="" decoding="async" data-img="${n.id}:${i}">`+(ims.length>1?`<span class="pst-n">${k+1} / ${ims.length}</span>`:'')+`</figure>`).join('')+`</div>`}
-   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${playUrl(m.src)}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
+   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${itemPlayUrl(m)}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
 /* image viewer: zoom, pan, download */
 let ivM=null,ivS=1,ivX=0,ivY=0;
 function ivApply(){const im=$('#imgv-img');if(!im)return;im.style.transform=`translate(${ivX}px,${ivY}px) scale(${ivS})`;const z=$('#imgv-z');if(z)z.textContent=Math.round(ivS*100)+'%'}
@@ -166,7 +174,7 @@ function cover(l){
  else inner=wave()+`<span class="bd">صوت</span><span class="dur">${l.dur||''}</span>`;
  const dl=DL.has(l.id)?'<span class="dlb">✓ محمّل</span>':(dlReady?'':'<span class="dlb wait">…</span>');
  return `<div class="cv c${l.col||0}${xcls}"${bg}>${inner}${dl}</div>`}
-function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt"><h3>${prettyT(l)}</h3><div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
+function libCard(l,adm){const may=!!adm&&canMod(l);return `<div class="lit" data-lid="${l.id}">${cover(l)}${may?`<button class="lpin ${l.pin?'on':''}" data-pin="lib:${l.id}" aria-label="تثبيت">${PINSVG}</button><button class="ldel" data-del="lib:${l.id}" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}<div class="lt">${prettyT(l)?`<h3>${prettyT(l)}</h3>`:''}<div class="meta">${KIND[l.k]} · ${l.sz||''}</div></div></div>`}
 const filt=(arr,k)=>k==='all'?arr.filter(x=>x.s!=='admins'||isAdm()):arr.filter(x=>x.s===k||x.s==='all'||(x.s==='admins'&&isAdm()));
 const isAdm=()=>!!me&&(['stage','super','owner'].includes(me.r));
 const isSupA=()=>!!me&&(['super','owner'].includes(me.r));

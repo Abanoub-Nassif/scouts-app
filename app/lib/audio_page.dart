@@ -124,7 +124,7 @@ class _AudioPageState extends State<AudioPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _card(t, l, p),
               const SizedBox(height: 14),
-              Text(prettyLibTitle(l), style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.heading)),
+              if (prettyLibTitle(l).isNotEmpty) Text(prettyLibTitle(l), style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.heading)),
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 _chip(t, 'صوت'),
@@ -203,7 +203,7 @@ class _AudioPageState extends State<AudioPage> {
               Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.music_note_rounded, size: 22, color: white)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: white, height: 1.4)),
+                if (prettyLibTitle(l).isNotEmpty) Text(prettyLibTitle(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: white, height: 1.4)),
                 Text('صوت${l.size.isEmpty ? '' : ' · \u2066${l.size}\u2069'}', style: const TextStyle(fontSize: 11, color: Color(0xB3FFFFFF), height: 1.6)),
               ])),
               const SizedBox(width: 62),

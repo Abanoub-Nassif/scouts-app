@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"><title>لوحة التحكم - كشافة مارمينا وأبي سيفين</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png?v=2026-12-10-d">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-180.png?v=2026-12-10-d">
-<style>html{background:#07060f}html[data-theme=light]{background:#fbf1de}</style><link rel="stylesheet" href="../assets/app.css?v=2026-12-10-h"><link rel="stylesheet" href="../assets/sheets.css?v=2026-12-10-d"><link rel="stylesheet" href="../assets/dark.css?v=2026-12-10-d"><script src="../assets/theme.js?v=2026-12-10-d"></script>
+<style>html{background:#07060f}html[data-theme=light]{background:#fbf1de}</style><link rel="stylesheet" href="../assets/app.css?v=2026-12-10-h"><link rel="stylesheet" href="../assets/sheets.css?v=2026-12-10-n"><link rel="stylesheet" href="../assets/dark.css?v=2026-12-10-d"><script src="../assets/theme.js?v=2026-12-10-d"></script>
 <link rel="stylesheet" href="../dash.css?v=2026-12-10-h">
 <style>html{min-height:100%}body{background:linear-gradient(180deg,#fffaf0,#f7ead0 45%,#efd9ab) fixed;min-height:100vh;min-height:100dvh}.page{display:block}#dash-gate{display:none;position:fixed;inset:0;background:transparent;display:none;align-items:center;justify-content:center;z-index:9999;font-weight:700;color:#2d2563}</style>
 </head><body>
@@ -88,7 +88,7 @@
 <div id="rec-live" style="display:none"><div class="reclive"><i></i><span id="rec-time">0:00</span></div><div class="recrow" style="margin-top:12px"><button type="button" class="dbtn recbtn" id="rec-stop">إيقاف التسجيل</button><button type="button" class="dbtn ghost" id="rec-cancel">إلغاء</button></div></div>
 <div id="rec-done" class="recdone" style="display:none"><audio id="rec-audio" controls></audio><div class="rechint" id="rec-info" style="margin:8px 0"></div><div class="recrow"><button type="button" class="dbtn ghost" id="rec-again">إعادة التسجيل</button><button type="button" class="dbtn ghost" id="rec-replace">استبدال بملف</button><button type="button" class="dbtn ghost" id="rec-clear" style="flex:0 0 46px;padding:0;color:#c0392b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></div>
 </div></div>
-<div class="dfield" id="post-file-wrap" style="display:none"><label>الملف</label><div class="mdrop" id="post-drop"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><div id="post-file-name" style="margin-top:4px">اختار ملف</div><small id="post-file-hint">PDF بس</small></div><input type="file" id="post-file" hidden></div>
+<div class="dfield" id="post-file-wrap" style="display:none"><label>الملف</label><div class="mdrop" id="post-drop"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><div id="post-file-name" style="margin-top:4px">اختار ملف</div><small id="post-file-hint">PDF بس</small></div><div id="post-vidprev" class="vprev"></div><input type="file" id="post-file" hidden></div>
 <label class="pinrow"><input type="checkbox" id="post-pin"> تثبيت في الرئيسية عند الأعضاء</label>
 <div class="dfield" id="post-stage-wrap"><label>المرحلة</label><div class="dinput"><select id="post-stage" class="dsel"></select></div></div>
 </div>
@@ -158,13 +158,13 @@
 <input type="file" id="crop-file" accept="image/*" hidden>
 
 <script src="../qrcode-lib.js?v=2026-12-10-d"></script>
-<script src="../app.js?v=2026-12-10-i"></script>
-<script src="../ui.js?v=2026-12-10-d"></script><script src="../dash.js?v=2026-12-10-i"></script>
+<script src="../app.js?v=2026-12-10-n"></script>
+<script src="../ui.js?v=2026-12-10-d"></script><script src="../dash.js?v=2026-12-10-n"></script>
 <script src="../lock.js?v=2026-12-10-d"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script defer src="../cloud.js?v=2026-12-10-g"></script>
+<script defer src="../cloud.js?v=2026-12-10-n"></script>
 <script>
 /* dashboard is owner/admin only: reuse the session from the app page, then decide */
 (function(){

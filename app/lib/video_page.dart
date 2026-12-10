@@ -60,7 +60,7 @@ class _VideoPageState extends State<VideoPage> {
 
   void _fullscreen() {
     if (v == null || !v!.value.isInitialized) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FullscreenVideo(v!, _start)));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FullscreenVideo(v!, _start, total: _storedDur(widget.l))));
   }
 
   Future<void> _start() async {
@@ -68,7 +68,13 @@ class _VideoPageState extends State<VideoPage> {
     final l = widget.l;
     try {
       final p = await downloads.pathOf(l);
-      final ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(l.playUrl));
+      final src = l.playUrl;
+      /* nothing but an https URL on the media host ever reaches the player */
+      if (p == null && src.isEmpty) {
+        if (mounted) setState(() { failed = true; errDetail = 'لينك الفيديو مش من Cloudinary'; v = null; });
+        return;
+      }
+      final ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
       v = ctl;
       ctl.addListener(() { if (mounted) setState(() {}); });
       setState(() {});
@@ -84,7 +90,21 @@ class _VideoPageState extends State<VideoPage> {
     }
   }
 
-  String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  /// the shape of the frame: the player's own ratio when it has one, the poster's otherwise
+  double? get _frameAspect {
+    final ar = (v != null && v!.value.isInitialized) ? v!.value.aspectRatio : 0.0;
+    if (ar.isFinite && ar > 0.05) return ar;
+    return posterAr;
+  }
+
+  /// the length stored with the item ('0:04', '1:02:03'): shown while the stream reports 0:00
+  static Duration? _storedDur(LibItem l) {
+    final parts = l.dur.split(':').map((x) => int.tryParse(x.trim()) ?? -1).toList();
+    if (parts.isEmpty || parts.any((x) => x < 0)) return null;
+    var secs = 0;
+    for (final p in parts) { secs = secs * 60 + p; }
+    return secs > 0 ? Duration(seconds: secs) : null;
+  }
 
   Widget _chip(SiteTheme t, String s, {bool ok = false, IconData? icon}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
@@ -175,7 +195,10 @@ class _VideoPageState extends State<VideoPage> {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 30, offset: Offset(0, 14))]),
               clipBehavior: Clip.antiAlias,
               child: VideoFrame(
-                aspect: ready ? v!.value.aspectRatio : posterAr,
+                /* the frame follows the player's own ratio once it is ready: if the file's real
+                   shape differs from what the doc or the poster says, the player wins, because a
+                   frame that does not match the picture is what leaves a strip beside it */
+                aspect: _frameAspect,
                 radius: 20,
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
@@ -199,12 +222,12 @@ class _VideoPageState extends State<VideoPage> {
                         ),
                       ),
                     ),
-                  if (ready) VideoControls(c: v!, full: false, onFullscreen: _fullscreen, onStart: _start),
+                  if (ready) VideoControls(c: v!, full: false, onFullscreen: _fullscreen, onStart: _start, total: _storedDur(l)),
                 ]),
               ),
             ),
             const SizedBox(height: 16),
-            Text(prettyTitle(l.title, kind: 'فيديو', ts: l.ts), style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.dark ? const Color(0xFFD9D4FF) : t.navy)),
+            Text(prettyTitle(l.title, kind: 'فيديو', ts: l.ts).isEmpty ? 'فيديو' : prettyTitle(l.title, kind: 'فيديو', ts: l.ts), style: TextStyle(fontSize: 19, height: 1.5, fontWeight: FontWeight.w800, color: t.dark ? const Color(0xFFD9D4FF) : t.navy)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               _chip(t, 'فيديو'),

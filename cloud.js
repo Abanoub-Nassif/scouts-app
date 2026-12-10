@@ -58,7 +58,36 @@ async function uploadMedia(file, kind) {
   const r = await fetch(url, { method: 'POST', body: fd });
   const j = await r.json().catch(() => ({}));
   if (!j.secure_url) throw new Error((j.error && j.error.message) || 'فشل الرفع');
-  return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind };
+  /* Cloudinary already reports the clip's duration and size: no need to probe the file */
+  return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind,
+           dur: +j.duration || 0, w: +j.width || 0, h: +j.height || 0 };
+}
+
+/* seconds -> 0:04, the shape the library card and the player show */
+function fmtSec(n) {
+  n = Math.max(0, Math.round(+n || 0));
+  return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+}
+/* what a video item carries from now on: the 720 copy, its poster, the duration and the real
+   size, so neither the site nor the app has to guess the length from the stream */
+async function videoFields(up) {
+  const d = v720Dims(up.w, up.h);
+  /* the free plan refuses to transform a clip over 40 MB (and cannot size one we know nothing
+     about): keep the upload as it is and let the player open the original rather than a 400 */
+  if (!d || (+up.bytes || 0) > 40 * 1024 * 1024) {
+    const plain = { w: up.w || 0, h: up.h || 0, no720: 1 };
+    if (up.dur) plain.dur = fmtSec(up.dur);
+    return plain;
+  }
+  const url720 = playUrl(up.url, d);
+  const poster = posterFrom720(url720);
+  /* render both now, so the first viewer gets a static file with ranges */
+  await prewarm(url720);
+  if (poster) prewarm(poster);
+  const f = { url720, w: up.w || 0, h: up.h || 0 };
+  if (poster) f.poster = poster;
+  if (up.dur) f.dur = fmtSec(up.dur);
+  return f;
 }
 
 /* a member's cropped photo becomes the saved photo. Only the cropped square (256 px) is uploaded, so the
@@ -327,26 +356,75 @@ function thumbUrl(u, w) {
   return u.replace('/upload/', '/upload/f_auto,q_auto,w_' + w + '/');   /* lands before the version segment */
 }
 /* the copy the player streams. The original upload is what the phone camera produced (1080p,
-   several Mbps) and that is what used to stall; w_720 + q_auto:eco + h264/aac is ~20x smaller
-   and Cloudinary still answers byte ranges on it. The app does the same in data.dart playUrl(). */
-function playUrl(u) {
+   several Mbps) and that is what used to stall; a 720p h264/aac copy is ~6x smaller and
+   Cloudinary still answers byte ranges on it. The app does the same in data.dart playUrl().
+   Both sides of the copy are rounded to a multiple of 16: some hardware decoders pad a frame
+   up to 16 and paint the pad green, which is the strip Bebo saw. c_scale with the computed
+   size keeps the whole picture (c_fill would crop it). */
+function v16(n) { return Math.max(16, Math.round(n / 16) * 16); }
+/* the size of the 720 copy for a clip of w x h: same shape, capped at 720x1280 portrait
+   and 1280x720 landscape, every side a multiple of 16 */
+function v720Dims(w, h) {
+  w = +w || 0; h = +h || 0;
+  if (!w || !h) return null;
+  const portrait = h >= w;
+  const k = Math.min((portrait ? 720 : 1280) / w, (portrait ? 1280 : 720) / h, 1);
+  return { w: v16(w * k), h: v16(h * k) };
+}
+function v720Trans(d) {
+  return (d ? 'c_scale,w_' + d.w + ',h_' + d.h : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+}
+function playUrl(u, d) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;
   if (/\/video\/upload\/[a-z]+[_,][^\/]*\//.test(u)) return u;   /* already transformed */
-  return u.replace('/video/upload/', '/video/upload/w_720,q_auto:eco,f_mp4,vc_h264/');
+  return u.replace('/video/upload/', '/video/upload/' + v720Trans(d) + '/');
+}
+/* the 720 URL stored with the item at upload time; a video uploaded before this existed
+   has no url720, so build the same URL from its own size when the doc carries w/h */
+function itemDims(o) { const w = +((o && o.w) || 0), h = +((o && o.h) || 0); return (w && h) ? v720Dims(w, h) : null; }
+function itemPlayUrl(o) {
+  if (!o) return '';
+  if (o.url720) return o.url720;
+  if (o.no720) return o.url || o.src || '';   /* too big to transform: the upload itself */
+  return playUrl(o.url || o.src || '', itemDims(o));
+}
+/* a frame of the 720 copy, used as the card poster */
+function posterFrom720(u) {
+  if (!u || u.indexOf('/video/upload/') < 0) return '';
+  /* the frame has to come back as an image: the whole transformation is replaced, not
+     prefixed. A 720 copy carries f_mp4, and Cloudinary follows the f_ before the file
+     extension, so leaving it in answered with a ~900KB mp4 instead of a jpeg */
+  return u.replace(/\/video\/upload\/(?:[a-z]+[_,][^\/]*\/)?/, '/video/upload/so_0.5,w_720,q_auto,f_jpg/')
+          .replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, '.jpg');
+}
+/* Cloudinary answers a transformation that does not exist yet by streaming it while it renders:
+   HTTP 200, no content-length, no byte ranges. A player that gets that cannot know the
+   duration, so it shows 0:00 and the audio stops. One GET after the upload renders the copy
+   for good; every later request is a static file with ranges. */
+async function prewarm(u) {
+  if (!u) return false;
+  try {
+    const r = await fetch(u, { cache: 'no-store' });
+    if (!r.ok) return false;
+    if (r.body && r.body.getReader) { const rd = r.body.getReader(); try { await rd.read(); } catch (e) {} try { rd.cancel(); } catch (e) {} }
+    else { await r.blob(); }
+    return true;
+  } catch (e) { return false; }
 }
 function postRow(id, d) {
   return {
     id, _kind: d.kind || 'news', s: esc(d.s || 'all'), adm: d.adm ? 1 : 0,
     t: esc(d.t || ''), body: esc(d.body || ''), by: esc(d.by || ''), ic: /^[a-z]{2,12}$/.test(d.ic || '') ? d.ic : 'star',
     pin: d.pin ? 1 : 0, w: ago(d.ts), ts: d.ts || 0, uid: String(d.uid || ''), ph: safeUrl(d.ph || ''),
-    media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url), thumb: thumbUrl(safeUrl(m.url), 640) })).filter(m => m.src)
+    media: (d.media || []).map(m => ({ k: m.k === 'video' ? 'video' : 'image', src: safeUrl(m.url), thumb: thumbUrl(safeUrl(m.url), 640),
+      url720: safeUrl(m.url720 || ''), poster: safeUrl(m.poster || ''), w: +m.w || 0, h: +m.h || 0, no720: +m.no720 || 0, dur: String(m.dur || '') })).filter(m => m.src)
   };
 }
 function libRow(id, d) {
   return {
     id, s: esc(d.s || 'all'), t: esc(d.t || ''), k: ['pdf', 'video', 'audio'].includes(d.kind) ? d.kind : 'pdf', pin: d.pin ? 1 : 0,
     col: parseInt(d.col, 10) || 0, sz: esc(d.sz || ''), dur: esc(d.dur || ''), pg: parseInt(d.pg, 10) || 0,
-    url: safeUrl(d.url), poster: safeUrl(d.poster), by: esc(d.by || ''), ts: +d.ts || 0,
+    url: safeUrl(d.url), poster: safeUrl(d.poster), url720: safeUrl(d.url720 || ''), w: +d.w || 0, h: +d.h || 0, no720: +d.no720 || 0, by: esc(d.by || ''), ts: +d.ts || 0,
     coverURL: (typeof coverCacheGet === 'function' ? coverCacheGet(id) : '') || undefined,
     pid: String(d.pid || ''), provider: String(d.provider || ''), uid: String(d.uid || '')
   };
@@ -485,7 +563,9 @@ sendPost = async function () {
       for (const m of postMedia) {
         if (!m.f) continue;
         const up = await uploadMedia(m.f, m.k === 'video' ? 'video' : 'image');
-        media.push({ k: m.k, url: up.url, pid: up.pid, provider: up.provider });
+        const item = { k: m.k, url: up.url, pid: up.pid, provider: up.provider };
+        if (m.k === 'video') Object.assign(item, await videoFields(up));
+        media.push(item);
       }
       await fdb.collection('posts').add(Object.assign({}, base, {
         kind: 'news', t, body: document.querySelector('#post-desc').value.trim(), ic: 'star', media
@@ -496,11 +576,12 @@ sendPost = async function () {
       const kind = postType === 'audio' ? 'audio' : (postType === 'video' ? 'video' : 'pdf');
       let media = { url: '', pid: '', provider: '', bytes: 0 };
       if (postObj) media = await uploadMedia(postObj, kind === 'video' ? 'video' : 'raw');
+      const extra = (kind === 'video' && media.url) ? await videoFields(media) : {};
       await fdb.collection('library').add(Object.assign({}, base, {
         kind, t, url: media.url, pid: media.pid, provider: media.provider,
-        sz: postObj ? fsz(postObj.size) : '', dur: (kind === 'audio' && typeof recDur !== 'undefined' && recDur) ? fmt(recDur) : '',
+        sz: postObj ? fsz(postObj.size) : '', dur: (kind === 'audio' && typeof recDur !== 'undefined' && recDur) ? fmt(recDur) : (extra.dur || ''),
         pg: 0, col: Math.floor(Math.random() * 4)
-      }));
+      }, extra));
       postObj = null; postFile = null;
       closeM('modal-post'); if(window.setPanel)setPanel('library'); toast('اتنشر ✓');
     }
@@ -904,7 +985,8 @@ renderView = function () {
   _renderView();
   if (VIEW && VIEW.url) {
     const v = $('#v-el');
-    if (v && !v.src) { v.src = VIEW.url; }
+    /* the player takes the 720 copy like every other player: the original is what stalled */
+    if (v && !v.src) { v.src = itemPlayUrl(VIEW); }
   }
 };
 

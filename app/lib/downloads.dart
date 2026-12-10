@@ -55,10 +55,10 @@ class Downloads extends ChangeNotifier {
     try {
       final ok = await Bg.run(
         DownloadTask(
-          taskId: 'lib-${l.id}', url: l.url, filename: '${l.id}.${_ext(l)}',
+          taskId: 'lib-${l.id}', url: sourceOf(l), filename: '${l.id}.${_ext(l)}',
           baseDirectory: BaseDirectory.applicationDocuments, directory: 'downloads',
           updates: Updates.statusAndProgress, retries: 3, allowPause: true,
-          displayName: prettyLibTitle(l),
+          displayName: fileNameFor(l),
         ),
         (p) { if (p >= 0) { progress[l.id] = p; notifyListeners(); } },
       );
@@ -74,9 +74,17 @@ class Downloads extends ChangeNotifier {
 
   static const _files = MethodChannel('com.marmina.scouts/files');
 
-  /// the real extension of the stored file, taken from its URL: a recording is .m4a, not .mp3
+  /// the bytes we keep offline. A video comes down through playableVideoUrl(), the same 720p
+  /// copy the player streams, so a 100 MB upload never lands in full on the phone (the site does
+  /// the same: dash.js dlURL() fetches playUrl(l.url) for a video).
+  String sourceOf(LibItem l) => l.kind == 'video' ? l.playUrl : l.url;
+
+  /// the real extension of the stored file, taken from the URL it is fetched from: a recording
+  /// is .m4a, not .mp3, and a Cloudinary video arrives as mp4 whatever the upload was
   String extOfUrl(LibItem l) {
-    final m = RegExp(r'\.([a-zA-Z0-9]{2,4})(?:\?|$)', caseSensitive: false).firstMatch(l.url);
+    final u = sourceOf(l);
+    if (l.kind == 'video' && u.contains('f_mp4')) return 'mp4';
+    final m = RegExp(r'\.([a-zA-Z0-9]{2,4})(?:\?|$)', caseSensitive: false).firstMatch(u);
     final e = (m?.group(1) ?? '').toLowerCase();
     const known = {'mp4', 'm4v', 'mov', 'webm', 'mkv', 'm4a', 'mp3', 'aac', 'wav', 'ogg', 'pdf'};
     return known.contains(e) ? e : _ext(l);
@@ -95,7 +103,7 @@ class Downloads extends ChangeNotifier {
     final p = await pathOf(l);
     if (p == null) return null;
     final ext = extOfUrl(l);
-    final name = '${prettyLibTitle(l)}.$ext';
+    final name = '${fileNameFor(l)}.$ext';
     final mime = _mimes[ext] ?? 'application/octet-stream';
     try {
       final r = await _files.invokeMethod<String>('saveDownload', {'path': p, 'name': name, 'mime': mime});

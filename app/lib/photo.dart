@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
+import 'data.dart';
 
 const cloudName = 'btzuhvgh', uploadPreset = 'scouts_unsigned';
 
@@ -39,7 +42,66 @@ Future<Map<String, String>> uploadPath(String path, String name, String kind, in
     final err = j['error'];
     throw Exception(err is Map ? (err['message'] ?? 'فشل الرفع') : 'فشل الرفع');
   }
-  return {'url': url, 'pid': (j['public_id'] ?? '') as String, 'bytes': '$size'};
+  final out = {'url': url, 'pid': (j['public_id'] ?? '') as String, 'bytes': '$size'};
+  /* a clip carries the same fields the site writes for it, so the app never has to guess */
+  if (kind == 'video') out.addAll(await videoFieldsFor(url, path, size));
+  return out;
+}
+
+/// what the site stores with a clip (cloud.js videoFields): the 720 copy and its shape, the
+/// poster frame, and the length. A file whose size cannot be read, or one over the free plan's
+/// transformation limit, keeps the upload itself (no720) instead of a copy that would fail.
+Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) async {
+  final out = <String, String>{};
+  int w = 0, h = 0, ms = 0;
+  final c = VideoPlayerController.file(File(path));
+  try {
+    await c.initialize();
+    w = c.value.size.width.round();
+    h = c.value.size.height.round();
+    ms = c.value.duration.inMilliseconds;
+  } catch (_) {}
+  /* a controller whose initialize threw also throws on dispose, and the upload has already
+     happened: the screen must not say «الرفع فشل» while the file is in Cloudinary */
+  try {
+    await c.dispose();
+  } catch (_) {}
+  if (ms > 0) {
+    final s = ms ~/ 1000;
+    out['dur'] = '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+  final dims = (w > 0 && h > 0) ? v720Dims(w, h) : null;
+  if (dims == null || bytes > 40 * 1024 * 1024) {
+    out['no720'] = '1';
+    return out;
+  }
+  final u720 = playableVideoUrl(url, w: w, h: h);
+  if (u720.isEmpty || u720 == url) {
+    out['no720'] = '1';
+    return out;
+  }
+  out['url720'] = u720;
+  out['w'] = '$w';
+  out['h'] = '$h';
+  final poster = posterFor('', u720);
+  if (poster.isNotEmpty) out['poster'] = poster;
+  /* render both now: Cloudinary streams a transformation it has not built yet with no byte
+     ranges, and a player that gets that shows 0:00 and drops the sound */
+  await _warm(u720);
+  if (poster.isNotEmpty) await _warm(poster);
+  return out;
+}
+
+/// ask Cloudinary to render the copy now. The first chunk is the proof it exists (the whole
+/// asset is derived before the response starts), so the request is closed there: the phone
+/// never holds the full copy in memory. cloud.js prewarm() does the same.
+Future<void> _warm(String u) async {
+  final client = http.Client();
+  try {
+    final res = await client.send(http.Request('GET', Uri.parse(u))).timeout(const Duration(seconds: 25));
+    await res.stream.first.timeout(const Duration(seconds: 25));
+  } catch (_) {}
+  client.close();
 }
 
 Future<PlatformFile?> pickLibFile(String kind) async {
