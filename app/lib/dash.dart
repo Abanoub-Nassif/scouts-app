@@ -4,7 +4,10 @@ import 'site_sheet.dart';
 import 'crop.dart';
 import 'card_export.dart';
 import 'age.dart';
+import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math';
+import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -14,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
+import 'rec_box.dart';
 import 'site_tokens.dart';
 import 'qr.dart' show cardQrData;
 import 'screens.dart' show LibTile;
@@ -37,8 +41,11 @@ class DashPage extends StatefulWidget {
   final AppData data;
   /// golden previews only
   final List<Map<String, dynamic>>? previewMembers;
+  /// golden previews only: the mic and the camera without a device
+  final RecEngine? recEngine;
+  final CamPick? camPick;
   final int initialTab;
-  const DashPage(this.data, {super.key, this.previewMembers, this.initialTab = 0});
+  const DashPage(this.data, {super.key, this.previewMembers, this.recEngine, this.camPick, this.initialTab = 0});
   @override
   State<DashPage> createState() => _DashPageState();
 }
@@ -79,14 +86,139 @@ class _DashPageState extends State<DashPage> {
 
   void toast(String m, [bool err = false]) => appToast(context, m, err);
 
+  /// audience picker: one chip per option. Stored value is the same `s` field as always:
+  /// 'all', a stage key (a / k / m ...) or 'admins'. Stage admins get their own stage + admins (firestore rules).
+  Widget audPicker(String cur, void Function(String) on) {
+    final d = widget.data;
+    /* every admin sees the whole list, so he can see who else exists.
+       the rules still let a stage admin publish only to his own stage or admins,
+       so the chips he cannot use are shown dimmed and do not take a tap */
+    final opts = <List<String>>[
+      ['all', 'الكل'],
+      for (final st in d.stages) if ('${st['k']}' != 'all') ['${st['k']}', d.stageLabel('${st['k']}')],
+      ['admins', 'الأدمنز'],
+    ];
+    bool allowed(String k) => isSup || k == ownStage || k == 'admins';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('لمين', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: T.muted))),
+      SizedBox(width: double.infinity, child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final o in opts)
+          Builder(builder: (_) {
+            final on2 = cur == o[0], ok = allowed(o[0]);
+            final fg = on2 ? Colors.white : (ok ? (T.dark ? const Color(0xFFE6E2FF) : navy) : (T.dark ? const Color(0x66FFFFFF) : const Color(0x552D2563)));
+            return GestureDetector(
+              onTap: ok ? () => on(o[0]) : null,
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  color: on2 ? (T.dark ? const Color(0xFF6B5BE0) : navy) : (T.dark ? const Color(0x14FFFFFF) : const Color(0x0F2D2563)),
+                ),
+                /* Center(widthFactor 1) keeps the pill as wide as its label; a bare
+                   alignment would make it fill the wrap and stack one per row */
+                child: Center(widthFactor: 1, heightFactor: 1, child: Text(o[1], style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg))),
+              ),
+            );
+          }),
+      ])),
+      if (!isSup)
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text('اللي باهت مش متاح ليك، بتنشر لمرحلتك أو للأدمنز بس', style: TextStyle(fontSize: 11.5, color: T.muted))),
+    ]);
+  }
+
+
+  /// news images: any number, picked from the gallery, shown as small removable thumbs
+  Widget _imgPicker(List<XFile> imgs, void Function(VoidCallback) set, {bool locked = false}) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (imgs.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(width: double.infinity, child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (var i = 0; i < imgs.length; i++)
+          Stack(clipBehavior: Clip.none, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(File(imgs[i].path), width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 64, height: 64, color: const Color(0x228B7DFF)))),
+            PositionedDirectional(top: -6, end: -6, child: GestureDetector(
+              onTap: () => set(() => imgs.removeAt(i)),
+              child: Container(width: 22, height: 22, decoration: const BoxDecoration(color: Color(0xFF2D2563), shape: BoxShape.circle), child: const Icon(Icons.close_rounded, size: 14, color: Colors.white)),
+            )),
+          ]),
+      ]))),
+      Row(children: [
+        RoundBtn(
+          icon: Icons.image_outlined,
+          size: 68,
+          tooltip: 'أضف صور',
+          onTap: locked ? null : () async {
+            final picked = await ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+            if (picked.isEmpty) return;
+            set(() => imgs.addAll(picked));
+          },
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: SideBtn(
+            icon: Icons.add_photo_alternate_outlined,
+            label: imgs.isEmpty ? 'أضف صور' : 'أضف صور (${imgs.length})',
+            onTap: locked ? null : () async {
+              final picked = await ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+              if (picked.isEmpty) return;
+              set(() => imgs.addAll(picked));
+            },
+          ),
+        ),
+      ]),
+    ]);
+  }
+
   Future<void> newPost() async {
     final t = TextEditingController(), b = TextEditingController();
     String aud = isSup ? 'all' : ownStage;
-    bool pin = false;
+    bool pin = false, saving = false;
+    String err = '';
+    final imgs = <XFile>[];
+    /* the same shape as the library dialogs: the sheet stays open with «بيترفع...»
+       until the images and the write land, and a failure keeps the title, the text
+       and every picked image exactly as they were */
+    Future<void> doSave(BuildContext c, StateSetter set) async {
+      if (saving) return;
+      set(() { err = ''; saving = true; });
+      if (t.text.trim().isEmpty) { set(() { saving = false; err = 'اكتب عنوان'; }); return; }
+      var a2 = aud;
+      if (!isSup && a2 == 'all') a2 = ownStage;
+      /* images go to Cloudinary like the site's post media: {k, url, pid, provider}.
+         the list is copied first, so nothing changes under the loop */
+      final pick = List<XFile>.of(imgs);
+      final media = <Map<String, String>>[];
+      try {
+        for (final f in pick) {
+          final r = await uploadImage(f);
+          media.add({'k': 'image', 'url': r['url']!, 'pid': r['pid']!, 'provider': 'cloudinary'});
+        }
+      } catch (_) {
+        if (!c.mounted) return;
+        set(() { saving = false; err = 'مش قادر أرفع الصور، اتأكد من النت وجرب تاني'; });
+        return;
+      }
+      /* closed mid-upload: nothing gets published after a cancel */
+      if (!c.mounted) return;
+      try {
+        await FirebaseFirestore.instance.collection('posts').add({
+          if (media.isNotEmpty) 'media': media,
+          'kind': 'news', 's': a2, 'adm': a2 == 'admins' ? 1 : 0,
+          't': t.text.trim(), 'body': b.text.trim(), 'by': widget.data.me['n'] ?? '',
+          'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+          'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+        });
+      } catch (_) {
+        set(() { saving = false; err = 'مش قادر أنشر، اتأكد من النت وجرب تاني'; });
+        return;
+      }
+      if (c.mounted) Navigator.pop(c, true);
+    }
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => SiteAlert(
+        builder: (c, set) => PopScope(
+          canPop: !saving,
+          child: SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
           title: Text('خبر جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
@@ -94,122 +226,244 @@ class _DashPageState extends State<DashPage> {
               TextField(controller: t, decoration: const InputDecoration(labelText: 'العنوان')),
               TextField(controller: b, maxLines: 3, decoration: const InputDecoration(labelText: 'النص')),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: aud,
-                decoration: const InputDecoration(labelText: 'لمين'),
-                items: [
-                  if (isSup) const DropdownMenuItem(value: 'all', child: Text('الكل')),
-                  DropdownMenuItem(value: ownStage, child: Text('مرحلة ${widget.data.stageLabel(ownStage)}')),
-                  const DropdownMenuItem(value: 'admins', child: Text('الأدمنز فقط')),
-                ],
-                onChanged: (v) => set(() => aud = v ?? 'all'),
-              ),
-              SwitchListTile(value: pin, onChanged: (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+              _imgPicker(imgs, set, locked: saving),
+              const SizedBox(height: 12),
+              audPicker(aud, (v) => set(() => aud = v)),
+              SwitchListTile(value: pin, onChanged: saving ? null : (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+              if (err.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(err, style: const TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFFC62828), fontWeight: FontWeight.w700)),
+                ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('انشر')),
+            TextButton(onPressed: saving ? null : () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: saving ? null : () => doSave(c, set), child: Text(saving ? 'بيترفع...' : 'انشر')),
           ],
+        )),
+      ),
+    );
+    if (ok == true) toast('اتنشر');
+  }
+
+  /// the «ارفع ملف من الموبايل» control the three library dialogs share
+  Widget libUpload({
+    required void Function(VoidCallback) set,
+    required bool upBusy,
+    required void Function(bool) onBusy,
+    required String Function() kindOf,
+    required TextEditingController t,
+    required TextEditingController u,
+    required TextEditingController sz,
+    required void Function(String pid) onPid,
+    void Function(String name)? onName,
+    TextEditingController? durCtl,
+    bool side = false,
+  }) {
+    final onTap = upBusy ? null : () async {
+          final k0 = kindOf();
+          final f = await pickLibFile(k0);
+          if (f == null || f.path == null) return;
+          onBusy(true);
+          try {
+            final r = await uploadPath(f.path!, f.name, k0, f.size);
+            /* the kind moved while the file was going up: the result belongs to
+               the old kind, so it is dropped instead of saved under the new one */
+            if (kindOf() != k0) { onBusy(false); return; }
+            u.text = r['url']!;
+            onPid(r['pid']!);
+            onName?.call(f.name);
+            sz.text = '${(f.size / 1048576).toStringAsFixed(1)} MB';
+            final k = kindOf();
+            if (durCtl != null && (k == 'audio' || k == 'video')) {
+              /* the length comes from the file itself, the same way a recording made here gets it */
+              final ms = await mediaDurationMs(f.path!, k);
+              if (ms > 0) { final s2 = ms ~/ 1000; durCtl.text = '${s2 ~/ 60}:${(s2 % 60).toString().padLeft(2, '0')}'; }
+            }
+            if (t.text.trim().isEmpty) t.text = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+          } catch (e) {
+            toast('الرفع فشل، جرب تاني', true);
+          }
+          onBusy(false);
+        };
+    if (side) return SideBtn(icon: Icons.upload_file, label: upBusy ? 'بيترفع...' : 'ارفع ملف من الموبايل', onTap: onTap);
+    /* the same filled surface the round mic and camera use, so the three dialogs read as one family */
+    final th = Site.of(context);
+    final bg = th.dark ? const Color(0xFF6B5BE0) : const Color(0xFF2D2563);
+    return Material(
+      color: onTap == null ? bg.withAlpha(150) : bg,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 54,
+          alignment: Alignment.center,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (upBusy)
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            else
+              const Icon(Icons.upload_file, size: 20, color: Colors.white),
+            const SizedBox(width: 10),
+            Text(upBusy ? 'بيترفع...' : 'ارفع ملف من الموبايل', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+          ]),
         ),
       ),
     );
-    if (ok != true) return;
-    if (t.text.trim().isEmpty) { toast('اكتب عنوان', true); return; }
-    if (!isSup && aud == 'all') aud = ownStage;
-    try {
-      await FirebaseFirestore.instance.collection('posts').add({
-        'kind': 'news', 's': aud, 'adm': aud == 'admins' ? 1 : 0,
-        't': t.text.trim(), 'body': b.text.trim(), 'by': widget.data.me['n'] ?? '',
-        'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
-        'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
-      });
-      toast('اتنشر ✓');
-    } catch (_) {
-      toast('مش قادر أنشر', true);
-    }
   }
 
-  Future<void> newLib() async {
+  Future<void> newLib({String presetKind = 'pdf', bool lockKind = false}) async {
     final t = TextEditingController(), u = TextEditingController(), sz = TextEditingController(), dur = TextEditingController();
-    String kind = 'pdf', aud = isSup ? 'all' : ownStage, upPid = '';
-    bool pin = false, upBusy = false;
+    final th = Site.of(context);
+    InputDecoration dec(String label) => InputDecoration(
+            labelText: label,
+            filled: true,
+            fillColor: th.dark ? const Color(0x12FFFFFF) : const Color(0x0D2D2563),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: th.dark ? const Color(0xFF8B7DFF) : const Color(0xFF4A3D99), width: 1.4)),
+          );
+    String kind = presetKind, aud = isSup ? 'all' : ownStage, upPid = '';
+    String capPath = '', capName = '', upName = '';
+    /* read only, filled from the file itself: name, size, duration when it has one */
+    String details() {
+      final name = capName.isNotEmpty ? capName : upName;
+      return [name, sz.text.trim(), dur.text.trim()].where((e) => e.isNotEmpty).join(' · ');
+    }
+    bool pin = false, upBusy = false, saving = false;
+    String err = '';
+    /* the save runs inside the dialog: it stays open with «بيترفع...» until the
+       upload and the write finish, and keeps every field on a failure */
+    Future<void> doSave(BuildContext c, StateSetter set) async {
+      if (saving) return;
+      set(() { err = ''; saving = true; });
+      if (t.text.trim().isEmpty) { set(() { saving = false; err = 'اكتب اسم الملف'; }); return; }
+      var uu = u.text.trim();
+      if (capPath.isNotEmpty) {
+        try {
+          final f = File(capPath);
+          final r = await uploadPath(capPath, capName.isEmpty ? 'ملف' : capName, kind, f.existsSync() ? f.lengthSync() : 0);
+          uu = r['url']!; upPid = r['pid']!;
+        } catch (_) {
+          set(() { saving = false; err = 'الرفع فشل، جرب تاني'; });
+          return;
+        }
+      }
+      /* the dialog can be dismissed while the file is still going up: nothing is
+         written after that, so a cancel never saves silently */
+      if (!c.mounted) return;
+      if (uu.isEmpty) { set(() { saving = false; err = 'ارفع الملف الأول'; }); return; }
+      try {
+        await FirebaseFirestore.instance.collection('library').add({
+          'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': t.text.trim(), 'url': uu,
+          'sz': sz.text.trim(), 'dur': dur.text.trim(), if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
+          'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
+        });
+      } catch (_) {
+        set(() { saving = false; err = 'مش قادر أحفظ'; });
+        return;
+      }
+      if (c.mounted) Navigator.pop(c, true);
+    }
     final ok = await showSiteDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => SiteAlert(
+        builder: (c, set) => PopScope(
+          canPop: !saving && !upBusy,
+          child: SiteAlert(
           backgroundColor: const Color(0xFFFFFDF8),
-          title: Text('ملف جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text(presetKind == 'video' ? 'فيديو جديد' : presetKind == 'audio' ? 'صوتية جديدة' : 'ملف جديد', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: t, decoration: const InputDecoration(labelText: 'الاسم')),
-              TextField(controller: u, decoration: const InputDecoration(labelText: 'لينك الملف (res.cloudinary.com فقط)')),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: OutlinedButton.icon(
-                  onPressed: upBusy ? null : () async {
-                    final f = await pickLibFile(kind);
-                    if (f == null || f.path == null) return;
-                    set(() => upBusy = true);
-                    try {
-                      final r = await uploadPath(f.path!, f.name, kind, f.size);
-                      u.text = r['url']!; upPid = r['pid']!;
-                      sz.text = '${(f.size / 1048576).toStringAsFixed(1)} MB';
-                      if (t.text.trim().isEmpty) t.text = f.name.replaceAll(RegExp(r'\.[^.]+$'), '');
-                    } catch (e) { toast('الرفع فشل، جرب تاني', true); }
-                    set(() => upBusy = false);
+              TextField(controller: t, decoration: dec('الاسم')),
+              if (kind == 'audio')
+                RecBox(
+                  engine: widget.recEngine,
+                  next: libUpload(
+                    set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
+                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, side: true,
+                  ),
+                  onRecorded: (path, name, bytes, secs) {
+                    capPath = path; capName = name;
+                    if (t.text.trim().isEmpty) t.text = 'تسجيل صوتي';
+                    sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
+                    dur.text = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+                    set(() {});
                   },
-                  icon: const Icon(Icons.upload_file),
-                  label: Text(upBusy ? 'بيترفع...' : 'ارفع ملف من الموبايل'),
+                  onCleared: () => set(() { capPath = ''; capName = ''; sz.text = ''; dur.text = ''; }),
                 ),
-              ),
-              TextField(controller: sz, decoration: const InputDecoration(labelText: 'الحجم')),
-              TextField(controller: dur, decoration: const InputDecoration(labelText: 'المدة (صوت/فيديو)')),
+              if (kind == 'video')
+                CapBox(
+                  picker: widget.camPick,
+                  next: libUpload(
+                    set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
+                    t: t, u: u, sz: sz, durCtl: dur, onPid: (pid) => upPid = pid, onName: (n) => upName = n, side: true,
+                  ),
+                  onCaptured: (path, name, bytes, ms) {
+                    capPath = path; capName = name;
+                    if (t.text.trim().isEmpty) t.text = name.replaceAll(RegExp(r'\.[^.]+$'), '');
+                    sz.text = '${(bytes / 1048576).toStringAsFixed(1)} MB';
+                    if (ms > 0) { final s2 = ms ~/ 1000; dur.text = '${s2 ~/ 60}:${(s2 % 60).toString().padLeft(2, '0')}'; }
+                    set(() {});
+                  },
+                  onCleared: () => set(() { capPath = ''; capName = ''; sz.text = ''; dur.text = ''; }),
+                ),
+              if (kind == 'pdf')
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: libUpload(
+                    set: set, upBusy: upBusy, onBusy: (v) => set(() => upBusy = v), kindOf: () => kind,
+                    t: t, u: u, sz: sz, onPid: (pid) => upPid = pid, onName: (n) => upName = n,
+                  ),
+                ),
+              if (details().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('\u2066${details()}\u2069', style: TextStyle(fontSize: 11.5, color: T.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
+              if (!lockKind) DropdownButtonFormField<String>(
                 value: kind,
-                decoration: const InputDecoration(labelText: 'النوع'),
+                decoration: dec('النوع'),
                 items: const [
                   DropdownMenuItem(value: 'pdf', child: Text('PDF')),
                   DropdownMenuItem(value: 'video', child: Text('فيديو')),
                   DropdownMenuItem(value: 'audio', child: Text('صوت')),
                 ],
-                onChanged: (v) => set(() => kind = v ?? 'pdf'),
+                onChanged: upBusy ? null : (v) => set(() {
+                  final k = v ?? 'pdf';
+                  if (k == kind) return;
+                  /* the picked file belongs to the old kind: an .m4a must never save as a PDF */
+                  kind = k;
+                  capPath = '';
+                  capName = '';
+                  upName = '';
+                  upPid = '';
+                  u.text = '';
+                  sz.text = '';
+                  dur.text = '';
+                }),
               ),
-              DropdownButtonFormField<String>(
-                value: aud,
-                decoration: const InputDecoration(labelText: 'لمين'),
-                items: [
-                  if (isSup) const DropdownMenuItem(value: 'all', child: Text('الكل')),
-                  DropdownMenuItem(value: ownStage, child: Text('مرحلة ${widget.data.stageLabel(ownStage)}')),
-                  const DropdownMenuItem(value: 'admins', child: Text('للأدمنز بس')),
-                ],
-                onChanged: (v) => set(() => aud = v ?? ownStage),
-              ),
-              SwitchListTile(value: pin, onChanged: (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+              audPicker(aud, (v) => set(() => aud = v)),
+              SwitchListTile(value: pin, onChanged: saving ? null : (v) => set(() => pin = v), title: const Text('تثبيت في الرئيسية')),
+              if (err.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(err, style: const TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFFC62828), fontWeight: FontWeight.w700)),
+                ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('احفظ')),
+            TextButton(onPressed: saving ? null : () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: saving ? null : () => doSave(c, set), child: Text(saving ? 'بيترفع...' : 'احفظ')),
           ],
-        ),
+        )),
       ),
     );
-    if (ok != true) return;
-    if (t.text.trim().isEmpty) { toast('اكتب اسم الملف', true); return; }
-    final uu = u.text.trim();
-    if (uu.isNotEmpty && !uu.startsWith('https://res.cloudinary.com/btzuhvgh/')) { toast('اللينك لازم يكون من Cloudinary بتاعنا', true); return; }
-    try {
-      await FirebaseFirestore.instance.collection('library').add({
-        'kind': kind, 's': aud, 'adm': aud == 'admins' ? 1 : 0, 't': t.text.trim(), 'url': u.text.trim(),
-        'sz': sz.text.trim(), 'dur': dur.text.trim(), if (upPid.isNotEmpty) 'pid': upPid, 'by': widget.data.me['n'] ?? '',
-        'pin': pin ? 1 : 0, 'ts': DateTime.now().millisecondsSinceEpoch,
-      });
-      toast('اتحفظ ✓');
-    } catch (_) {
-      toast('مش قادر أحفظ', true);
-    }
+    if (ok == true) toast('اتحفظ');
   }
 
   Future<String> nextCode() async {
@@ -358,7 +612,7 @@ class _DashPageState extends State<DashPage> {
           // theme-aware: T.ink/T.heading are light in the dark theme, so a hardcoded cream
           // sheet would leave the member name invisible (the same bug this release fixes)
           backgroundColor: T.dark ? const Color(0xFF14112B) : const Color(0xFFFFFDF8),
-          title: Text(admin ? 'الأدمن اتضاف ✓' : 'العضو اتضاف ✓', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
+          title: Text(admin ? 'الأدمن اتضاف' : 'العضو اتضاف', style: TextStyle(color: T.heading, fontWeight: FontWeight.w800, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('الاسم: $key', style: TextStyle(fontSize: 14, color: T.ink)),
             const SizedBox(height: 6),
@@ -367,7 +621,7 @@ class _DashPageState extends State<DashPage> {
             Text('الكود: $code', style: TextStyle(fontSize: 14, color: T.muted)),
           ]),
           actions: [
-            TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: pass)); toast('اتنسخت ✓'); }, child: const Text('انسخ كلمة السر')),
+            TextButton(onPressed: () { Clipboard.setData(ClipboardData(text: pass)); toast('اتنسخت'); }, child: const Text('انسخ كلمة السر')),
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام')),
           ],
         ));
@@ -463,7 +717,7 @@ class _DashPageState extends State<DashPage> {
         try { await db.collection('logins').doc(loginKey(old)).delete(); } catch (_) {}
       }
       m.addAll(data);
-      toast('اتحفظ ✓');
+      toast('اتحفظ');
       if (mounted) setState(() {});
     } catch (_) {
       toast('مقدرتش أحفظ', true);
@@ -548,7 +802,7 @@ class _DashPageState extends State<DashPage> {
     try {
       await FirebaseFirestore.instance.collection('posts').doc(p.id).delete();
       for (final m in p.media) { queueDelete(m.provider, m.pid, m.src); }
-      toast('اتمسح ✓');
+      toast('اتمسح');
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
@@ -557,7 +811,7 @@ class _DashPageState extends State<DashPage> {
     try {
       await FirebaseFirestore.instance.collection('library').doc(l.id).delete();
       queueDelete(l.provider, l.pid, l.url);
-      toast('اتمسح ✓');
+      toast('اتمسح');
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
@@ -634,7 +888,7 @@ class _DashPageState extends State<DashPage> {
       final bits = <String>[];
       if (left.isNotEmpty) bits.add('${left.join(' و ')} لسه محتاج تنضيف');
       if (photoLeft) bits.add('صورته لسه في التخزين');
-      toast(bits.isEmpty ? 'اتمسح ✓' : 'اتمسح ✓ · ${bits.join(' · ')}', bits.isNotEmpty);
+      toast(bits.isEmpty ? 'اتمسح' : 'اتمسح · ${bits.join(' · ')}', bits.isNotEmpty);
     } catch (_) { toast('مقدرش يمسح، جرب تاني', true); }
   }
 
@@ -866,7 +1120,7 @@ class _DashPageState extends State<DashPage> {
       key: sk,
       backgroundColor: Colors.transparent,
       drawer: drawer(),
-      floatingActionButton: fab(),
+      floatingActionButton: tab == 0 ? null : fab(),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       body: Container(
         child: Column(children: [
@@ -878,7 +1132,11 @@ class _DashPageState extends State<DashPage> {
   }
 
   // ---------------------------------------------------------------- panels
-  Widget empty(String t) => Padding(padding: const EdgeInsets.symmetric(vertical: 34), child: Center(child: Text(t, style: TextStyle(fontSize: 15, color: T.muted))));
+  Widget empty(String t, {IconData icon = Icons.inbox_rounded}) => Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 34, weight: 200, color: T.muted.withOpacity(0.4)),
+        const SizedBox(height: 8),
+        Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: T.muted)),
+      ])));
 
   Widget statCard(IconData ic, int n, String label) => Expanded(
         child: card(
@@ -931,32 +1189,63 @@ class _DashPageState extends State<DashPage> {
       const SizedBox(height: 12),
       Row(children: [statCard(Icons.insert_drive_file_outlined, ls.where((l) => l.kind != 'audio').length, 'ملف وفيديو'), const SizedBox(width: 12), statCard(Icons.music_note_outlined, ls.where((l) => l.kind == 'audio').length, 'تسجيل صوتي')]),
       const SizedBox(height: 12),
+      if (ps.isNotEmpty) ...[
       card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         cardHead('آخر المنشورات', '${ps.length} منشور'),
-        if (ps.isEmpty) empty('لسه مفيش منشورات'),
+        if (ps.isEmpty) empty('لسه مفيش منشورات', icon: Icons.article_outlined),
         for (var i = 0; i < ps.take(4).length; i++)
           lineRow(iconBox(Icons.article_outlined), ps[i].title.isEmpty ? '(بدون عنوان)' : ps[i].title, ago(ps[i].ts), trailing: _tag(d.stageLabel(ps[i].stage)), last: i == ps.take(4).length - 1),
       ])),
       const SizedBox(height: 12),
+      ],
+      if (loadingMembers || nw.isNotEmpty) ...[
       card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         cardHead('أعضاء جداد', '${ms.length} أعضاء'),
-        if (loadingMembers) const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: navy, strokeWidth: 2.5))) else if (nw.isEmpty) empty('لسه مفيش أعضاء'),
+        if (loadingMembers) const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: navy, strokeWidth: 2.5))) else if (nw.isEmpty) empty('لسه مفيش أعضاء', icon: Icons.groups_outlined),
         for (var i = 0; i < nw.length; i++)
           GestureDetector(onTap:()=>showMember(nw[i]),child:lineRow(av('${nw[i]['n'] ?? ''}', '${nw[i]['photo'] ?? ''}', 36), '${nw[i]['n'] ?? ''}', '${dAge('${nw[i]['bd'] ?? ''}')} سنة · ${d.stageLabelOf(nw[i])}${'${nw[i]['phone'] ?? ''}'.isEmpty ? '' : ' · ${nw[i]['phone']}'}', last: i == nw.length - 1)),
       ])),
       const SizedBox(height: 12),
+      ],
       card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('نشر سريع', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: T.heading))),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          dbtn('خبر جديد', newPost),
-          dbtn('ملف جديد', newLib, ghost: true),
-          dbtn('صوتية جديدة', newLib, ghost: true),
-          dbtn('فيديو جديد', newLib, ghost: true),
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('نشر سريع', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: T.heading))),
+        Row(children: [
+          quickTile(Icons.article_outlined, 'خبر جديد', newPost, primary: true),
+          const SizedBox(width: 10),
+          quickTile(Icons.description_outlined, 'ملف جديد', () => newLib()),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          quickTile(Icons.videocam_outlined, 'فيديو جديد', () => newLib(presetKind: 'video', lockKind: true)),
+          const SizedBox(width: 10),
+          quickTile(Icons.mic_none_rounded, 'صوتية جديدة', () => newLib(presetKind: 'audio', lockKind: true)),
         ]),
       ])),
       const SizedBox(height: 84),
     ]);
   }
+
+  Widget quickTile(IconData ic, String t, VoidCallback onTap, {bool primary = false}) => Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: primary ? T.priGrad : null,
+              color: primary ? null : (T.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF)),
+              border: primary ? null : Border.all(color: T.dark ? const Color(0x1AFFFFFF) : const Color(0x1F2D2563)),
+              boxShadow: primary ? T.priShadow : null,
+            ),
+            child: Row(children: [
+              Icon(ic, size: 22, color: primary ? Colors.white : T.secText),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: primary ? Colors.white : T.heading))),
+            ]),
+          ),
+        ),
+      );
 
   Widget _tag(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: T.dark ? const Color(0x298B7DFF) : const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: T.dark ? const Color(0xFFC9C2FF) : navy)));
 
@@ -997,7 +1286,7 @@ class _DashPageState extends State<DashPage> {
       panelHead(sf == 'all' ? 'كل المنشورات' : 'منشورات ${d.stageLabel(sf)}', 'اختار المرحلة اللي تنشر لها', dbtn('نشر جديد', newPost)),
       const SizedBox(height: 12),
       card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (ps.isEmpty) empty('لسه مفيش منشورات'),
+        if (ps.isEmpty) empty('لسه مفيش منشورات', icon: Icons.article_outlined),
         for (var i = 0; i < ps.length; i++)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1043,7 +1332,7 @@ class _DashPageState extends State<DashPage> {
       stageChips(),
       panelHead('ملفات وصوتيات المرحلة', 'اللي بيظهر لأعضاء ${sf == 'all' ? 'المراحل' : d.stageLabel(sf)} في المكتبة', dbtn('رفع ملف', newLib)),
       const SizedBox(height: 12),
-      if (ls.isEmpty) card(empty('لسه مفيش ملفات')),
+      if (ls.isEmpty) card(empty('لسه مفيش ملفات', icon: Icons.auto_stories_outlined)),
       for (final l in vis) Padding(padding: const EdgeInsets.only(bottom: 14), child: tile(l)),
       for (final l in ls.where((l) => l.kind == 'audio')) Padding(padding: const EdgeInsets.only(bottom: 12), child: tile(l)),
       const SizedBox(height: 84),
@@ -1125,7 +1414,7 @@ class _DashPageState extends State<DashPage> {
       ]),
       const SizedBox(height: 12),
       if (loadingMembers) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: navy))),
-      if (!loadingMembers && shown.isEmpty) card(empty('مفيش عضو بالاسم ده')),
+      if (!loadingMembers && shown.isEmpty) card(empty('مفيش عضو بالاسم ده', icon: Icons.search_off_rounded)),
       if (shown.isNotEmpty)
         card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < shown.length; i++)
@@ -1190,9 +1479,9 @@ class _DashPageState extends State<DashPage> {
           Container(padding: const EdgeInsets.all(3), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x332D2563), blurRadius: 12, offset: Offset(0, 4))]), child: av('${m['n'] ?? ''}', '${m['photo'] ?? ''}', 64)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.titledName(m), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: T.heading)),
-            const SizedBox(height: 6),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: owner ? navy : const Color(0x142D2563), borderRadius: BorderRadius.circular(99)), child: Text(d.roleLabel(m), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: owner ? Colors.white : navy))),
+            Text(d.titledName(m), softWrap: true, style: TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w800, color: T.heading)),
+            const SizedBox(height: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: owner ? (T.dark ? const Color(0xFF6B5BE0) : navy) : (T.dark ? const Color(0x2EB9AEFF) : const Color(0x142D2563)), borderRadius: BorderRadius.circular(99)), child: Text(d.roleLabel(m), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: owner ? Colors.white : (T.dark ? const Color(0xFFE4DFFF) : navy)))),
           ])),
         ]),
         const SizedBox(height: 14),
@@ -1247,7 +1536,7 @@ class _DashPageState extends State<DashPage> {
       sectionTitle('الأدمنز الكبار', big.length),
       for (final m in big) adminCard(m),
       sectionTitle('أدمنز المراحل', st.length),
-      if (st.isEmpty) card(empty('لسه مفيش أدمنز مراحل')),
+      if (st.isEmpty) card(empty('لسه مفيش أدمنز مراحل', icon: Icons.admin_panel_settings_outlined)),
       for (final m in st) adminCard(m),
       const SizedBox(height: 84),
     ]);
@@ -1283,7 +1572,7 @@ class _DashPageState extends State<DashPage> {
         if (phone && !empty) ...[
           _mAct(Icons.call_rounded, () => launchUrl(Uri.parse('tel:$val'))),
           const SizedBox(width: 8),
-          _mAct(Icons.copy_rounded, () { Clipboard.setData(ClipboardData(text: val)); toast('اتنسخ ✓'); }),
+          _mAct(Icons.copy_rounded, () { Clipboard.setData(ClipboardData(text: val)); toast('اتنسخ'); }),
         ],
       ]),
     );
@@ -1388,14 +1677,14 @@ class _DashPageState extends State<DashPage> {
               if (!ok) return;
               try {
                 final made = await reissueOne(m);
-                toast(made ? 'اتعمل كارت جديد ✓ نزّل الكارت تاني' : 'الكارت ده ميت — امسح العضو وضيفه من جديد عشان ياخد كارت', !made);
+                toast(made ? 'اتعمل كارت جديد نزّل الكارت تاني' : 'الكارت ده ميت — امسح العضو وضيفه من جديد عشان ياخد كارت', !made);
               } catch (_) { toast('مقدرتش أعيد الإصدار', true); }
               if (mounted) { setState(() {}); showMember(m); }
             }, ghost: true),
             if (qrData.isNotEmpty) dbtn('QR PDF',()=>exportQrPdf(context,[m],d),ghost:true),
             if (qrData.isNotEmpty) dbtn('حفظ كصورة', () => exportCard(context, m, d, share: false), ghost: true),
             if (qrData.isNotEmpty) dbtn('مشاركة', () => exportCard(context, m, d, share: true), ghost: true),
-            if (tok.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: cardQrData(m))); toast('اتنسخ ✓'); }, ghost: true),
+            if (tok.isNotEmpty) dbtn('انسخ اللينك', () { Clipboard.setData(ClipboardData(text: cardQrData(m))); toast('اتنسخ'); }, ghost: true),
             if (canDeleteMember(m)) dbtn('مسح', () { Navigator.pop(c); removeMember(m); }, ghost: true),
           ]),
         ]),

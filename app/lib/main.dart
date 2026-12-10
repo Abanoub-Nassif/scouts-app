@@ -467,7 +467,13 @@ class PriBtn extends StatefulWidget {
 class _PriBtnState extends State<PriBtn> with SingleTickerProviderStateMixin {
   bool down = false;
   // site: .btn.pri:after sweeps a 45%-wide white sheen across on :active over .8s var(--e)
-  late final AnimationController shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+  // built here, not lazily: a controller first touched in dispose() crashes on a dead element
+  late final AnimationController shine;
+  @override
+  void initState() {
+    super.initState();
+    shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+  }
   @override
   void dispose() { shine.dispose(); super.dispose(); }
   @override

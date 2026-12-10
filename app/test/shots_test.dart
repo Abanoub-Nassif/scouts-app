@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+import 'package:scouts_app/screens.dart';
 import 'package:scouts_app/site_tokens.dart';
 import 'dart:ui' as ui;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image/image.dart' as img;
 import 'package:scouts_app/crop.dart';
 import 'package:scouts_app/card_export.dart';
@@ -12,6 +15,8 @@ import 'package:scouts_app/data.dart';
 import 'package:scouts_app/main.dart';
 import 'package:scouts_app/qr.dart';
 import 'package:scouts_app/dash.dart';
+import 'package:scouts_app/rec_box.dart';
+import 'package:image_picker/image_picker.dart';
 
 Future<void> loadFonts() async {
   final l = FontLoader('Kufi');
@@ -25,6 +30,7 @@ Future<void> loadFonts() async {
 }
 
 double textScale = 1.0;
+final themeCtl = SiteThemeCtl();
 Widget app(Widget home) => MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
@@ -32,7 +38,7 @@ Widget app(Widget home) => MaterialApp(
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: ThemeData(fontFamily: 'Kufi', colorScheme: ColorScheme.fromSeed(seedColor: navy), useMaterial3: true),
       home: home,
-      builder: (c, w) => SiteBackground(child: MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!)),
+      builder: (c, w) => Site(ctl: themeCtl, child: SiteBackground(child: MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!))),
     );
 
 AppData demo(String role) {
@@ -80,6 +86,14 @@ void main() {
   });
 
   setUpAll(loadFonts);
+  /* the cached network image asks the platform for a cache dir; the test has no
+     plugins, so answer it with the temp dir instead of blowing up */
+  setUpAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => Directory.systemTemp.path,
+    );
+  });
   for (final size in [const Size(360, 740), const Size(320, 640)]) {
     final tag = '${size.width.toInt()}';
     testWidgets('screens $tag', (t) async {
@@ -233,4 +247,440 @@ void main() {
     await t.pump(const Duration(milliseconds:400));
     await expectLater(find.byType(MaterialApp),matchesGoldenFile('shots/export-card.png'));
   });
+
+  AppData emptyDemo() => AppData.demo({'n': 'TESTER مالك تجريبي', 's': 'k', 'g': 'm', 'r': 'super', 'code': 'SC-0001', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv'}, [], []);
+  testWidgets('overview redesign 390', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final ms = [
+      {'uid': 'u1', 'n': 'TESTER مالك تجريبي', 's': 'all', 'g': 'm', 'r': 'owner', 'code': 'SC-0001', 'bd': '2010-01-01', 'phone': '01000000001', 'tok': 'aB3dE5gH7jK9mN2pQ4rS6tUv', 'ts': now},
+    ];
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(emptyDemo(), previewMembers: const [], initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/ov-empty-dark.png'));
+    themeCtl.dark = false; themeCtl.notifyListeners();
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/ov-empty-light.png'));
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', key: const ValueKey('full'), previewMembers: ms, initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/ov-full-light.png'));
+  });
+  testWidgets('audience picker 390', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    themeCtl.dark = true;
+    await t.tap(find.text('خبر جديد').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('أشبال').last);
+    await t.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/aud-picker.png'));
+  });
+  testWidgets('member empty tabs 390', (t) async {
+    t.view.physicalSize = const Size(390, 760) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final e = AppData.demo({'n': 'TESTER', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-1', 'tok': 'x'}, [], []);
+    await t.pumpWidget(app(Scaffold(backgroundColor: Colors.transparent, body: HomeTab(e, (_) {}))));
+    await t.pump(const Duration(milliseconds: 600));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/m-home-empty.png'));
+    await t.pumpWidget(app(Scaffold(backgroundColor: Colors.transparent, body: NewsTab(e))));
+    await t.pump(const Duration(milliseconds: 600));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/m-news-empty.png'));
+  });
+
+  testWidgets('hide-empty shots', (t) async {
+    t.view.physicalSize = const Size(390, 760) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final e = AppData.demo({'n': 'TESTER', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-1', 'tok': 'x'}, [], []);
+    final onlyNews = AppData.demo({'n': 'TESTER', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-1', 'tok': 'x'}, [Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر.', by: 'قائد المرحلة', ts: now, pin: 1)], []);
+    for (final dark in [true, false]) {
+      themeCtl.dark = dark;
+      final k = dark ? 'dark' : 'light';
+      for (final x in [['all-empty', e], ['news-only', onlyNews]]) {
+        await t.pumpWidget(app(Scaffold(backgroundColor: Colors.transparent, body: HomeTab(x[1] as AppData, (_) {}))));
+        await t.pump(const Duration(milliseconds: 600));
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/h-${x[0]}-$k.png'));
+      }
+      await t.pumpWidget(app(DashPage(AppData.demo({'n': 'TESTER مالك تجريبي', 's': 'k', 'g': 'm', 'r': 'super', 'code': 'SC-0001', 'tok': 'x'}, [], []), key: ValueKey('o$k'), previewMembers: const [], initialTab: 0)));
+      await t.pump(const Duration(milliseconds: 700));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/h-admin-empty-$k.png'));
+    }
+    themeCtl.dark = true;
+  });
+
+  for (final f in [['خبر جديد', 'news'], ['ملف جديد', 'file'], ['فيديو جديد', 'video'], ['صوتية جديدة', 'audio']]) {
+    testWidgets('dialog ${f[1]}', (t) async {
+      t.view.physicalSize = const Size(390, 1500) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      themeCtl.dark = true;
+      await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0)));
+      await t.pump(const Duration(milliseconds: 700));
+      await t.tap(find.text(f[0]).first, warnIfMissed: false);
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dlg-${f[1]}.png'));
+    });
+  }
+  testWidgets('lib save stays open and shows the error', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('ملف جديد').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    /* no name, nothing uploaded: the dialog must stay and say why */
+    await t.tap(find.text('احفظ'), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('اكتب اسم الملف'), findsOneWidget);
+    expect(find.text('ارفع ملف من الموبايل'), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, 'ملف تجريبي');
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.text('احفظ'), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('ارفع الملف الأول'), findsOneWidget);
+    expect(find.text('إلغاء'), findsOneWidget);
+  });
+
+  testWidgets('dialog stage admin', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('stage')..me['g'] = 'm', previewMembers: const [], initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dlg-stage-audio.png'));
+  });
+
+  testWidgets('news with images', (t) async {
+    t.view.physicalSize = const Size(390, 1400) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    final urls = ['https://res.cloudinary.com/btzuhvgh/image/upload/t1.jpg', 'https://res.cloudinary.com/btzuhvgh/image/upload/t2.jpg', 'https://res.cloudinary.com/btzuhvgh/image/upload/t3.jpg'];
+    final cols = [[0x5A, 0x49, 0xC9], [0xC9, 0xA2, 0x4A], [0x2D, 0x8A, 0x6E]];
+    final sizes = [[800, 600], [600, 800], [800, 600]];
+    await t.runAsync(() async {
+      for (var i = 0; i < 3; i++) {
+        final im = img.Image(width: sizes[i][0], height: sizes[i][1]);
+        img.fill(im, color: img.ColorRgb8(cols[i][0], cols[i][1], cols[i][2]));
+        img.fillCircle(im, x: sizes[i][0] ~/ 2, y: sizes[i][1] ~/ 2, radius: 120, color: img.ColorRgb8(255, 255, 255));
+        final codec = await ui.instantiateImageCodec(Uint8List.fromList(img.encodePng(im)));
+        final fr = await codec.getNextFrame();
+        PaintingBinding.instance.imageCache.putIfAbsent(CachedNetworkImageProvider(urls[i]), () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: fr.image))));
+      }
+    });
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final d = AppData.demo({'n': 'TESTER', 's': 'k', 'g': 'm', 'r': 'member', 'code': 'SC-1', 'tok': 'x'}, [
+      Post(id: 'p1', title: 'رحلة المعسكر الصيفي', body: 'التسجيل مفتوح لحد آخر الشهر.', by: 'قائد المرحلة', ts: now, pin: 1, media: [Media('image', urls[0])]),
+      Post(id: 'p2', title: 'صور من آخر خروج', body: 'لحظات حلوة من الخروج.', by: 'قائد المرحلة', ts: now - 9, pin: 1, media: [for (final u in urls) Media('image', u)]),
+    ], []);
+    await t.pumpWidget(app(Scaffold(backgroundColor: Colors.transparent, body: NewsTab(d))));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/news-images.png'));
+  });
+
+
+  /* ---- the recorder and the camera, driven by fakes so the states can be shot without a device ---- */
+  testWidgets('rec audio idle', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, recEngine: FakeRec())));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/rec-idle.png'));
+  });
+
+  testWidgets('rec audio live', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, recEngine: FakeRec())));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.mic_none_rounded).last, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(seconds: 7));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/rec-live.png'));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('rec audio live light', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = false;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, recEngine: FakeRec())));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.mic_none_rounded).last, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(seconds: 7));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/rec-live-light.png'));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('rec audio done', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, recEngine: FakeRec())));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.mic_none_rounded).last, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(seconds: 9));
+    await t.tap(find.byIcon(Icons.stop_rounded), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/rec-done.png'));
+  });
+
+  testWidgets('cap video done', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, camPick: fakeCam)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('فيديو جديد').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.videocam_rounded), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/cap-video.png'));
+  });
+
+  testWidgets('cap video empty', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, camPick: fakeCam)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('فيديو جديد').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/cap-empty.png'));
+  });
+
+
+  testWidgets('rec audio done light', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = false;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, recEngine: FakeRec())));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.mic_none_rounded).last, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(seconds: 9));
+    await t.tap(find.byIcon(Icons.stop_rounded), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/rec-done-light.png'));
+    themeCtl.dark = true;
+  });
+
+  testWidgets('cap video done light', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = false;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0, camPick: fakeCam)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('فيديو جديد').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byIcon(Icons.videocam_rounded), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/cap-video-light.png'));
+    themeCtl.dark = true;
+  });
+  testWidgets('dialog audio light', (t) async {
+    t.view.physicalSize = const Size(390, 1500) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = false;
+    await t.pumpWidget(app(DashPage(demo('super')..me['g'] = 'm', previewMembers: const [], initialTab: 0)));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('صوتية جديدة').first, warnIfMissed: false);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/dlg-audio-light.png'));
+    themeCtl.dark = true;
+  });
+
+
+  /* mockup only: the proposed video preview shape, not wired into the app */
+  testWidgets('mock video player', (t) async {
+    t.view.physicalSize = const Size(390, 1000) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    themeCtl.dark = true;
+    await t.pumpWidget(app(const Scaffold(backgroundColor: Colors.transparent, body: MockPlayer())));
+    await t.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/mock-player.png'));
+  });
+}
+
+/// the mic without a device: writes the take so the size line is real
+class FakeRec implements RecEngine {
+  String path = '';
+  @override
+  Future<bool> start(String p) async {
+    path = p;
+    File(p).writeAsBytesSync(List<int>.filled(320000, 7));
+    return true;
+  }
+
+  @override
+  Future<String?> stop() async => path;
+
+  @override
+  Future<void> dispose() async {}
+
+}
+
+/// the camera without a device
+Future<XFile?> fakeCam() async {
+  final p = '${Directory.systemTemp.path}/TESTER-take.mp4';
+  final f = File(p).openSync(mode: FileMode.write);
+  f.truncateSync(4404019);
+  f.closeSync();
+  return XFile(p);
+}
+
+/// mockup only, no app code: the clip is the player, its controls sit on it
+class MockPlayer extends StatelessWidget {
+  const MockPlayer({super.key});
+
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    final card = t.dark ? const Color(0xFF1B1633) : const Color(0xFFFFFDF8);
+    Widget pill(String label, bool on) => Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            color: on ? (t.dark ? const Color(0xFF6B5BE0) : navy) : (t.dark ? const Color(0x14FFFFFF) : const Color(0x0F2D2563)),
+          ),
+          child: Center(widthFactor: 1, heightFactor: 1, child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : (t.dark ? const Color(0xFFE6E2FF) : navy)))),
+        );
+    Widget field(String text) => Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: AlignmentDirectional.centerStart,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: t.dark ? const Color(0x12FFFFFF) : const Color(0x0D2D2563)),
+          child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.heading)),
+        );
+    Widget corner(IconData i) => Container(width: 32, height: 32, decoration: const BoxDecoration(color: Color(0x8C000000), shape: BoxShape.circle), child: Icon(i, size: 17, color: Colors.white));
+    return Center(
+      child: Container(
+        width: 330,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(22)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Container(width: 28, height: 28, decoration: BoxDecoration(color: t.dark ? const Color(0x14FFFFFF) : const Color(0x0F2D2563), shape: BoxShape.circle), child: Icon(Icons.close_rounded, size: 16, color: t.heading)),
+            const Spacer(),
+            Text('فيديو جديد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: t.heading)),
+          ]),
+          const SizedBox(height: 14),
+          field('TESTER-take'),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(children: [
+                const Positioned.fill(child: ColoredBox(color: Color(0xFF141024), child: Center(child: Icon(Icons.videocam_rounded, size: 30, color: Color(0x33FFFFFF))))),
+                Center(child: Container(width: 56, height: 56, decoration: const BoxDecoration(color: Color(0x73000000), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, size: 32, color: Colors.white))),
+                PositionedDirectional(top: 8, start: 8, child: corner(Icons.delete_outline_rounded)),
+                PositionedDirectional(
+                  top: 8,
+                  end: 8,
+                  child: Container(
+                    height: 30,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(99)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                      Icon(Icons.videocam_rounded, size: 14, color: Colors.white),
+                      SizedBox(width: 5),
+                      Text('صوّر تاني', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                    ]),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  end: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 16, 10, 8),
+                    decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB3000000)])),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Stack(alignment: AlignmentDirectional.centerStart, children: [
+                        Container(height: 3, decoration: BoxDecoration(color: const Color(0x4DFFFFFF), borderRadius: BorderRadius.circular(2))),
+                        FractionallySizedBox(widthFactor: 0.35, alignment: AlignmentDirectional.centerStart, child: Container(height: 3, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)))),
+                      ]),
+                      const SizedBox(height: 6),
+                      Row(children: [Text('\u20660:04 / 0:12\u2069', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white.withAlpha(235)))]),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(alignment: AlignmentDirectional.centerStart, child: Text('\u2066TESTER-take.mp4 · 4.2 MB · 0:12\u2069', style: TextStyle(fontSize: 11.5, color: t.muted))),
+          const SizedBox(height: 12),
+          Align(alignment: AlignmentDirectional.centerStart, child: Text('لمين', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.muted))),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: Wrap(spacing: 8, runSpacing: 8, children: [pill('الكل', true), pill('أشيال', false), pill('كشافة', false), pill('متقدم', false), pill('الأدمنز', false)])),
+          const SizedBox(height: 6),
+          Row(children: [const Spacer(), Text('تثبيت في الرئيسية', style: TextStyle(fontSize: 14, color: t.heading)), const SizedBox(width: 8), Switch(value: false, onChanged: (_) {})]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: t.dark ? const Color(0xFF6B5BE0) : navy, borderRadius: BorderRadius.circular(14)), child: const Text('احفظ', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)))),
+            const SizedBox(width: 10),
+            Expanded(child: Container(height: 46, alignment: Alignment.center, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: t.dark ? const Color(0x2EFFFFFF) : const Color(0x1F2D2563))), child: Text('إلغاء', style: TextStyle(fontWeight: FontWeight.w700, color: t.heading)))),
+          ]),
+        ]),
+      ),
+    );
+  }
 }

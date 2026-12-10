@@ -13,7 +13,7 @@ class Bg {
     try {
       FileDownloader().configureNotification(
         running: const TaskNotification('بينزّل {displayName}', 'التقدّم {progress}'),
-        complete: const TaskNotification('اتنزّل ✓', '{displayName} · اضغط عشان تفتحه'),
+        complete: const TaskNotification('اتنزّل', '{displayName} · اضغط عشان تفتحه'),
         error: const TaskNotification('التنزيل فشل', '{displayName}'),
         paused: const TaskNotification('التنزيل واقف', '{displayName}'),
         progressBar: true,

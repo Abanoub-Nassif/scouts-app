@@ -129,7 +129,7 @@ class _AudioPageState extends State<AudioPage> {
                 if (l.size.isNotEmpty) _chip(t, '\u2066${l.size}\u2069'),
                 if (l.dur.isNotEmpty) _chip(t, l.dur),
                 if (widget.stageName.isNotEmpty) _chip(t, widget.stageName),
-                if (downloads.has(l.id)) _chip(t, 'بدون نت ✓'),
+                if (downloads.has(l.id)) _chip(t, 'بدون نت', icon: Icons.offline_pin_rounded),
               ]),
               const SizedBox(height: 14),
               _dlBtn(t, l),
@@ -144,7 +144,7 @@ class _AudioPageState extends State<AudioPage> {
   Widget _dlBtn(SiteTheme t, LibItem l) {
     final prog = downloads.progress[l.id];
     final saved = downloads.has(l.id);
-    final label = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل (اضغط للمسح)' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    final label = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'محمّل (اضغط للمسح)' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
     return TapScale(
       scale: .965,
       onTap: prog != null || kIsWeb || l.url.isEmpty ? null : () async {
@@ -164,10 +164,13 @@ class _AudioPageState extends State<AudioPage> {
     );
   }
 
-  Widget _chip(SiteTheme t, String s) => Container(
+  Widget _chip(SiteTheme t, String s, {IconData? icon}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
         decoration: BoxDecoration(color: t.dark ? const Color(0x298B7DFF) : const Color(0x142D2563), borderRadius: BorderRadius.circular(999)),
-        child: Text(s, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFFC9C2FF) : t.navy, height: 1.5)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: t.dark ? const Color(0xFFC9C2FF) : t.navy), const SizedBox(width: 4)],
+          Text(s, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFFC9C2FF) : t.navy, height: 1.5)),
+        ]),
       );
 
   Widget _card(SiteTheme t, LibItem l, double p) {

@@ -73,13 +73,16 @@ class _VideoPageState extends State<VideoPage> {
 
   String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  Widget _chip(SiteTheme t, String s, {bool ok = false}) => Container(
+  Widget _chip(SiteTheme t, String s, {bool ok = false, IconData? icon}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           color: ok ? (t.dark ? const Color(0x2646C882) : const Color(0x241E8C5A)) : (t.dark ? const Color(0x298B7DFF) : const Color(0x142D2563)),
         ),
-        child: Text(s, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.5, color: ok ? (t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A)) : (t.dark ? const Color(0xFFC9C2FF) : t.navy))),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: ok ? (t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A)) : (t.dark ? const Color(0xFFC9C2FF) : t.navy)), const SizedBox(width: 4)],
+          Text(s, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.5, color: ok ? (t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A)) : (t.dark ? const Color(0xFFC9C2FF) : t.navy))),
+        ]),
       );
 
   Widget _btn(SiteTheme t, String label, VoidCallback? onTap, {bool pri = false, double? prog, bool done = false}) => TapScale(
@@ -110,7 +113,7 @@ class _VideoPageState extends State<VideoPage> {
     final playing = ready && v!.value.isPlaying;
     final saved = downloads.has(l.id);
     final prog = downloads.progress[l.id];
-    final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? '✓ محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
     final note = failed
         ? 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.'
         : '';
@@ -186,7 +189,7 @@ class _VideoPageState extends State<VideoPage> {
               _chip(t, 'فيديو'),
               if (l.size.isNotEmpty) _chip(t, l.size),
               if (l.dur.isNotEmpty) _chip(t, l.dur),
-              if (saved) _chip(t, 'بدون نت ✓', ok: true),
+              if (saved) _chip(t, 'بدون نت', ok: true, icon: Icons.offline_pin_rounded),
             ]),
             const SizedBox(height: 14),
             Row(children: [

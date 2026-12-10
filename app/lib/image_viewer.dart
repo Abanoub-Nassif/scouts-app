@@ -80,7 +80,7 @@ class _ImageViewerState extends State<ImageViewer> {
       if (!mounted) return;
       if (res.startsWith('saved')) {
         final parts = res.split('|');
-        appToast(context, parts.length > 2 && parts[2].isNotEmpty ? 'اتحمّلت الصورة ✓ (المعرض > Scouts)' : 'اتحمّلت الصورة ✓');
+        appToast(context, parts.length > 2 && parts[2].isNotEmpty ? 'اتحمّلت الصورة (المعرض > Scouts)' : 'اتحمّلت الصورة');
       }
     } catch (_) {
       if (mounted) appToast(context, 'مقدرتش أنزّل الصورة، جرّب تاني', true);

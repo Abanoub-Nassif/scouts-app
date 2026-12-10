@@ -155,7 +155,7 @@ class NewsCard extends StatelessWidget {
           Builder(builder: (c2) {
             final imgs = p.media.where((x) => !x.isVideo).toList();
             return MediaGrid(
-              urls: [for (final m in imgs) (full || m.thumb.isEmpty) ? m.src : m.thumb],
+              urls: [for (final m in imgs) full ? m.src : m.thumbUrl],
               stack: full,
               placeholder: t.dark ? const Color(0xFF141031) : const Color(0x142D2563),
               onTap: full ? (i) => ImageViewer.open(c, imgs.map((x) => x.src).toList(), i, 'post') : null,
@@ -337,7 +337,10 @@ class LibTile extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: const Color(0xEB1E8C5A), borderRadius: BorderRadius.circular(7)),
-                  child: Text(downloads.ready ? '✓ محمّل' : '…', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white, height: 1.5)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (downloads.ready) ...[const Icon(Icons.check_rounded, size: 11, color: Colors.white), const SizedBox(width: 3)],
+                    Text(downloads.ready ? 'محمّل' : '…', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white, height: 1.5)),
+                  ]),
                 ),
               ),
             ),
@@ -428,12 +431,17 @@ class SectionTitle extends StatelessWidget {
 
 class Empty extends StatelessWidget {
   final String text;
-  const Empty(this.text, {super.key});
+  final IconData icon;
+  const Empty(this.text, {this.icon = Icons.inbox_rounded, super.key});
   @override
   Widget build(BuildContext c) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 22),
+        padding: const EdgeInsets.symmetric(vertical: 24),
         alignment: Alignment.center,
-        child: Text(text, style: TextStyle(fontSize: 14, color: Site.of(c).muted)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 34, weight: 200, color: Site.of(c).muted.withOpacity(0.4)),
+          const SizedBox(height: 8),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Site.of(c).muted)),
+        ]),
       );
 }
 
@@ -460,18 +468,19 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext c) {
     final pinned = d.posts.where((p) => p.pin == 1).toList();
     final pl = d.library.where((l) => l.pin == 1 && l.kind != 'audio').toList();
-    return PageScroll(padX: M.padX, children: [
+    final pa = d.library.where((l) => l.pin == 1 && l.kind == 'audio').toList();
+    final nothing = pinned.isEmpty && pl.isEmpty && pa.isEmpty;
+    return PageScroll(padX: M.padX, fill: nothing ? const EmptyFill('مفيش حاجة مثبّتة لسه', icon: Icons.push_pin_outlined) : null, children: [
       const SizedBox(height: 22),
       Align(alignment: AlignmentDirectional.centerStart, child: Tag('مرحلة ${d.stageLabel(d.stageKey)}')),
       const SizedBox(height: 6),
-      SectionTitle('الأخبار', onMore: () => goTab(1)),
-      if (pinned.isEmpty) const Empty('مفيش أخبار مثبّتة') else ...pinned.map((p) => NewsCard(p, d.stageLabel(p.stage))),
-      SectionTitle('المكتبة', onMore: () => goTab(2)),
-      if (pl.isEmpty)
-        const Empty('مفيش ملفات مثبّتة')
-      else
-        LibGrid(pl),
-      for (final l in d.library.where((l) => l.pin == 1 && l.kind == 'audio')) Padding(padding: const EdgeInsets.only(top: 12), child: AudioMini(l, d.stageLabel(l.stage))),
+      if (pinned.isNotEmpty) ...[
+        SectionTitle('الأخبار', onMore: () => goTab(1)),
+        ...pinned.map((p) => NewsCard(p, d.stageLabel(p.stage))),
+      ],
+      if (pl.isNotEmpty || pa.isNotEmpty) SectionTitle('المكتبة', onMore: () => goTab(2)),
+      if (pl.isNotEmpty) LibGrid(pl),
+      for (final l in pa) Padding(padding: const EdgeInsets.only(top: 12), child: AudioMini(l, d.stageLabel(l.stage))),
     ]);
   }
 }
@@ -482,9 +491,9 @@ class NewsTab extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final all = d.posts;
-    return PageScroll(padX: M.padX, children: [
+    return PageScroll(padX: M.padX, fill: all.isEmpty ? const EmptyFill('مفيش أخبار لسه', icon: Icons.article_outlined) : null, children: [
       const SizedBox(height: 24),
-      if (all.isEmpty) const Empty('مفيش حاجة هنا لسه') else ...all.map((p) => NewsCard(p, d.stageLabel(p.stage))),
+      if (all.isNotEmpty) ...all.map((p) => NewsCard(p, d.stageLabel(p.stage))),
     ]);
   }
 }
@@ -506,7 +515,7 @@ class _LibraryTabState extends State<LibraryTab> {
     final shown = f == 'all' ? items : f == 'dl' ? (downloads.ready ? items.where((l) => downloads.has(l.id)).toList() : <LibItem>[]) : items.where((l) => l.kind == f).toList();
     final audio = shown.where((l) => l.kind == 'audio').toList();
     final rest = shown.where((l) => l.kind != 'audio').toList();
-    return ListenableBuilder(listenable: downloads, builder: (c, _) => PageScroll(padX: M.padX, fill: (rest.isEmpty && audio.isEmpty) ? const EmptyFill('مفيش حاجة هنا لسه', icon: Icons.auto_stories_outlined) : null, children: [
+    return ListenableBuilder(listenable: downloads, builder: (c, _) => PageScroll(padX: M.padX, fill: (rest.isEmpty && audio.isEmpty) ? (f == 'video' ? const EmptyFill('مفيش فيديوهات لسه', icon: Icons.videocam_outlined) : f == 'audio' ? const EmptyFill('مفيش صوتيات لسه', icon: Icons.mic_none_rounded) : f == 'pdf' ? const EmptyFill('مفيش ملفات لسه', icon: Icons.description_outlined) : f == 'dl' ? const EmptyFill('لسه محمّلتش حاجة', icon: Icons.download_outlined) : const EmptyFill('المكتبة فاضية لسه', icon: Icons.auto_stories_outlined)) : null, children: [
       const SizedBox(height: 24),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -592,7 +601,7 @@ class _ProfileTabState extends State<ProfileTab> {
         final ver = '${j['version'] ?? ''}';
         final uni = (j['universal'] as Map?)?.cast<String, dynamic>() ?? const {};
         final url = '${uni['url'] ?? ''}', sha = '${uni['sha256'] ?? ''}';
-        if (ver.isEmpty || url.isEmpty || !isNewer(ver, cur)) { appToast(context, 'إنت على آخر نسخة ✓'); }
+        if (ver.isEmpty || url.isEmpty || !isNewer(ver, cur)) { appToast(context, 'إنت على آخر نسخة'); }
         else if (!url.startsWith('https://github.com/Abanoub-Nassif/scouts-app/releases/')) { appToast(context, 'مقدرتش أفحص دلوقتي', true); }
         else {
           final bytes = int.tryParse('${uni['bytes'] ?? ''}') ?? 0;
@@ -662,7 +671,7 @@ class _ProfileTabState extends State<ProfileTab> {
         await FirebaseFirestore.instance.collection('members').doc(uid).update({'photo': up['url']});
         widget.d.updateMe('photo', up['url']!);
         saveSess(uid, widget.d.me); // keep the saved session in step, so a relaunch/update never shows the old photo
-        toast('اتحفظت صورتك ✓');
+        toast('اتحفظت صورتك');
       } on FirebaseException catch (e) {
         // rules decide whether a member may save their own photo
         toast(e.code == 'permission-denied' ? 'الأدمن لازم يسمح بتغيير الصورة' : 'مش قادر أحفظ الصورة', true);
@@ -677,7 +686,7 @@ class _ProfileTabState extends State<ProfileTab> {
   void copy(String v) {
     if (v.isEmpty) return;
     Clipboard.setData(ClipboardData(text: v));
-    toast('اتنسخ ✓');
+    toast('اتنسخ');
   }
 
   @override

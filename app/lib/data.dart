@@ -15,6 +15,15 @@ class Media {
   Media(this.k, this.src, [this.pid = '', this.provider = '', this.thumb = '', this.poster = '']);
   /// the site treats everything that is not 'video' as an image (stored kinds vary: img, image, photo...)
   bool get isVideo => k == 'video';
+  /// the site's thumbUrl() (cloud.js): a card takes a 640px copy instead of the
+  /// original upload, and only a Cloudinary image is touched at all
+  String get thumbUrl {
+    if (thumb.isNotEmpty) return thumb;
+    if (src.isEmpty || !src.contains('res.cloudinary.com') || !src.contains('/upload/')) return src;
+    if (src.contains('/video/upload/')) return src;
+    if (RegExp(r'/upload/[a-z]+[_,][^/]*/').hasMatch(src)) return src;
+    return src.replaceFirst('/upload/', '/upload/f_auto,q_auto,w_640/');
+  }
   /// site posterOf(): explicit poster, else a Cloudinary frame for videos
   String get posterUrl {
     if (poster.isNotEmpty) return poster;

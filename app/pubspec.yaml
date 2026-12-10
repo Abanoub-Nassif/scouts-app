@@ -30,6 +30,7 @@ dependencies:
   video_player: ^2.9.1
   pdfrx: ^1.0.100
   path_provider: ^2.1.4
+  record: ^6.2.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -53,3 +54,7 @@ flutter:
 dependency_overrides:
   video_player_android:
     path: third_party/video_player_android
+  # record_android 1.4+ reads flutter.compileSdkVersion, which Flutter 3.24 does not
+  # expose to plugins: the vendored copy pins compileSdk 34 (same as video_player_android)
+  record_android:
+    path: third_party/record_android
