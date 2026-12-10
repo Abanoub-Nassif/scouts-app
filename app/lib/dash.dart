@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'photo.dart';
 import 'rec_box.dart';
+import 'tmp.dart';
 import 'site_tokens.dart';
 import 'qr.dart' show cardQrData;
 import 'screens.dart' show LibTile, openLib;
@@ -398,6 +399,9 @@ class _DashPageState extends State<DashPage> {
         set(() { saving = false; err = 'مش قادر أحفظ'; });
         return;
       }
+      /* the record is saved and points at the uploaded copy: the temporary file on the phone is
+         dead weight from here on */
+      dropTemp(capPath);
       if (c.mounted) Navigator.pop(c, true);
     }
     final ok = await showSiteDialog<bool>(

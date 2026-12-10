@@ -108,6 +108,12 @@ async function videoFields(up) {
      no size and no copy, and let itemPlayUrl build w_720 on the fly. Cloudinary takes the height
      from the clip's own shape, so nothing can come out bigger than the upload */
   if (up.measured === false) {
+    /* over the limit as well: a transformation of it would be refused, so the upload itself plays */
+    if ((+up.bytes || 0) > 40 * 1024 * 1024) {
+      const big = { no720: 1 };
+      if (up.dur) big.dur = fmtSec(up.dur);
+      return big;
+    }
     const u = playUrl(up.url, null);
     const p = posterFrom720(u);
     await prewarm(u);

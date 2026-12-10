@@ -4,6 +4,8 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'tmp.dart';
+
 /// the longest clip the app records, same limit the phone's camera was given
 const capMax = Duration(minutes: 5);
 
@@ -11,7 +13,8 @@ const capMax = Duration(minutes: 5);
 ///
 /// The phone's camera app was what produced clips whose sound stops early (measured: 3.557s of
 /// audio under 7.006s of video), so the recording is driven here instead, where the file it makes
-/// can be measured. If this device exposes no camera, the system picker is used as before.
+/// can be measured. A device with no camera, or one where the camera permission was refused, falls
+/// back to the system picker so a member can still upload.
 Future<XFile?> recordClip(BuildContext ctx) async {
   List<CameraDescription> cams;
   try {
@@ -23,10 +26,16 @@ Future<XFile?> recordClip(BuildContext ctx) async {
     return ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: capMax);
   }
   if (!ctx.mounted) return null;
-  return Navigator.of(ctx).push<XFile>(MaterialPageRoute(
+  final r = await Navigator.of(ctx).push<Object>(MaterialPageRoute(
     fullscreenDialog: true,
     builder: (_) => CamPage(cams: cams),
   ));
+  if (r is XFile) return r;
+  /* the permission was refused: the system camera app has its own, so the member is not stuck */
+  if (r == 'denied') {
+    return ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: capMax);
+  }
+  return null;
 }
 
 class CamPage extends StatefulWidget {
@@ -38,10 +47,10 @@ class CamPage extends StatefulWidget {
   State<CamPage> createState() => _CamPageState();
 }
 
-class _CamPageState extends State<CamPage> {
+class _CamPageState extends State<CamPage> with WidgetsBindingObserver {
   CameraController? _c;
   String _err = '';
-  bool _rec = false, _torch = false, _busy = false;
+  bool _rec = false, _torch = false, _busy = false, _opening = false;
   int _ms = 0;
   int _which = 0;
   Timer? _tick;
@@ -50,45 +59,112 @@ class _CamPageState extends State<CamPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _open();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
-    _c?.dispose();
+    final c = _c;
+    _c = null;
+    if (c != null) {
+      try {
+        unawaited(c.dispose());
+      } catch (_) {}
+    }
     super.dispose();
+  }
+
+  /// CameraX unbinds the camera the moment the app leaves the foreground, so the controller has to
+  /// go with it: one kept across that throws on its next call. A recording in progress cannot
+  /// survive it either, and a clip lost silently is worse than one lost with a word.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.inactive || s == AppLifecycleState.paused) {
+      if (_rec) {
+        unawaited(_lost());
+      } else {
+        _drop();
+      }
+    } else if (s == AppLifecycleState.resumed) {
+      if (_c == null) _open();
+    }
   }
 
   CameraDescription get _cam => widget.cams[_which % widget.cams.length];
 
-  Future<void> _open() async {
-    final old = _c;
+  void _drop() {
+    final c = _c;
     _c = null;
+    if (c == null) return;
     try {
-      await old?.dispose();
+      unawaited(c.dispose());
     } catch (_) {}
-    final c = CameraController(_cam, ResolutionPreset.high, enableAudio: true);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _lost() async {
+    _tick?.cancel();
+    _sw.stop();
+    final c = _c;
+    if (mounted) {
+      setState(() {
+        _rec = false;
+        _busy = false;
+        _ms = 0;
+      });
+    }
+    String p = '';
     try {
-      await c.initialize();
-    } catch (_) {
+      final f = await c?.stopVideoRecording();
+      p = f?.path ?? '';
+    } catch (_) {}
+    if (p.isNotEmpty) dropTemp(p);
+    _say('التسجيل اتلغى لأن التطبيق خرج من المقدمة');
+  }
+
+  Future<void> _open() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final old = _c;
+      _c = null;
       try {
-        await c.dispose();
+        await old?.dispose();
       } catch (_) {}
-      if (mounted) setState(() => _err = 'مش قادر أفتح الكاميرا');
-      return;
-    }
-    if (!mounted) {
+      if (!mounted) return;
+      setState(() {
+        _err = '';
+        _torch = false;
+      });
+      final c = CameraController(_cam, ResolutionPreset.high, enableAudio: true);
       try {
-        await c.dispose();
-      } catch (_) {}
-      return;
+        await c.initialize();
+      } catch (e) {
+        try {
+          await c.dispose();
+        } catch (_) {}
+        final code = e is CameraException ? e.code.toLowerCase() : '';
+        if (code.contains('denied') || code.contains('permission')) {
+          /* refused once: hand it to the system camera rather than leaving the member here */
+          if (mounted) Navigator.of(context).pop('denied');
+          return;
+        }
+        if (mounted) setState(() => _err = 'مش قادر أفتح الكاميرا');
+        return;
+      }
+      if (!mounted) {
+        try {
+          await c.dispose();
+        } catch (_) {}
+        return;
+      }
+      setState(() => _c = c);
+    } finally {
+      _opening = false;
     }
-    setState(() {
-      _c = c;
-      _err = '';
-      _torch = false;
-    });
   }
 
   void _say(String m) {
@@ -98,7 +174,7 @@ class _CamPageState extends State<CamPage> {
 
   Future<void> _start() async {
     final c = _c;
-    if (c == null || _rec || _busy || !c.value.isInitialized) return;
+    if (c == null || _rec || _busy || _opening || !c.value.isInitialized) return;
     setState(() => _busy = true);
     try {
       await c.startVideoRecording();
@@ -147,9 +223,18 @@ class _CamPageState extends State<CamPage> {
   }
 
   Future<void> _flip() async {
-    if (_rec || _busy || widget.cams.length < 2) return;
+    if (_rec || _busy || _opening || widget.cams.length < 2) return;
     setState(() => _which++);
     await _open();
+  }
+
+  Future<void> _fromGallery() async {
+    try {
+      final f = await ImagePicker().pickVideo(source: ImageSource.gallery);
+      if (f != null && f.path.isNotEmpty && mounted) Navigator.of(context).pop(f);
+    } catch (_) {
+      _say('مش قادر أفتح المعرض');
+    }
   }
 
   Future<void> _toggleTorch() async {
@@ -161,11 +246,6 @@ class _CamPageState extends State<CamPage> {
     } catch (_) {}
   }
 
-  Future<bool> _leave() async {
-    if (_rec) await _stop();
-    return true;
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = _c;
@@ -173,7 +253,7 @@ class _CamPageState extends State<CamPage> {
     return PopScope(
       canPop: !_rec,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave();
+        if (!didPop) _stop();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -185,16 +265,24 @@ class _CamPageState extends State<CamPage> {
                   : Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(_err.isEmpty ? 'بجهّز الكاميرا…' : _err,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w700)),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_err.isEmpty ? 'بجهّز الكاميرا…' : _err,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w700)),
+                          if (_err.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            _Wide(icon: Icons.photo_library_rounded, label: 'اختار من المعرض', onTap: _fromGallery),
+                            const SizedBox(height: 10),
+                            _Wide(icon: Icons.refresh_rounded, label: 'جرّب الكاميرا تاني', onTap: _open),
+                          ],
+                        ]),
                       ),
                     ),
             ),
             PositionedDirectional(
               top: 6,
               end: 6,
-              child: _Round(icon: Icons.close_rounded, onTap: () async {
+              child: _Round(icon: Icons.close_rounded, onTap: () {
                 if (_rec) {
                   _say('وقف التسجيل الأول');
                   return;
@@ -283,5 +371,30 @@ class _Round extends StatelessWidget {
       ),
     );
     return tooltip == null ? b : Tooltip(message: tooltip!, child: b);
+  }
+}
+
+/// a labelled button for the camera's failure state
+class _Wide extends StatelessWidget {
+  const _Wide({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x55FFFFFF))),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+        ]),
+      ),
+    );
   }
 }

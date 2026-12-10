@@ -5,10 +5,16 @@ import 'dart:typed_data';
 /// clips whose sound stops early (measured once: 3.557s of audio under 7.006s of video) and nothing
 /// the player reports says so, so the clip's own track headers are read here.
 class ClipDurations {
-  const ClipDurations(this.videoMs, this.audioMs);
+  const ClipDurations(this.videoMs, this.audioMs, {this.videoW = 0, this.videoH = 0});
 
   final int videoMs;
   final int audioMs;
+
+  /// the size the picture is drawn at, from the video track's tkhd. A phone camera writes the
+  /// rotation into the container and states the size after it, so this is the size to build a
+  /// frame and a copy from — not what the player reports about the file it just made.
+  final int videoW;
+  final int videoH;
 
   bool get hasAudio => audioMs > 0;
 
@@ -20,7 +26,7 @@ class ClipDurations {
 ClipDurations? parseMp4Durations(Uint8List b) {
   final moov = _find(b, 0, b.length, 'moov');
   if (moov == null) return null;
-  var v = 0, a = 0;
+  var v = 0, a = 0, vw = 0, vh = 0;
   for (final t in _all(b, moov.$2, moov.$3, 'trak')) {
     final mdia = _find(b, t.$2, t.$3, 'mdia');
     if (mdia == null) continue;
@@ -29,11 +35,19 @@ ClipDurations? parseMp4Durations(Uint8List b) {
     if (hdlr == null || mdhd == null || hdlr.$2 + 12 > hdlr.$3) continue;
     final kind = String.fromCharCodes(b.sublist(hdlr.$2 + 8, hdlr.$2 + 12));
     final ms = _mdhd(b, mdhd.$2, mdhd.$3);
-    if (kind == 'vide' && v == 0) v = ms;
+    if (kind == 'vide' && v == 0) {
+      v = ms;
+      final tkhd = _find(b, t.$2, t.$3, 'tkhd');
+      if (tkhd != null) {
+        final s = _tkhdSize(b, tkhd.$2, tkhd.$3);
+        vw = s.$1;
+        vh = s.$2;
+      }
+    }
     if (kind == 'soun' && a == 0) a = ms;
   }
   if (v == 0 && a == 0) return null;
-  return ClipDurations(v, a);
+  return ClipDurations(v, a, videoW: vw, videoH: vh);
 }
 
 /// The same for a file on disk. Only the moov box is read, never the whole clip, so a 40 MB
@@ -108,6 +122,14 @@ Iterable<(String, int, int)> _boxes(Uint8List b, int start, int end) sync* {
 
 List<(String, int, int)> _all(Uint8List b, int start, int end, String type) =>
     _boxes(b, start, end).where((x) => x.$1 == type).toList();
+
+/// tkhd width/height: 16.16 fixed point at the end of the box — 76/80 bytes in on v0, 88/92 on v1
+(int, int) _tkhdSize(Uint8List b, int start, int end) {
+  if (start >= end) return (0, 0);
+  final at = start + (b[start] == 1 ? 88 : 76);
+  if (at + 8 > end) return (0, 0);
+  return (_u32(b, at) >> 16, _u32(b, at + 4) >> 16);
+}
 
 /// mdhd: version+flags, created, modified, timescale, duration — 4-byte fields on v0, 8-byte on v1
 int _mdhd(Uint8List b, int start, int end) {

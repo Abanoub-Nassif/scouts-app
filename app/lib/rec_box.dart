@@ -8,6 +8,7 @@ import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
 import 'cam_page.dart';
 import 'mp4info.dart';
+import 'tmp.dart';
 import 'site_tokens.dart';
 import 'video_controls.dart';
 
@@ -384,6 +385,7 @@ class _RecBoxState extends State<RecBox> with SingleTickerProviderStateMixin {
     } catch (_) {}
     await _dropPlayer();
     if (!mounted) return;
+    dropTemp(_path);
     setState(() {
       _state = 'idle';
       _sec = 0;
@@ -567,6 +569,8 @@ class _CapBoxState extends State<CapBox> {
       return;
     }
     if (f == null || f.path.isEmpty) return;
+    /* the clip this one replaces is on its way out of the form: its temporary file goes too */
+    if (_path.isNotEmpty && _path != f.path) dropTemp(_path);
     final bytes = _sizeOf(f.path);
     final name = f.name.isEmpty ? 'فيديو.mp4' : f.name;
     await _v?.dispose();
@@ -613,6 +617,7 @@ class _CapBoxState extends State<CapBox> {
 
   void _clear() {
     _v?.dispose();
+    dropTemp(_path);
     setState(() {
       _v = null;
       _path = '';

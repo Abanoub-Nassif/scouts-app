@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'data.dart';
+import 'mp4info.dart';
 
 const cloudName = 'btzuhvgh', uploadPreset = 'scouts_unsigned';
 
@@ -66,6 +67,18 @@ Future<Map<String, String>> videoFieldsFor(String url, String path, int bytes) a
   try {
     await c.dispose();
   } catch (_) {}
+  /* the file's own header is the authority on what is drawn: a phone camera writes the rotation
+     into the container and states the size after it in tkhd, while the player's report is the guess
+     that once put a portrait clip in a landscape frame. Only when the header says nothing do we
+     keep what the player reported. */
+  final clip = await clipDurations(path);
+  if (clip != null) {
+    if (clip.videoW > 0 && clip.videoH > 0) {
+      w = clip.videoW;
+      h = clip.videoH;
+    }
+    if (ms <= 0) ms = clip.videoMs;
+  }
   if (ms > 0) {
     final s = ms ~/ 1000;
     out['dur'] = '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';

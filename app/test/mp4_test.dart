@@ -17,6 +17,8 @@ void main() {
     expect((d.audioMs / 1000).toStringAsFixed(2), '0.42');
     expect(d.hasAudio, isTrue);
     expect(d.audioShort, isTrue);
+    /* the video track's own header states the size the picture is drawn at */
+    expect([d.videoW, d.videoH], [96, 96]);
   });
 
   test('the same file read from disk through the moov box', () async {
