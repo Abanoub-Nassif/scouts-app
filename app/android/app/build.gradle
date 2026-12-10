@@ -11,7 +11,7 @@ def ksPath = System.getenv("KEYSTORE_PATH") ?: keyProps.getProperty("storeFile")
 def ksPass = System.getenv("KEYSTORE_PASSWORD") ?: keyProps.getProperty("storePassword")
 def kAlias = System.getenv("KEY_ALIAS") ?: keyProps.getProperty("keyAlias")
 def kPass = System.getenv("KEY_PASSWORD") ?: keyProps.getProperty("keyPassword")
-def hasReleaseKey = ksPath != null && file(ksPath).exists()
+def hasReleaseKey = ksPath != null && ksPass != null && kAlias != null && kPass != null && file(ksPath).exists()
 
 android {
     packagingOptions { jniLibs { excludes += ["lib/x86/**", "lib/x86_64/**"] } }
@@ -55,8 +55,16 @@ android {
 
 flutter { source = "../.." }
 
-// a release APK must never be signed with the debug key: fail before building one
+// A release APK must never be signed with a throwaway key: a locally built APK that looks
+// installable but carries the wrong certificate blocks every future update on the phone.
+// So a release build refuses to run without the real keystore, and release builds are only
+// published from the "Release APK" workflow (see RELEASE.md).
 def wantsRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 if (wantsRelease && !hasReleaseKey) {
-    throw new GradleException("Release build needs a keystore: set KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD (or android/key.properties). See app/SIGNING.md.")
+    throw new GradleException("""Release build refused: no release keystore configured.
+Release APKs are built only by the "Release APK" GitHub Actions workflow, which supplies the
+real key from repository secrets (KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD).
+A local release build is for smoke testing only and must never be shared or published.
+To build locally anyway, copy app/android/key.properties.example to app/android/key.properties
+and point it at the real keystore. See app/SIGNING.md and RELEASE.md.""")
 }

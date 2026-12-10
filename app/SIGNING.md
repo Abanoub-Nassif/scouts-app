@@ -24,5 +24,9 @@ Every build the user installs must be signed with the SAME key, or Android refus
 
 ## Local builds
 
-Copy `app/android/key.properties.example` to `app/android/key.properties` and fill it in.
-Without it, local release builds fall back to the debug key (fine for testing, not for sharing).
+Local release builds are for smoke testing only. They are never published.
+
+Copy `app/android/key.properties.example` to `app/android/key.properties` and fill it in with the
+real keystore. Without it the release build stops with an error on purpose: a locally signed APK
+that carries the wrong certificate looks installable but Android will refuse every later update
+signed with the real key, which is how 1.0.14 shipped wrong on 2026-12-10.
