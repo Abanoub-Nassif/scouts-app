@@ -61,7 +61,7 @@ V720? v720Dims(int w, int h) {
 }
 
 String _v720Trans(int w, int h) =>
-    (w > 0 && h > 0 ? 'c_scale,w_$w,h_$h' : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+    (w > 0 && h > 0 ? 'c_scale,w_$w' : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
 
 String playableVideoUrl(String u, {int w = 0, int h = 0}) {
   if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return u;

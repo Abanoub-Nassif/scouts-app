@@ -58,9 +58,41 @@ async function uploadMedia(file, kind) {
   const r = await fetch(url, { method: 'POST', body: fd });
   const j = await r.json().catch(() => ({}));
   if (!j.secure_url) throw new Error((j.error && j.error.message) || 'فشل الرفع');
-  /* Cloudinary already reports the clip's duration and size: no need to probe the file */
+  /* Cloudinary reports the clip's duration itself, but its width/height are the frame's before the
+     rotation matrix is applied: a phone clip shot upright comes back 1920x1080, and a box built
+     from that number turns the picture sideways. The element reports what is drawn. */
+  let w = +j.width || 0, h = +j.height || 0;
+  if (type === 'video') { const s = await drawnSize(file, w, h); w = s.w; h = s.h; }
   return { provider: p.id, url: j.secure_url, pid: j.public_id, bytes: j.bytes || file.size, k: kind,
-           dur: +j.duration || 0, w: +j.width || 0, h: +j.height || 0 };
+           dur: +j.duration || 0, w: w, h: h };
+}
+
+/* the size the viewer actually sees. A <video> element applies the clip's rotation and reports
+   videoWidth/videoHeight after it. Measured: the upload response is not reliable for this (one
+   rotated clip came back already drawn, 1080x1920 with rotation 270 on a 1920x1080 frame), so when
+   the element cannot report, its numbers are used as they are and never swapped by hand. */
+function drawnSize(file, w, h) {
+  const base = { w: w, h: h };
+  return new Promise(res => {
+    if (!file || typeof URL === 'undefined' || !URL.createObjectURL) return res(base);
+    const el = document.createElement('video');
+    let url = '', done = false;
+    const fin = v => {
+      if (done) return;
+      done = true;
+      clearTimeout(t);
+      el.removeAttribute('src');
+      try { el.load(); } catch (e) {}
+      if (url) URL.revokeObjectURL(url);
+      res(v);
+    };
+    const t = setTimeout(() => fin(base), 4000);
+    el.preload = 'metadata';
+    el.muted = true;
+    el.onloadedmetadata = () => fin(el.videoWidth && el.videoHeight ? { w: el.videoWidth, h: el.videoHeight } : base);
+    el.onerror = () => fin(base);
+    try { url = URL.createObjectURL(file); el.src = url; } catch (e) { fin(base); }
+  });
 }
 
 /* seconds -> 0:04, the shape the library card and the player show */
@@ -372,7 +404,9 @@ function v720Dims(w, h) {
   return { w: v16(w * k), h: v16(h * k) };
 }
 function v720Trans(d) {
-  return (d ? 'c_scale,w_' + d.w + ',h_' + d.h : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
+  /* width only: Cloudinary takes the height from the clip's own displayed shape, so a height we
+     got wrong cannot turn a portrait clip landscape the way c_scale,w_1280,h_720 did */
+  return (d ? 'c_scale,w_' + d.w : 'w_720') + ',q_auto:eco,vc_h264:main:3.1,ac_aac,f_mp4';
 }
 function playUrl(u, d) {
   if (!u || u.indexOf('res.cloudinary.com') < 0 || u.indexOf('/video/upload/') < 0) return u;

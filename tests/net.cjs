@@ -29,10 +29,13 @@ vm.createContext(c);vm.runInContext(code,c);
  /* a 4:5 clip keeps its shape and every side is a multiple of 16 */
  const d4=c2.v720Dims(1080,1350);assert.equal(d4.w%16,0);assert.equal(d4.h%16,0);assert.equal(d4.w,720);
  assert.equal(c2.v720Dims(0,0),null);
- assert.equal(c2.playUrl(orig,{w:720,h:1280}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280'+T+'/v1700000000/scouts/clip.mp4');
+ /* width only: the height follows the clip's own displayed shape */
+ assert.equal(c2.playUrl(orig,{w:720,h:1280}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720'+T+'/v1700000000/scouts/clip.mp4');
  /* the stored 720 copy wins over building one on the fly */
  assert.equal(c2.itemPlayUrl({url:orig,url720:'https://res.cloudinary.com/btzuhvgh/video/upload/x/a.mp4'}),'https://res.cloudinary.com/btzuhvgh/video/upload/x/a.mp4');
- assert.equal(c2.itemPlayUrl({url:orig,w:1080,h:1920}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720,h_1280'+T+'/v1700000000/scouts/clip.mp4');
+ assert.equal(c2.itemPlayUrl({url:orig,w:1080,h:1920}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_720'+T+'/v1700000000/scouts/clip.mp4');
+ /* dims left over from an upload that reported them before the rotation are still harmless */
+ assert.equal(c2.itemPlayUrl({url:orig,w:1920,h:1080}),'https://res.cloudinary.com/btzuhvgh/video/upload/c_scale,w_1280'+T+'/v1700000000/scouts/clip.mp4');
  const done='https://res.cloudinary.com/btzuhvgh/video/upload/w_720,q_auto:eco/v1/clip.mp4';
  assert.equal(c2.playUrl(done),done);
  assert.equal(c2.playUrl('https://example.test/clip.mp4'),'https://example.test/clip.mp4');
