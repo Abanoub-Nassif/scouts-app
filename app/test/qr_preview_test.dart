@@ -85,11 +85,18 @@ void main() {
      without it the shots cannot be compared, so the tests skip instead of failing */
   final iconsThere = File('${Platform.environment['HOME']}/w/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').existsSync();
 
-  /* the third size is the one the frame's arithmetic has to survive: a short phone with real
-     safe-area insets, where the square no longer fits above the upload button and the name link */
+  /* the sizes the frame's arithmetic has to survive. 'short' is the ordinary short phone with real
+     safe-area insets, where the square still fits whole. 'shrink' leaves about 171 of free space,
+     between the 120 floor and the full side, so the square shrinks to fit instead of clipping the
+     name link. 'tight' leaves about 71, under the floor. 'tiny' leaves a negative number, the case
+     that used to collapse the frame, and has to land on the floor without throwing.
+     'tablet' is the other end: the width cap decides there, not the height. */
   for (final c in [
     (const Size(360, 740), 'phone', 0.0),
     (const Size(360, 640), 'short', 24.0),
+    (const Size(360, 520), 'shrink', 24.0),
+    (const Size(360, 420), 'tight', 24.0),
+    (const Size(360, 330), 'tiny', 24.0),
     (const Size(800, 1200), 'tablet', 0.0),
   ]) {
     final (size, tag, inset) = c;

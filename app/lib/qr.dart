@@ -181,11 +181,15 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
        clipping in 1.0.27: everything except the frame is a fixed height (header 40, gap 48, gap 14,
        message ~20, gap 40, upload 56, gap 14, name link ~33 = 271), the page adds 12 + 18 of
        padding, and the safe areas come off the screen first. On a 360x640 phone with 48 of insets
-       that leaves 291 for a 245 square, so the square fits whole; anything tighter than that
-       scrolls, because the body is a scroll view, and nothing is clipped. */
+       that leaves 291 for a 245 square, so the square fits whole; a window short enough to leave
+       less shrinks the square instead of clipping it, and anything below the floor scrolls,
+       because the body is a scroll view. */
     const underFrame = 271.0, pagePadding = 30.0;
     final free = mq.size.height - mq.padding.top - mq.padding.bottom - underFrame - pagePadding;
-    final box = (free < side ? free : side).toDouble();
+    /* the floor keeps a short window from collapsing the frame to nothing or handing it a negative
+       constraint; it can never sit above side, or clamp would throw */
+    final floor = side < 120 ? side : 120.0;
+    final box = free.clamp(floor, side).toDouble();
 
     Widget frame() => AnimatedContainer(
           duration: const Duration(milliseconds: 400),
