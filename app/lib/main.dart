@@ -722,7 +722,6 @@ class _NameLoginState extends State<NameLogin> {
       final l = await ref.get(const GetOptions(source: Source.serverAndCache));
       if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن', true); return; }
       await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'], password: p);
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'], password: p);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on FirebaseAuthException catch (e) {
       toast(err(e.code), true);
