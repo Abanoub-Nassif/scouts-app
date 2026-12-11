@@ -82,7 +82,9 @@ class _VideoPageState extends State<VideoPage> {
          that refuses the transformed stream (mdk answers «invalid or unsupported media» on a copy it
          will not demux) still opens the clip as it was uploaded */
       final sources = <String>[
-        if (l.url.isNotEmpty) l.url,
+        /* the stored URL is a field in a document, so it is checked like every other one before it
+           can reach a player: https on the media host, nothing else */
+        if (safeMediaUrl(l.url).isNotEmpty) safeMediaUrl(l.url),
         if (l.playUrl.isNotEmpty && l.playUrl != l.url) l.playUrl,
       ];
       /* nothing but an https URL on the media host ever reaches the player */
