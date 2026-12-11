@@ -40,6 +40,9 @@ class _VideoPageState extends State<VideoPage> {
   String _rung = '';
   /// the light copy was already tried for this clip: it is a fallback, not a loop
   bool _triedLight = false;
+  /// the controller the light rung retired and has not finished disposing: owned by the page so a
+  /// page closed mid-handover still shuts its audio down
+  VideoPlayerController? _retiring;
   /// the phone-visible path of the last export (Download/Scouts/...)
   String dlPath = '';
 
@@ -65,6 +68,10 @@ class _VideoPageState extends State<VideoPage> {
     posT?.cancel();
     downloads.removeListener(_ch);
     if (v != null) { VidPos.save(widget.l.id, v!); v!.dispose(); }
+    /* the controller the light rung is replacing: a local would be lost here, and a player that
+       outlives its page keeps its audio running with nothing on screen to stop it */
+    _retiring?.dispose();
+    _retiring = null;
     super.dispose();
   }
 
@@ -253,18 +260,27 @@ class _VideoPageState extends State<VideoPage> {
     if (light.isEmpty) return;
     if (mounted) setState(() { _rung = 'النسخة الخفيفة'; failed = false; errDetail = ''; _earlyWarn = false; });
     final old = v;
+    _retiring = old;
     final c = VideoPlayerController.networkUrl(Uri.parse(light));
     v = c;
     c.addListener(() { if (mounted) setState(() {}); });
     try {
       await c.initialize();
-      if (!mounted) { await c.dispose(); return; }
+      if (!mounted) {
+        /* the page is gone: nothing here may keep a player alive */
+        await c.dispose();
+        if (identical(_retiring, old)) { try { await old?.dispose(); } catch (_) {} _retiring = null; }
+        return;
+      }
       await c.play();
       try { await old?.dispose(); } catch (_) {}
+      if (identical(_retiring, old)) _retiring = null;
       if (mounted) setState(() { failed = false; errDetail = ''; });
     } catch (e) {
       try { await c.dispose(); } catch (_) {}
+      /* the light copy did not open: the rung before it goes back in charge and keeps its owner */
       if (v == c) v = old;
+      if (identical(_retiring, old)) _retiring = null;
       final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
       if (mounted) setState(() { failed = true; errDetail = d.length > 120 ? d.substring(0, 120) : d; });
     }
@@ -384,7 +400,10 @@ class _VideoPageState extends State<VideoPage> {
                    SizedBox, a Center and a second ClipRRect on top of the video texture, and video
                    played here up to 1.0.9 and not after the tree changed. The ratio is the
                    document's own shape so a portrait clip stays portrait, 16:9 when it does not say */
-                aspectRatio: _frameAspect ?? 16 / 9,
+                /* the height cap VideoFrame used to give, kept without a wrapper: the frame ratio is
+                   clamped, so a very tall clip is letterboxed instead of pushing the page off screen.
+                   The inner AspectRatio still draws the clip in its real shape */
+                aspectRatio: (_frameAspect ?? 16 / 9).clamp(0.75, 2.4),
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
                   /* 1.0.9 mounted the poster only until the player was ready: an image mounted under

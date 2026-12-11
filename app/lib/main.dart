@@ -715,18 +715,13 @@ class _NameLoginState extends State<NameLogin> {
     if (n.isEmpty || p.isEmpty) { toast('اكتب الاسم وكلمة السر', true); return; }
     setState(() => busy = true);
     try {
-      /* a name that already signed in on this phone is in Firestore's own on-device cache: reading
-         it from there removes one round trip before the sign-in can even start. The password is
-         still checked by Auth, and a name the cache does not hold is read from the server */
+      /* serverAndCache: the server's answer when it can be reached, the cached copy only when it
+         cannot, so a name removed on the server cannot keep a session alive on a phone that signed
+         in with it before. The password is still checked by Auth. */
       final ref = FirebaseFirestore.instance.collection('logins').doc(loginKey(n));
-      DocumentSnapshot<Map<String, dynamic>> l;
-      try {
-        l = await ref.get(const GetOptions(source: Source.cache));
-      } catch (_) {
-        l = await ref.get();
-      }
-      if (!l.exists) l = await ref.get();
+      final l = await ref.get(const GetOptions(source: Source.serverAndCache));
       if (!l.exists) { toast('الاسم ده مش موجود، كلم الأدمن', true); return; }
+      await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'], password: p);
       await FirebaseAuth.instance.signInWithEmailAndPassword(email: l.data()!['e'], password: p);
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on FirebaseAuthException catch (e) {

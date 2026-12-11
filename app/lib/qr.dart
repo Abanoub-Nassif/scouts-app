@@ -49,16 +49,16 @@ Future<String?> loginWithToken(String token) async {
   try {
     /* the same card scanned again is already in Firestore's own on-device cache: reading it from
        there removes the round trip that sat in front of every repeat scan. Nothing is copied into
-       our own storage; a card the cache does not hold is read from the server, and a card that is
-       not in the cache and not on the server is still refused */
+       our own storage; a card the cache does not hold is read from the server. A card is revoked by
+       rotating its password, never by deleting the document alone: deleting it would leave the
+       cached credentials working on every phone that scanned it before, so the authoritative read
+       below is what decides, not the cache. */
     final ref = FirebaseFirestore.instance.collection('qr').doc(token);
-    DocumentSnapshot<Map<String, dynamic>> q;
-    try {
-      q = await ref.get(const GetOptions(source: Source.cache));
-    } catch (_) {
-      q = await ref.get();
-    }
-    if (!q.exists) q = await ref.get();
+    /* serverAndCache: the server's answer when it can be reached, the cached copy only when it
+       cannot. A card revoked on the server therefore cannot sign anyone in from a phone that
+       scanned it before. A card is revoked by rotating its password, never by deleting the document
+       alone: deleting it would leave a cached copy working offline. */
+    final q = await ref.get(const GetOptions(source: Source.serverAndCache));
     if (!q.exists) return 'الكارت ده مش متسجل';
     final d = q.data()!;
     final pass = (d['p'] ?? '') as String;
@@ -89,7 +89,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.unrestricted, facing: CameraFacing.back, formats: const [BarcodeFormat.qrCode], autoStart: true);
+    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.unrestricted, facing: CameraFacing.back, formats: const [BarcodeFormat.qrCode], cameraResolution: const Size(1280, 960), autoStart: true);
   }
 
   void say(String t, {bool bad = false}) {
@@ -103,9 +103,9 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
     if (id != null && '${id['r'] ?? ''}' != 'member') { say('ده كارت أدمن، مش بيدخل', bad: true); return; }
     final tok = cardToken(raw);
     if (tok == null) { say('الكود ده مش كارت', bad: true); return; }
-    setState(() { busy = true; done = true; });
-    /* the card is read: the frame turns green and the line says so on the spot, instead of a
-       spinner with nothing under it while the network answers */
+    setState(() => busy = true);
+    /* the card is read: the line says so on the spot, instead of a spinner with nothing under it
+       while the network answers. The green frame waits for a real sign-in. */
     say('قريت الكارت، بندخلك…');
     final e = await loginWithToken(tok);
     if (e == null) {
