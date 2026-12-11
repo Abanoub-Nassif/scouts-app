@@ -79,8 +79,7 @@ class _VideoPageState extends State<VideoPage> {
       final p = await downloads.pathOf(l);
       /* the sources to try, in the order that is known to work on a phone: the upload itself, which
          is what this page played until the 720 copy arrived in 1.0.16, and then that copy. A player
-         that refuses the transformed stream (mdk answers «invalid or unsupported media» on a copy it
-         will not demux) still opens the clip as it was uploaded */
+         that refuses the transformed stream still opens the clip as it was uploaded */
       /* the stored URL is a field in a document, so it is checked like every other one before it can
          reach a player: https on the media host, nothing else */
       final orig = safeMediaUrl(l.url);
@@ -168,10 +167,9 @@ class _VideoPageState extends State<VideoPage> {
       if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
       posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
       await ctl.play();
-      /* mdk never reports an error: a decoder that prepares the clip and paints no frame leaves the
-         page black and silent, which is the state a phone with a broken hardware decoder is in. Four
-         seconds after play, a player with no picture size or a position that never moved says so on
-         screen, with the numbers, instead of nothing */
+      /* a player can prepare a clip and paint no frame: the page then stays black while the sound
+         runs. Four seconds after play, a player with no picture size or a position that never moved
+         says so on screen, with the numbers, instead of nothing */
       /* a local file is on the disk, so it either opens at once or not at all: four seconds. A
          network copy has to be fetched first, so it gets eight, and a player that is still filling
          its buffer is given another go rather than being called broken */

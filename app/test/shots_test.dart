@@ -626,7 +626,7 @@ class MockPlayer extends StatelessWidget {
             child: AspectRatio(
               aspectRatio: 16 / 9,
               child: Stack(children: [
-                const Positioned.fill(child: ColoredBox(color: Color(0xFF141024), child: Center(child: Icon(Icons.videocam_rounded, size: 30, color: Color(0x33FFFFFF))))),
+                const Positioned.fill(child: ColoredBox(color: Color(0xFF141024), child: Center(child: Icon(Icons.video_file_outlined, size: 30, color: Color(0x33FFFFFF))))),
                 Center(child: Container(width: 56, height: 56, decoration: const BoxDecoration(color: Color(0x73000000), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, size: 32, color: Colors.white))),
                 PositionedDirectional(top: 8, start: 8, child: corner(Icons.delete_outline_rounded)),
                 PositionedDirectional(
@@ -637,9 +637,9 @@ class MockPlayer extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(99)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                      Icon(Icons.videocam_rounded, size: 14, color: Colors.white),
+                      Icon(Icons.video_file_outlined, size: 14, color: Colors.white),
                       SizedBox(width: 5),
-                      Text('صوّر تاني', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                      Text('غيّر الفيديو', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
                     ]),
                   ),
                 ),
