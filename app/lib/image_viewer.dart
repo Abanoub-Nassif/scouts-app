@@ -103,6 +103,9 @@ class _ImageViewerState extends State<ImageViewer> {
   void _zoom(double k) {
     _touched.add(cur);
     final s = (scale * k).clamp(1.0, _max);
+    // at the smallest size the picture is laid out again, centred: a drag made at a larger
+    // zoom would otherwise leave it off-centre while the counter reads the floor
+    if (s <= 1.01) { _place(cur, 1.0); return; }
     final c = Offset(box.width / 2, box.height / 2);
     // zoom about the middle of the screen
     final cs = scale;
