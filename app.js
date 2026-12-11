@@ -122,13 +122,27 @@ function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)
   +(()=>{const ms=n.media||[],ims=ms.map((m,i)=>[m,i]).filter(x=>x[0].k!=='video');let h='';if(ims.length){h+=`<div class="pst">`+ims.map(([m,i],k)=>`<figure><img src="${m.src}" alt="" decoding="async" data-img="${n.id}:${i}">`+(ims.length>1?`<span class="pst-n">${k+1} / ${ims.length}</span>`:'')+`</figure>`).join('')+`</div>`}
    ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${itemPlayUrl(m)}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
 /* image viewer: zoom, pan, download */
-let ivM=null,ivS=1,ivX=0,ivY=0;
+let ivM=null,ivS=1,ivX=0,ivY=0,ivMin=1;
+const IV_MAX=4;
 function ivApply(){const im=$('#imgv-img');if(!im)return;im.style.transform=`translate(${ivX}px,${ivY}px) scale(${ivS})`;const z=$('#imgv-z');if(z)z.textContent=Math.round(ivS*100)+'%'}
-function ivZoom(k){ivS=Math.max(1,Math.min(4,+(ivS*k).toFixed(2)));if(ivS===1){ivX=0;ivY=0}ivApply()}
+/* 1 = the picture at the width of the screen (a small one keeps its own size);
+   the smallest scale is the whole picture inside the frame, the largest is 4x */
+function ivFit(){
+ const im=$('#imgv-img'),st=$('#imgv-stage');if(!im||!st)return;
+ const bw=st.clientWidth||1,bh=st.clientHeight||1,w=im.offsetWidth||0,h=im.offsetHeight||0;
+ ivMin=w&&h?Math.min(1,bw/w,bh/h):1;
+ ivS=Math.max(ivMin,Math.min(IV_MAX,ivS||1));
+ if(ivS<=ivMin+.002){ivX=0;ivY=0}
+ ivApply();
+}
+function ivSet(s){ivS=Math.max(ivMin,Math.min(IV_MAX,s));if(ivS<=ivMin+.002){ivX=0;ivY=0}ivApply()}
+function ivZoom(k){ivSet(ivS*k)}
+/* a picture bigger than the frame can be dragged; one that fits stays put so a tap closes it */
+function ivBig(){const im=$('#imgv-img'),st=$('#imgv-stage');if(!im||!st)return false;return (im.offsetWidth||0)*ivS>st.clientWidth+1||(im.offsetHeight||0)*ivS>st.clientHeight+1}
 function openImg(postId,idx){const n=NEWS.find(x=>x.id===postId);if(!n)return;const m=(n.media||[])[idx];if(!m||m.k==='video')return;
- ivM={src:m.src,name:(n.t?String(n.t).slice(0,28):'صورة')+'-'+(idx+1)+'.jpg'};ivS=1;ivX=0;ivY=0;
+ ivM={src:m.src,name:(n.t?String(n.t).slice(0,28):'صورة')+'-'+(idx+1)+'.jpg'};ivS=1;ivX=0;ivY=0;ivMin=1;
  const v=$('#imgv');if(!v)return;v.hidden=false;v.classList.add('show');
- const im=$('#imgv-img');im.src=m.src;ivApply();
+ const im=$('#imgv-img');im.onload=()=>ivFit();im.src=m.src;if(im.complete&&im.naturalWidth)ivFit();else ivApply();
  try{history.pushState({...(history.state||{}),iv:1},'',location.hash)}catch(e){}}
 function ivClose(fromPop){const v=$('#imgv');if(!v||v.hidden)return;v.classList.remove('show');v.hidden=true;const im=$('#imgv-img');if(im)im.src='';ivM=null;
  if(!fromPop){try{if(history.state&&history.state.iv){window.__ivBack=true;history.back()}}catch(e){}}}
@@ -145,13 +159,14 @@ B('#imgv-d','click',()=>imgSave());
   else if(pts.size===2){pan=false;const a=[...pts.values()];d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);s0=ivS}
   try{st.setPointerCapture(e.pointerId)}catch(x){}});
  st.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pts.size===2&&d0>0){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);ivS=Math.max(1,Math.min(4,+(s0*d/d0).toFixed(2)));ivApply();return}
-  if(pan&&ivS>1){ivX+=e.clientX-px;ivY+=e.clientY-py;px=e.clientX;py=e.clientY;ivApply()}});
+  if(pts.size===2&&d0>0){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);ivSet(s0*d/d0);return}
+  if(pan&&ivBig()){ivX+=e.clientX-px;ivY+=e.clientY-py;px=e.clientX;py=e.clientY;ivApply()}});
  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0;if(!pts.size)pan=false};
  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
- st.addEventListener('dblclick',()=>ivZoom(ivS>1?1/ivS:2));
- st.addEventListener('click',e=>{if(e.target===st&&ivS===1)ivClose()});
+ st.addEventListener('dblclick',()=>ivSet(ivS>1.05?1:2));
+ st.addEventListener('click',e=>{if(e.target===st&&ivS<=ivMin+.002)ivClose()});
  st.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();ivZoom(e.deltaY<0?1.12:1/1.12)},{passive:false});
+ window.addEventListener('resize',()=>{if(ivM)ivFit()});
 })();
 document.addEventListener('click',e=>{
  const im=e.target.closest('[data-img]');
