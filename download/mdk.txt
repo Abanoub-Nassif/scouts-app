@@ -1,6 +1,6 @@
 # the player behind video_player, and what is inside the released APK
 
-1.0.23 through 1.0.26 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
+1.0.23 through 1.0.27 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
 app is back on the vendored video_player_android (third_party/video_player_android, ExoPlayer) that
 played videos around 1.0.10. No nightly SDK is downloaded at build time any more, and the APK carries
 no libmdk.so, libffmpeg.so or libfvp_plugin.so.
@@ -13,17 +13,27 @@ ExoPlayer path and downloads that SDK from a nightly link with no pinned checksu
 Their build log could not be read back for the archive's md5, so what was recorded instead is the
 fingerprint of the code that actually ships, taken from the published APK itself:
 
-  build             Release APK run 48699301539 (tag v1.0.26)
-  commit            ff00e78
-  apk               scouts-v1.0.26.apk, 70783233 bytes
-  apk sha256        9b5520144e4e4ff1e78a87a56c25bf974204d0afce0055553c03cbec3cc79a76
-  versionCode       27 (versionName 1.0.26)
+  build             Release APK run 48748594262 (tag v1.0.27)
+  commit            7f3b0ac
+  apk               scouts-v1.0.27.apk, 70783233 bytes
+  apk sha256        2a2f5e76a1f90faf9cd13001aa997cdb5a06f014fbd244efa2c4e661c380adb2
+  versionCode       28 (versionName 1.0.27)
   signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
   ABIs              arm64-v8a, armeabi-v7a (no x86)
 
+  lib/arm64-v8a/libapp.so      238f22350765cb5d45f5cd29818445817bacea01e79b926a8fe05e93dba66445
+  lib/armeabi-v7a/libapp.so    0b3d0b4a47a6f575b675ced50a8744acc3607777401e10ae54f8b405888ebd6b
+  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
+
+  1.0.27 is the first build with the vendored mobile_scanner (third_party/mobile_scanner, a path
+  override of 5.2.3): the CameraX preview and analysis use cases share one 4:3 selector, and the
+  size reported to Dart is the preview's own. No native library was added or removed.
+
+The 1.0.26 fingerprint, for comparison (run 48699301539, commit ff00e78, 70783233 bytes,
+apk sha256 9b5520144e4e4ff1e78a87a56c25bf974204d0afce0055553c03cbec3cc79a76, versionCode 27):
+
   lib/arm64-v8a/libapp.so      6e1538e7c5d713f8e7146694d5d5575d367d928de77a95bf9fa8a990b5d5a697
   lib/armeabi-v7a/libapp.so    7764dd37bed36299cc654aa859aae1090c5951f148d8ac0c7f62bd0ac66c5b93
-  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
 
 The 1.0.25 fingerprint, for comparison (run 48693282692, commit 6a9ed27, 70783177 bytes,
 apk sha256 ed0f7603f6fec6e819804cad0581402caac7b0693f6ed63d6d999794f902ce51, versionCode 26):
