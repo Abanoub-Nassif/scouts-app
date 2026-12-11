@@ -166,8 +166,66 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext c) {
-    final side = (MediaQuery.of(c).size.width * .68).clamp(0.0, 248.0);
+    final screen = MediaQuery.of(c).size;
+    final side = (screen.width * .68).clamp(0.0, 248.0).toDouble();
     final t = Site.of(c);
+
+    /* the frame takes the shape of the camera stream itself. A square frame over a 4:3 stream cuts
+       a quarter of the picture away, top and bottom, and that is what "the reader is wrong in the
+       length" was: the card's ends never fit in the box. The height is capped so the page still
+       fits on a short phone. */
+    final room = (screen.height - 300).clamp(side, side * 1.6).toDouble();
+
+    Widget frame(double h) => AnimatedContainer(
+          duration: const Duration(milliseconds: 400),
+          width: side, height: h,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [if (done) const BoxShadow(color: Color(0xFF6FBF73), spreadRadius: 3), const BoxShadow(color: Color(0x472D2563), blurRadius: 40, offset: Offset(0, 18))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: Stack(children: [
+              Positioned.fill(child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2F7A), Color(0xFF1D1745)])))),
+              Positioned.fill(
+                child: widget.fakeCamera ??
+                    MobileScanner(controller: controller!, fit: BoxFit.cover, onDetect: (cap) {
+                      for (final b in cap.barcodes) {
+                        final v = b.rawValue;
+                        if (v != null && v.isNotEmpty) { handle(v); break; }
+                      }
+                    }),
+              ),
+              corner(Alignment.topRight, top: true, right: true),
+              corner(Alignment.topLeft, top: true, right: false),
+              corner(Alignment.bottomRight, top: false, right: true),
+              corner(Alignment.bottomLeft, top: false, right: false),
+              AnimatedBuilder(
+                animation: line,
+                builder: (_, __) => Positioned(
+                  left: 24, right: 24, top: h * (.15 + .67 * Curves.easeInOut.transform(line.value)),
+                  child: Container(height: 3, decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0xFFF8ECD0), boxShadow: const [BoxShadow(color: Color(0xFFF8ECD0), blurRadius: 18)])),
+                ),
+              ),
+            ]),
+          ),
+        );
+
+    /* the scanner reports the shape of the stream it hands over; the golden harness has no camera,
+       so it uses the shape a 4:3 phone camera gives */
+    Widget sized() {
+      final ctl = controller;
+      if (ctl == null) return frame((side * 4 / 3).clamp(side, room).toDouble());
+      return ValueListenableBuilder<MobileScannerState>(
+        valueListenable: ctl,
+        builder: (_, s, __) {
+          final w = s.size.width, hh = s.size.height;
+          final ar = (w > 0 && hh > 0) ? hh / w : 4 / 3;
+          return frame((side * ar).clamp(side, room).toDouble());
+        },
+      );
+    }
+
     return Scaffold(
         backgroundColor: Colors.transparent,
         body: Container(
@@ -181,40 +239,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                   const SizedBox(width: 40),
                 ]),
                 const SizedBox(height: 48),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 400),
-                  width: side, height: side,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [if (done) const BoxShadow(color: Color(0xFF6FBF73), spreadRadius: 3), const BoxShadow(color: Color(0x472D2563), blurRadius: 40, offset: Offset(0, 18))],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(30),
-                    child: Stack(children: [
-                      Positioned.fill(child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2F7A), Color(0xFF1D1745)])))),
-                      Positioned.fill(
-                        child: widget.fakeCamera ??
-                            MobileScanner(controller: controller!, fit: BoxFit.cover, onDetect: (cap) {
-                              for (final b in cap.barcodes) {
-                                final v = b.rawValue;
-                                if (v != null && v.isNotEmpty) { handle(v); break; }
-                              }
-                            }),
-                      ),
-                      corner(Alignment.topRight, top: true, right: true),
-                      corner(Alignment.topLeft, top: true, right: false),
-                      corner(Alignment.bottomRight, top: false, right: true),
-                      corner(Alignment.bottomLeft, top: false, right: false),
-                      AnimatedBuilder(
-                        animation: line,
-                        builder: (_, __) => Positioned(
-                          left: 24, right: 24, top: side * (.15 + .67 * Curves.easeInOut.transform(line.value)),
-                          child: Container(height: 3, decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0xFFF8ECD0), boxShadow: const [BoxShadow(color: Color(0xFFF8ECD0), blurRadius: 18)])),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
+                sized(),
                 const SizedBox(height: 14),
                 Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFE5645A) : t.muted)),
                 const SizedBox(height: 40),
