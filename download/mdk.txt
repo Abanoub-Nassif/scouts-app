@@ -1,6 +1,6 @@
 # the player behind video_player, and what is inside the released APK
 
-1.0.23, 1.0.24 and 1.0.25 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
+1.0.23 through 1.0.26 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
 app is back on the vendored video_player_android (third_party/video_player_android, ExoPlayer) that
 played videos around 1.0.10. No nightly SDK is downloaded at build time any more, and the APK carries
 no libmdk.so, libffmpeg.so or libfvp_plugin.so.
@@ -13,17 +13,23 @@ ExoPlayer path and downloads that SDK from a nightly link with no pinned checksu
 Their build log could not be read back for the archive's md5, so what was recorded instead is the
 fingerprint of the code that actually ships, taken from the published APK itself:
 
-  build             Release APK run 48693282692 (tag v1.0.25)
-  commit            6a9ed27
-  apk               scouts-v1.0.25.apk, 70783177 bytes
-  apk sha256        ed0f7603f6fec6e819804cad0581402caac7b0693f6ed63d6d999794f902ce51
-  versionCode       26 (versionName 1.0.25)
+  build             Release APK run 48699301539 (tag v1.0.26)
+  commit            ff00e78
+  apk               scouts-v1.0.26.apk, 70783233 bytes
+  apk sha256        9b5520144e4e4ff1e78a87a56c25bf974204d0afce0055553c03cbec3cc79a76
+  versionCode       27 (versionName 1.0.26)
   signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
   ABIs              arm64-v8a, armeabi-v7a (no x86)
 
+  lib/arm64-v8a/libapp.so      6e1538e7c5d713f8e7146694d5d5575d367d928de77a95bf9fa8a990b5d5a697
+  lib/armeabi-v7a/libapp.so    7764dd37bed36299cc654aa859aae1090c5951f148d8ac0c7f62bd0ac66c5b93
+  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
+
+The 1.0.25 fingerprint, for comparison (run 48693282692, commit 6a9ed27, 70783177 bytes,
+apk sha256 ed0f7603f6fec6e819804cad0581402caac7b0693f6ed63d6d999794f902ce51, versionCode 26):
+
   lib/arm64-v8a/libapp.so      25c95a86f889a13eef0d3fbeae4dacd7d045bd7f301d01817e36bb5b5bec466a
   lib/armeabi-v7a/libapp.so    6a1b71ca62832a719ed275551cd44abe032f1b85b5a780b13b6a548ec8df4d09
-  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
 
   The 1.0.24 fingerprint, for comparison (run 48686325746, commit a4ae027, 70766789 bytes,
   apk sha256 78ff987e6b5a1a4a37db558d7240531d4a0a8e45c2c946d2b43050ac27eeac04, versionCode 25):
