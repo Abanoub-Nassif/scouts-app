@@ -170,24 +170,26 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
     final side = (mq.size.width * .68).clamp(0.0, 248.0).toDouble();
     final t = Site.of(c);
 
-    /* the frame takes the shape of the camera stream itself. A square frame over a 4:3 stream cuts
-       a quarter of the picture away, top and bottom, and that is what "the reader is wrong in the
-       length" was: the card's ends never fit in the box.
+    /* the frame is square, like the card's own code. He asked for it square after seeing the 3:4
+       frame of 1.0.27, and square is the shape the corner marks and the scan line are drawn for.
 
-       It may only take what is left on the screen. Everything except the frame is a fixed height
-       (header 40, gap 48, gap 14, message ~20, gap 40, upload 56, gap 14, name link ~33 = 271),
-       the page adds 12 + 18 of padding, and the safe areas come off the screen first. On a 360x640
-       phone with 48 of insets that leaves 291 for the frame instead of the 326 a full 3:4 wants, so
-       the frame gives up height rather than the page giving up its last link, and the picture is
-       covered, never stretched. Anything tighter than that scrolls: the body is a scroll view, so
-       nothing is clipped on a screen shorter than this arithmetic assumes. */
+       The picture inside is covered, never stretched: a 4:3 stream in a square box loses its long
+       sides and keeps its circles round. The scanner analyses the whole stream (no scan window is
+       set), so the square decides only what he sees, never what is read.
+
+       The page keeps the scroll view and the free-space arithmetic that fixed the short-screen
+       clipping in 1.0.27: everything except the frame is a fixed height (header 40, gap 48, gap 14,
+       message ~20, gap 40, upload 56, gap 14, name link ~33 = 271), the page adds 12 + 18 of
+       padding, and the safe areas come off the screen first. On a 360x640 phone with 48 of insets
+       that leaves 291 for a 245 square, so the square fits whole; anything tighter than that
+       scrolls, because the body is a scroll view, and nothing is clipped. */
     const underFrame = 271.0, pagePadding = 30.0;
     final free = mq.size.height - mq.padding.top - mq.padding.bottom - underFrame - pagePadding;
-    final room = free.clamp(side, side * 1.6).toDouble();
+    final box = (free < side ? free : side).toDouble();
 
-    Widget frame(double h) => AnimatedContainer(
+    Widget frame() => AnimatedContainer(
           duration: const Duration(milliseconds: 400),
-          width: side, height: h,
+          width: box, height: box,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             boxShadow: [if (done) const BoxShadow(color: Color(0xFF6FBF73), spreadRadius: 3), const BoxShadow(color: Color(0x472D2563), blurRadius: 40, offset: Offset(0, 18))],
@@ -212,28 +214,13 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
               AnimatedBuilder(
                 animation: line,
                 builder: (_, __) => Positioned(
-                  left: 24, right: 24, top: h * (.15 + .67 * Curves.easeInOut.transform(line.value)),
+                  left: 24, right: 24, top: box * (.15 + .67 * Curves.easeInOut.transform(line.value)),
                   child: Container(height: 3, decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0xFFF8ECD0), boxShadow: const [BoxShadow(color: Color(0xFFF8ECD0), blurRadius: 18)])),
                 ),
               ),
             ]),
           ),
         );
-
-    /* the scanner reports the shape of the stream it hands over; the golden harness has no camera,
-       so it uses the shape a 4:3 phone camera gives */
-    Widget sized() {
-      final ctl = controller;
-      if (ctl == null) return frame((side * 4 / 3).clamp(side, room).toDouble());
-      return ValueListenableBuilder<MobileScannerState>(
-        valueListenable: ctl,
-        builder: (_, s, __) {
-          final w = s.size.width, hh = s.size.height;
-          final ar = (w > 0 && hh > 0) ? hh / w : 4 / 3;
-          return frame((side * ar).clamp(side, room).toDouble());
-        },
-      );
-    }
 
     return Scaffold(
         backgroundColor: Colors.transparent,
@@ -248,7 +235,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                   const SizedBox(width: 40),
                 ]),
                 const SizedBox(height: 48),
-                sized(),
+                frame(),
                 const SizedBox(height: 14),
                 Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: err ? FontWeight.w700 : FontWeight.w400, color: err ? const Color(0xFFE5645A) : t.muted)),
                 const SizedBox(height: 40),

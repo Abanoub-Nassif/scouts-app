@@ -6,9 +6,10 @@
  *     marks and the scan line can be checked against what the picture actually occupies;
  *   - side by side, the two ways a 16:9 camera picture can be put in the box: stretched
  *     (BoxFit.fill, the old behaviour) and cropped (BoxFit.cover, the scanner's behaviour now).
- * The box is no longer square: it takes the shape the scanner reports for the stream (a 4:3
- * phone camera gives a 3:4 portrait box), because a square box cut a quarter of the picture off.
- * The picture is a grid with circles so a stretch is visible to the eye.
+ * The box is square, like the QR code he scans. The picture inside it is covered, not fitted: the
+ * 16:9 test picture loses its long sides and keeps its circles round, which is what the real 4:3
+ * camera stream does inside the same square. The picture is a grid with circles so a stretch is
+ * visible to the eye.
  */
 import 'dart:io';
 
@@ -85,7 +86,7 @@ void main() {
   final iconsThere = File('${Platform.environment['HOME']}/w/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').existsSync();
 
   /* the third size is the one the frame's arithmetic has to survive: a short phone with real
-     safe-area insets, where a 3:4 frame no longer fits above the upload button and the name link */
+     safe-area insets, where the square no longer fits above the upload button and the name link */
   for (final c in [
     (const Size(360, 740), 'phone', 0.0),
     (const Size(360, 640), 'short', 24.0),
