@@ -13,21 +13,25 @@ the archive's md5 cannot be read back from the build.
 What was recorded instead is the fingerprint of the code that actually ships, taken from the
 published APK itself:
 
-  build             Release APK run 48676533872 (tag v1.0.21)
-  commit            121570a
-  apk               scouts-v1.0.21.apk, 106288135 bytes
-  apk sha256        09d30589028fa281a2b73ae72bb9e81ab11e565ceab08f36443788f5dafc707d
-  versionCode       22 (versionName 1.0.21)
+  build             Release APK run 48679844950 (tag v1.0.22)
+  commit            23a6b56
+  apk               scouts-v1.0.22.apk, 106288135 bytes
+  apk sha256        de4912c0007bc6229712490f447a595454d6045c9b9a24d23ebce1ac738ea93e
+  versionCode       23 (versionName 1.0.22)
   signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
   ABIs              arm64-v8a, armeabi-v7a (no x86)
 
   lib/arm64-v8a/libmdk.so       374e54b4a4da5016801ee96f950bfd8100edfc89c83018215a5095985c1d2c37
   lib/armeabi-v7a/libmdk.so     23f192572ca2c74449e1f723100574425bf5d6215bb65b2bfb2c07bf6256c00c
+  lib/arm64-v8a/libffmpeg.so    c8ecbe630dee514e54b515c9e68c6431b92a5998e0070778c4c9e051d5c267f6
   lib/armeabi-v7a/libffmpeg.so  06aed29cf38a73e0223c9f5f096360c31b581245583378e0b36cfb0a8f7eaf94
+
+1.0.22 shipped the same three library hashes as 1.0.21, so the nightly SDK did not change between
+the two builds.
 
 The nightly .md5 published at build time was b6c97d80b096cf280880523ab53dee43 (read 2026-12-11
 01:52 EET); a nightly refresh can change it, so the library hashes above are the ones to trust.
 
-The same three library hashes came out of an earlier build of the same commit, while the APK's own
-sha256 differed (same byte size): the APK is not byte-reproducible, the native libraries are.
-Do not rebuild this version from the nightly link: 1.0.21 is built once, from tag v1.0.21.
+Builds of the same commit produce the same library hashes but a different APK sha256 at the same
+byte size: the APK is not byte-reproducible, the native libraries are.
+Do not rebuild a released version from the nightly link: each version is built once, from its tag.
