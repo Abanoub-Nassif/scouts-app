@@ -1,6 +1,6 @@
 # the player behind video_player, and what is inside the released APK
 
-1.0.23 and 1.0.24 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
+1.0.23, 1.0.24 and 1.0.25 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
 app is back on the vendored video_player_android (third_party/video_player_android, ExoPlayer) that
 played videos around 1.0.10. No nightly SDK is downloaded at build time any more, and the APK carries
 no libmdk.so, libffmpeg.so or libfvp_plugin.so.
@@ -12,6 +12,26 @@ ExoPlayer path and downloads that SDK from a nightly link with no pinned checksu
 
 Their build log could not be read back for the archive's md5, so what was recorded instead is the
 fingerprint of the code that actually ships, taken from the published APK itself:
+
+  build             Release APK run 48693282692 (tag v1.0.25)
+  commit            6a9ed27
+  apk               scouts-v1.0.25.apk, 70783177 bytes
+  apk sha256        ed0f7603f6fec6e819804cad0581402caac7b0693f6ed63d6d999794f902ce51
+  versionCode       26 (versionName 1.0.25)
+  signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
+  ABIs              arm64-v8a, armeabi-v7a (no x86)
+
+  lib/arm64-v8a/libapp.so      25c95a86f889a13eef0d3fbeae4dacd7d045bd7f301d01817e36bb5b5bec466a
+  lib/armeabi-v7a/libapp.so    6a1b71ca62832a719ed275551cd44abe032f1b85b5a780b13b6a548ec8df4d09
+  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
+
+  The 1.0.24 fingerprint, for comparison (run 48686325746, commit a4ae027, 70766789 bytes,
+  apk sha256 78ff987e6b5a1a4a37db558d7240531d4a0a8e45c2c946d2b43050ac27eeac04, versionCode 25):
+
+  lib/arm64-v8a/libapp.so      3d6a6c5e208db98c5d15e47ae21cbf9d2f97d95ad47b9b30cffc4ecc55ec352d
+  lib/armeabi-v7a/libapp.so    83c5ae29a18a876ccbc863a8f0db0485a6683c4aae0e2853c3ae6e23629190e1
+
+  ---- the 1.0.24 record, kept as it was written ----
 
   build             Release APK run 48686325746 (tag v1.0.24)
   commit            a4ae027
