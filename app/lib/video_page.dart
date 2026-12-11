@@ -159,6 +159,9 @@ class _VideoPageState extends State<VideoPage> {
         }
       }
       if (ctl == null) throw lastErr ?? 'مفيش مصدر بيفتح';
+      /* the page was closed while the ladder was still trying: nothing here may touch the State or
+         start the position timer, or the timer outlives the page */
+      if (!mounted) { await ctl.dispose(); return; }
       /* a source opened: any failure the page was carrying belongs to the attempt that lost */
       if (failed) setState(() { failed = false; errDetail = ''; _earlyWarn = false; });
       final last = await VidPos.load(l.id);
