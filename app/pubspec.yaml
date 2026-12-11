@@ -1,7 +1,7 @@
 name: scouts_app
 description: كشافة مارمينا وأبي سيفين
 publish_to: none
-version: 1.0.26+27
+version: 1.0.27+28
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
@@ -58,3 +58,10 @@ dependency_overrides:
   # expose to plugins: the vendored copy pins compileSdk 34 (same as video_player_android)
   record_android:
     path: third_party/record_android
+  # mobile_scanner 5.2.3 sizes the CameraX analysis use case with cameraResolution and leaves
+  # the preview use case to pick its own resolution, then reports the analysis size to Dart as
+  # the size to draw at. When the two resolve to different aspects the preview is stretched in
+  # its box. The vendored copy gives both use cases one 4:3 selector and reports the preview's
+  # own size. Only android/ and the Dart are changed; the package is otherwise 5.2.3 as published.
+  mobile_scanner:
+    path: third_party/mobile_scanner
