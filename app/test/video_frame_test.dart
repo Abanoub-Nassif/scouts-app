@@ -118,7 +118,7 @@ void main() {
       ),
     )));
     await t.pump(const Duration(milliseconds: 200));
-    await t.tap(find.byIcon(Icons.videocam_rounded), warnIfMissed: false);
+    await t.tap(find.byIcon(Icons.video_file_outlined), warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 300));
     await t.pump(const Duration(seconds: 1));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));

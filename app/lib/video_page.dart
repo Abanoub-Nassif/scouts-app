@@ -324,9 +324,11 @@ class _VideoPageState extends State<VideoPage> {
                   /* the poster stays under the player too: a pixel the video surface does not
                      draw shows the frame instead of the surface's own colour */
                   if (poster.isNotEmpty)
-                    Transform.scale(scale: 1.04, child: NetImg(poster, fit: BoxFit.cover, alignment: Alignment.center, error: const SizedBox.shrink(), onSize: _posterSize)),
+                    NetImg(poster, fit: BoxFit.cover, alignment: Alignment.center, error: const SizedBox.shrink(), onSize: _posterSize),
+                  /* the player sits in the tree exactly as it did in 1.0.10: no transform layer over
+                     the texture, which is the shape that played */
                   if (ready)
-                    Transform.scale(scale: 1.02, child: Center(child: AspectRatio(aspectRatio: safeAspect(v!.value, fallback: _frameAspect ?? 16 / 9), child: VideoPlayer(v!)))),
+                    Center(child: AspectRatio(aspectRatio: safeAspect(v!.value, fallback: _frameAspect ?? 16 / 9), child: VideoPlayer(v!))),
                   if (!ready)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,

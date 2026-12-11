@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
 import 'mp4info.dart';
+import 'photo.dart' show pickLibFile;
 import 'tmp.dart';
 import 'site_tokens.dart';
 import 'video_controls.dart';
@@ -531,7 +532,7 @@ class _RecBoxState extends State<RecBox> with SingleTickerProviderStateMixin {
   }
 }
 
-/// round camera button beside the upload control, clip previewed before saving
+/// round file button beside the upload control, clip previewed before saving
 class CapBox extends StatefulWidget {
   const CapBox({super.key, this.picker, this.next, required this.onCaptured, this.onCleared});
 
@@ -562,15 +563,19 @@ class _CapBoxState extends State<CapBox> {
   }
 
   Future<void> _pick() async {
-    /* the phone's own camera app records the clip, exactly as it did before the app grew one: the
-       member opens the camera from here, films, and comes back with the file */
+    /* a clip is a file, the way the site takes it: the picker opens the phone's files and the
+       member chooses an existing video. The app has no camera of its own */
     final pick = widget.picker ??
-        () => ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: const Duration(minutes: 5));
+        () async {
+          final f = await pickLibFile('video');
+          if (f == null || f.path == null) return null;
+          return XFile(f.path!, name: f.name);
+        };
     XFile? f;
     try {
       f = await pick();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('مش قادر أفتح الكاميرا')));
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('مش قادر أفتح ملفات الفيديو')));
       return;
     }
     if (f == null || f.path.isEmpty) return;
@@ -672,7 +677,7 @@ class _CapBoxState extends State<CapBox> {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Row(children: [
-          RoundBtn(icon: Icons.videocam_rounded, size: 68, onTap: _pick, tooltip: 'صوّر فيديو'),
+          RoundBtn(icon: Icons.video_file_outlined, size: 68, onTap: _pick, tooltip: 'اختار فيديو'),
           const SizedBox(width: 14),
           Expanded(child: widget.next ?? const SizedBox.shrink()),
         ]),
@@ -693,7 +698,7 @@ class _CapBoxState extends State<CapBox> {
               Positioned.fill(
                 child: ColoredBox(
                   color: const Color(0xFF141024),
-                  child: ready ? VideoPlayer(_v!) : Center(child: Icon(Icons.videocam_rounded, size: 30, color: t.dark ? const Color(0x38FFFFFF) : const Color(0x332D2563))),
+                  child: ready ? VideoPlayer(_v!) : Center(child: Icon(Icons.video_file_outlined, size: 30, color: t.dark ? const Color(0x38FFFFFF) : const Color(0x332D2563))),
                 ),
               ),
               if (!_playing)
@@ -706,7 +711,7 @@ class _CapBoxState extends State<CapBox> {
                   ),
                 ),
               PositionedDirectional(top: 8, start: 8, child: onMediaBtn(icon: Icons.delete_outline_rounded, onTap: _clear, tooltip: 'حذف الفيديو')),
-              PositionedDirectional(top: 8, end: 8, child: onMediaBtn(icon: Icons.videocam_rounded, onTap: _pick, tooltip: 'صوّر تاني', pill: true, label: 'صوّر تاني')),
+              PositionedDirectional(top: 8, end: 8, child: onMediaBtn(icon: Icons.video_file_outlined, onTap: _pick, tooltip: 'غيّر الفيديو', pill: true, label: 'غيّر الفيديو')),
               PositionedDirectional(
                 start: 0,
                 end: 0,

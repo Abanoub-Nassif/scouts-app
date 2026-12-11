@@ -472,7 +472,7 @@ void main() {
     await t.tap(find.text('فيديو جديد').first, warnIfMissed: false);
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byIcon(Icons.videocam_rounded), warnIfMissed: false);
+    await t.tap(find.byIcon(Icons.video_file_outlined), warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(seconds: 1));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/cap-video.png'));
@@ -522,7 +522,7 @@ void main() {
     await t.tap(find.text('فيديو جديد').first, warnIfMissed: false);
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byIcon(Icons.videocam_rounded), warnIfMissed: false);
+    await t.tap(find.byIcon(Icons.video_file_outlined), warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(seconds: 1));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/cap-video-light.png'));

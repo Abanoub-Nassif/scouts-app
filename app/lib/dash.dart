@@ -1260,7 +1260,7 @@ class _DashPageState extends State<DashPage> {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          quickTile(Icons.videocam_outlined, 'فيديو جديد', () => newLib(presetKind: 'video', lockKind: true)),
+          quickTile(null, 'فيديو جديد', () => newLib(presetKind: 'video', lockKind: true)),
           const SizedBox(width: 10),
           quickTile(Icons.mic_none_rounded, 'صوتية جديدة', () => newLib(presetKind: 'audio', lockKind: true)),
         ]),
@@ -1269,7 +1269,7 @@ class _DashPageState extends State<DashPage> {
     ]);
   }
 
-  Widget quickTile(IconData ic, String t, VoidCallback onTap, {bool primary = false}) => Expanded(
+  Widget quickTile(IconData? ic, String t, VoidCallback onTap, {bool primary = false}) => Expanded(
         child: GestureDetector(
           onTap: onTap,
           child: Container(
@@ -1283,8 +1283,8 @@ class _DashPageState extends State<DashPage> {
               boxShadow: primary ? T.priShadow : null,
             ),
             child: Row(children: [
-              Icon(ic, size: 22, color: primary ? Colors.white : T.secText),
-              const SizedBox(width: 8),
+              /* the site's quick-publish buttons carry no icon; a tile with none is text only */
+              if (ic != null) ...[Icon(ic, size: 22, color: primary ? Colors.white : T.secText), const SizedBox(width: 8)],
               Expanded(child: Text(t, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: primary ? Colors.white : T.heading))),
             ]),
           ),
