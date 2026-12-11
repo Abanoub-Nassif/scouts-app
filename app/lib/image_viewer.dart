@@ -37,11 +37,36 @@ class _ImageViewerState extends State<ImageViewer> {
   bool saving = false;
   Size box = Size.zero;
 
+  /// 1.0 in the controller is the picture fitted inside the frame (the whole picture).
+  /// [_fit] is the opening size, the picture at the width of the screen; the percentage
+  /// on screen is measured from it, so the viewer opens at 100%.
+  final Map<int, double> _fit = {};
   double get scale => tcs[cur].value.getMaxScaleOnAxis();
+  double _base(int i) => _fit[i] ?? 1.0;
+  double get _max => 4 * _base(cur);
+
+  void _place(int i, double s) {
+    final c = Offset(box.width / 2, box.height / 2);
+    tcs[i].value = Matrix4.identity()..translate(c.dx, c.dy)..scale(s)..translate(-c.dx, -c.dy);
+    if (mounted) setState(() {});
+  }
+
+  /// the picture's own size arrives with its first frame: open it at the width of the
+  /// screen (never past its own pixels) and remember the factor that does that
+  void _fitWidth(int i, int w, int h) {
+    if (w <= 0 || h <= 0 || box.width <= 0 || box.height <= 0) return;
+    final a = w / h;
+    final shown = (box.width / box.height > a) ? box.height * a : box.width; // the width BoxFit.contain gives it
+    final want = w.toDouble() < box.width ? w.toDouble() : box.width;
+    final k = shown <= 0 ? 1.0 : (want / shown).clamp(1.0, 4.0).toDouble();
+    if (_base(i) == k) return;
+    _fit[i] = k;
+    _place(i, k);
+  }
 
   void _zoom(double k) {
     final t = tcs[cur];
-    final s = (scale * k).clamp(1.0, 4.0);
+    final s = (scale * k).clamp(1.0, _max);
     if (s <= 1.01) { t.value = Matrix4.identity(); setState(() {}); return; }
     final c = Offset(box.width / 2, box.height / 2);
     // zoom about the middle of the screen
@@ -106,7 +131,7 @@ class _ImageViewerState extends State<ImageViewer> {
               _btn(Icons.close, () => Navigator.of(c).pop()),
               const SizedBox(width: 8),
               _btn(Icons.zoom_out, () => _zoom(1 / 1.4)),
-              SizedBox(width: 54, child: Center(child: Text('${(scale * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)))),
+              SizedBox(width: 54, child: Center(child: Text('${(scale / _base(cur) * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)))),
               _btn(Icons.zoom_in, () => _zoom(1.4)),
               if (multi) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('${cur + 1} / ${widget.urls.length}', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13, fontWeight: FontWeight.w700))),
               const Spacer(),
@@ -127,17 +152,17 @@ class _ImageViewerState extends State<ImageViewer> {
               return PageView.builder(
                 controller: pc,
                 reverse: false,
-                physics: scale > 1.05 ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+                physics: scale > _base(cur) + .05 ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
                 itemCount: widget.urls.length,
                 onPageChanged: (i) => setState(() => cur = i),
                 itemBuilder: (_, i) => GestureDetector(
-                  onDoubleTap: () { final t = tcs[i]; if (t.value.getMaxScaleOnAxis() > 1.05) { t.value = Matrix4.identity(); } else { cur = i; _zoom(2.5); } setState(() {}); },
+                  onDoubleTap: () { final k = _base(i); final s = tcs[i].value.getMaxScaleOnAxis(); cur = i; _place(i, s > k * 1.05 ? k : (k * 2).clamp(1.0, 4.0).toDouble()); },
                   child: InteractiveViewer(
                     transformationController: tcs[i],
-                    minScale: 1, maxScale: 4,
+                    minScale: 1, maxScale: 4 * _base(i),
                     onInteractionUpdate: (_) { if (i == cur) setState(() {}); },
                     onInteractionEnd: (_) { if (i == cur) setState(() {}); },
-                    child: SizedBox(width: bc.maxWidth, height: bc.maxHeight, child: NetImg(widget.urls[i], fit: BoxFit.contain, width: bc.maxWidth, height: bc.maxHeight,
+                    child: SizedBox(width: bc.maxWidth, height: bc.maxHeight, child: NetImg(widget.urls[i], fit: BoxFit.contain, alignment: Alignment.center, width: bc.maxWidth, height: bc.maxHeight, onSize: (w, h) => _fitWidth(i, w, h),
                         loading: const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
                         error: const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48)))),
                   ),
