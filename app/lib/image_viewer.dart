@@ -37,13 +37,25 @@ class _ImageViewerState extends State<ImageViewer> {
   bool saving = false;
   Size box = Size.zero;
 
-  /// 1.0 in the controller is the picture fitted inside the frame (the whole picture).
-  /// [_fit] is the opening size, the picture at the width of the screen; the percentage
-  /// on screen is measured from it, so the viewer opens at 100%.
+  /// 1.0 in the controller is the whole picture inside the frame. [_whole] is the factor
+  /// that does that (a small picture is drawn bigger than its own pixels); [_fit] is the
+  /// opening size, the picture at the width of the screen. The percentage on screen is
+  /// measured from [_fit], so the viewer opens at 100%; pulling all the way out reaches the
+  /// whole picture, and 4x the opening size (never past 4x the picture's own pixels) is the
+  /// ceiling. A double tap is 2x.
   final Map<int, double> _fit = {};
+  final Map<int, double> _whole = {};
+  final Set<int> _touched = {};
   double get scale => tcs[cur].value.getMaxScaleOnAxis();
   double _base(int i) => _fit[i] ?? 1.0;
-  double get _max => 4 * _base(cur);
+  /// 4x the opening size, and never more than 4x the picture's own pixels
+  double _maxOf(int i) {
+    final w = _whole[i] ?? 1.0;
+    final cap = w > 0 ? 4 / w : 4.0;
+    final m = 4 * _base(i);
+    return (cap < m && cap > _base(i)) ? cap : m;
+  }
+  double get _max => _maxOf(cur);
 
   void _place(int i, double s) {
     final c = Offset(box.width / 2, box.height / 2);
@@ -51,28 +63,51 @@ class _ImageViewerState extends State<ImageViewer> {
     if (mounted) setState(() {});
   }
 
+  /// an image already in the cache reports its size from inside initState, so laying the
+  /// opening scale out there would call setState during build; do it after the frame
+  void _placeLater(int i, double s) {
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _place(i, s); });
+  }
+
+  void _refresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) setState(() {}); });
+  }
+
   /// the picture's own size arrives with its first frame: open it at the width of the
-  /// screen (never past its own pixels) and remember the factor that does that
+  /// screen (a small one keeps its own size) and remember the factor that does that
   void _fitWidth(int i, int w, int h) {
     if (w <= 0 || h <= 0 || box.width <= 0 || box.height <= 0) return;
-    final a = w / h;
-    final shown = (box.width / box.height > a) ? box.height * a : box.width; // the width BoxFit.contain gives it
+    final whole = (box.width / w) < (box.height / h) ? box.width / w : box.height / h;
+    final shown = w * whole; // the width BoxFit.contain gives it
     final want = w.toDouble() < box.width ? w.toDouble() : box.width;
     final k = shown <= 0 ? 1.0 : (want / shown).clamp(1.0, 4.0).toDouble();
-    if (_base(i) == k) return;
+    _whole[i] = whole;
     _fit[i] = k;
-    _place(i, k);
+    final s = tcs[i].value.getMaxScaleOnAxis();
+    if (_touched.contains(i) || s != 1) {
+      // a zoom already started: keep it, only bring it inside the new range
+      if (s > _maxOf(i)) { _placeLater(i, _maxOf(i)); }
+      else if (s < 1) { _placeLater(i, 1); }
+      else { _refresh(); }
+      return;
+    }
+    _placeLater(i, k);
+  }
+
+  void _clampTo(int i) {
+    final s = tcs[i].value.getMaxScaleOnAxis();
+    if (s < 1) { _place(i, 1); }
+    else if (s > _maxOf(i)) { _place(i, _maxOf(i)); }
   }
 
   void _zoom(double k) {
-    final t = tcs[cur];
+    _touched.add(cur);
     final s = (scale * k).clamp(1.0, _max);
-    if (s <= 1.01) { t.value = Matrix4.identity(); setState(() {}); return; }
     final c = Offset(box.width / 2, box.height / 2);
     // zoom about the middle of the screen
     final cs = scale;
     final m = Matrix4.identity()..translate(c.dx, c.dy)..scale(s / cs)..translate(-c.dx, -c.dy);
-    t.value = m * t.value;
+    tcs[cur].value = m * tcs[cur].value;
     setState(() {});
   }
 
@@ -156,12 +191,12 @@ class _ImageViewerState extends State<ImageViewer> {
                 itemCount: widget.urls.length,
                 onPageChanged: (i) => setState(() => cur = i),
                 itemBuilder: (_, i) => GestureDetector(
-                  onDoubleTap: () { final k = _base(i); final s = tcs[i].value.getMaxScaleOnAxis(); cur = i; _place(i, s > k * 1.05 ? k : (k * 2).clamp(1.0, 4.0).toDouble()); },
+                  onDoubleTap: () { final k = _base(i); final s = tcs[i].value.getMaxScaleOnAxis(); cur = i; _touched.add(i); _place(i, s > k * 1.05 ? k : (k * 2).clamp(k, _maxOf(i))); },
                   child: InteractiveViewer(
                     transformationController: tcs[i],
-                    minScale: 1, maxScale: 4 * _base(i),
-                    onInteractionUpdate: (_) { if (i == cur) setState(() {}); },
-                    onInteractionEnd: (_) { if (i == cur) setState(() {}); },
+                    minScale: 1, maxScale: _maxOf(i),
+                    onInteractionUpdate: (_) { _touched.add(i); if (i == cur) setState(() {}); },
+                    onInteractionEnd: (_) { _touched.add(i); _clampTo(i); if (i == cur) setState(() {}); },
                     child: SizedBox(width: bc.maxWidth, height: bc.maxHeight, child: NetImg(widget.urls[i], fit: BoxFit.contain, alignment: Alignment.center, width: bc.maxWidth, height: bc.maxHeight, onSize: (w, h) => _fitWidth(i, w, h),
                         loading: const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))),
                         error: const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48)))),
