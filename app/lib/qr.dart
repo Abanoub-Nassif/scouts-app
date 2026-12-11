@@ -166,15 +166,24 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext c) {
-    final screen = MediaQuery.of(c).size;
-    final side = (screen.width * .68).clamp(0.0, 248.0).toDouble();
+    final mq = MediaQuery.of(c);
+    final side = (mq.size.width * .68).clamp(0.0, 248.0).toDouble();
     final t = Site.of(c);
 
     /* the frame takes the shape of the camera stream itself. A square frame over a 4:3 stream cuts
        a quarter of the picture away, top and bottom, and that is what "the reader is wrong in the
-       length" was: the card's ends never fit in the box. The height is capped so the page still
-       fits on a short phone. */
-    final room = (screen.height - 300).clamp(side, side * 1.6).toDouble();
+       length" was: the card's ends never fit in the box.
+
+       It may only take what is left on the screen. Everything except the frame is a fixed height
+       (header 40, gap 48, gap 14, message ~20, gap 40, upload 56, gap 14, name link ~33 = 271),
+       the page adds 12 + 18 of padding, and the safe areas come off the screen first. On a 360x640
+       phone with 48 of insets that leaves 291 for the frame instead of the 326 a full 3:4 wants, so
+       the frame gives up height rather than the page giving up its last link, and the picture is
+       covered, never stretched. Anything tighter than that scrolls: the body is a scroll view, so
+       nothing is clipped on a screen shorter than this arithmetic assumes. */
+    const underFrame = 271.0, pagePadding = 30.0;
+    final free = mq.size.height - mq.padding.top - mq.padding.bottom - underFrame - pagePadding;
+    final room = free.clamp(side, side * 1.6).toDouble();
 
     Widget frame(double h) => AnimatedContainer(
           duration: const Duration(milliseconds: 400),
@@ -230,7 +239,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
         backgroundColor: Colors.transparent,
         body: Container(
           child: SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
               child: Column(children: [
                 Row(children: [
@@ -257,7 +266,6 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                 ),
                 const SizedBox(height: 14),
                 GestureDetector(onTap: () => Navigator.pop(c), child: Padding(padding: const EdgeInsets.all(6), child: Text('دخول بالاسم', style: TextStyle(color: t.navy, fontWeight: FontWeight.w700, fontSize: 15)))),
-                const Spacer(),
               ]),
             ),
           ),

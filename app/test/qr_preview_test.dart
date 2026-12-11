@@ -84,12 +84,19 @@ void main() {
      without it the shots cannot be compared, so the tests skip instead of failing */
   final iconsThere = File('${Platform.environment['HOME']}/w/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').existsSync();
 
-  for (final size in [const Size(360, 740), const Size(800, 1200)]) {
-    final tag = size.width < 500 ? 'phone' : 'tablet';
+  /* the third size is the one the frame's arithmetic has to survive: a short phone with real
+     safe-area insets, where a 3:4 frame no longer fits above the upload button and the name link */
+  for (final c in [
+    (const Size(360, 740), 'phone', 0.0),
+    (const Size(360, 640), 'short', 24.0),
+    (const Size(800, 1200), 'tablet', 0.0),
+  ]) {
+    final (size, tag, inset) = c;
     testWidgets('scanner $tag', (t) async {
       if (!iconsThere) return;
       t.view.physicalSize = size * 2;
       t.view.devicePixelRatio = 2;
+      t.view.padding = FakeViewPadding(top: inset * 2, bottom: inset * 2);
       addTearDown(t.view.reset);
       await t.pumpWidget(app(QrScanPage(fakeCamera: const Picture(fit: BoxFit.cover))));
       await t.pump(const Duration(milliseconds: 900));
@@ -100,6 +107,7 @@ void main() {
       if (!iconsThere) return;
       t.view.physicalSize = size * 2;
       t.view.devicePixelRatio = 2;
+      t.view.padding = FakeViewPadding(top: inset * 2, bottom: inset * 2);
       addTearDown(t.view.reset);
       await t.pumpWidget(app(QrScanPage(fakeCamera: const Picture(fit: BoxFit.fill))));
       await t.pump(const Duration(milliseconds: 900));
