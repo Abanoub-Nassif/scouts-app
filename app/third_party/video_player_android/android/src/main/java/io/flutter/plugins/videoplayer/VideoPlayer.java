@@ -42,7 +42,7 @@ final class VideoPlayer implements TextureRegistry.SurfaceProducer.Callback {
       }
       c.ensureUpdated();
       out.put("available", true);
-      out.put("decoded", c.inputBufferCount);
+      out.put("decoded", c.queuedInputBufferCount);
       out.put("rendered", c.renderedOutputBufferCount);
       out.put("dropped", c.droppedBufferCount);
       out.put("skipped", c.skippedOutputBufferCount);
@@ -187,7 +187,7 @@ final class VideoPlayer implements TextureRegistry.SurfaceProducer.Callback {
                                 + " skipped="
                                 + c.skippedOutputBufferCount
                                 + " decoded="
-                                + c.inputBufferCount);
+                                + c.queuedInputBufferCount);
                       },
                       3000);
             }
