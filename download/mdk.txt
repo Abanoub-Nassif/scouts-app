@@ -1,36 +1,37 @@
 # the player behind video_player, and what is inside the released APK
 
-fvp 0.28.0 links libmdk (wang-bin/mdk-sdk) instead of the phone's ExoPlayer path, and its Android
-build downloads that SDK from a nightly link with no pinned checksum:
+1.0.23 does not link mdk. fvp was removed from pubspec and from main.dart, so the app is back on the
+vendored video_player_android (third_party/video_player_android, ExoPlayer) that played videos
+around 1.0.10. No nightly SDK is downloaded at build time any more, and the APK carries no
+libmdk.so, libffmpeg.so or libfvp_plugin.so.
+
+1.0.21 and 1.0.22 did link fvp 0.28.0, which pulls libmdk (wang-bin/mdk-sdk) instead of the phone's
+ExoPlayer path and downloads that SDK from a nightly link with no pinned checksum:
 
   https://sourceforge.net/projects/mdk-sdk/files/nightly/mdk-sdk-android.7z
 
-fvp's cmake/deps.cmake computes the md5 of the downloaded archive and prints it, but only compares
-it with the published .md5 when FVP_DEPS_LATEST is set, and even then the comparison decides whether
-to download again, not whether to refuse the file. The CI log does not surface that line at all, so
-the archive's md5 cannot be read back from the build.
+Their build log could not be read back for the archive's md5, so what was recorded instead is the
+fingerprint of the code that actually ships, taken from the published APK itself:
 
-What was recorded instead is the fingerprint of the code that actually ships, taken from the
-published APK itself:
-
-  build             Release APK run 48679844950 (tag v1.0.22)
-  commit            23a6b56
-  apk               scouts-v1.0.22.apk, 106288135 bytes
-  apk sha256        de4912c0007bc6229712490f447a595454d6045c9b9a24d23ebce1ac738ea93e
-  versionCode       23 (versionName 1.0.22)
+  build             Release APK run 48682500030 (tag v1.0.23)
+  commit            80d26fc
+  apk               scouts-v1.0.23.apk, 70783157 bytes
+  apk sha256        62fe1803b1607b2fda1019974d01d8aeb22783ea250ece8799191b47d75b8706
+  versionCode       24 (versionName 1.0.23)
   signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
   ABIs              arm64-v8a, armeabi-v7a (no x86)
+
+  lib/arm64-v8a/libapp.so      1ff14b7f36ccad05989d448feeefeca8d0283f422b25ee30bc90f617d90ca5d0
+  lib/armeabi-v7a/libapp.so    9511d09c600971d61b8c627db0bdaf01a12fedb70fd4da195daa4beb361ecc95
+  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
+
+The 1.0.22 fingerprint, for comparison (run 48679844950, commit 23a6b56, 106288135 bytes,
+apk sha256 de4912c0007bc6229712490f447a595454d6045c9b9a24d23ebce1ac738ea93e, versionCode 23):
 
   lib/arm64-v8a/libmdk.so       374e54b4a4da5016801ee96f950bfd8100edfc89c83018215a5095985c1d2c37
   lib/armeabi-v7a/libmdk.so     23f192572ca2c74449e1f723100574425bf5d6215bb65b2bfb2c07bf6256c00c
   lib/arm64-v8a/libffmpeg.so    c8ecbe630dee514e54b515c9e68c6431b92a5998e0070778c4c9e051d5c267f6
   lib/armeabi-v7a/libffmpeg.so  06aed29cf38a73e0223c9f5f096360c31b581245583378e0b36cfb0a8f7eaf94
-
-1.0.22 shipped the same three library hashes as 1.0.21, so the nightly SDK did not change between
-the two builds.
-
-The nightly .md5 published at build time was b6c97d80b096cf280880523ab53dee43 (read 2026-12-11
-01:52 EET); a nightly refresh can change it, so the library hashes above are the ones to trust.
 
 Builds of the same commit produce the same library hashes but a different APK sha256 at the same
 byte size: the APK is not byte-reproducible, the native libraries are.
