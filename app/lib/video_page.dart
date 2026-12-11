@@ -77,23 +77,21 @@ class _VideoPageState extends State<VideoPage> {
     final l = widget.l;
     try {
       final p = await downloads.pathOf(l);
-      final src = l.playUrl;
+      /* the sources to try, in the order that is known to work on a phone: the upload itself, which
+         is what this page played until the 720 copy arrived in 1.0.16, and then that copy. A player
+         that refuses the transformed stream (mdk answers «invalid or unsupported media» on a copy it
+         will not demux) still opens the clip as it was uploaded */
+      final sources = <String>[
+        if (l.url.isNotEmpty) l.url,
+        if (l.playUrl.isNotEmpty && l.playUrl != l.url) l.playUrl,
+      ];
       /* nothing but an https URL on the media host ever reaches the player */
-      if (p == null && src.isEmpty) {
+      if (p == null && sources.isEmpty) {
         if (mounted) setState(() { failed = true; errDetail = 'لينك الفيديو مش من Cloudinary'; v = null; });
         return;
       }
-      /* a Cloudinary copy that has not been rendered yet streams with no byte ranges, and the
-         player then reports no size and no length: the picture never draws. One request that
-         reads its first chunk renders it (cloud.js prewarm). It runs beside the player, never
-         in front of it: a slow network must not leave the page empty */
-      /* a document without the 720 copy needs it, and so does one whose stored URL was repaired on
-         the way here (a new level in the transformation is a copy Cloudinary has not rendered yet):
-         an upload from this build was already rendered at upload time */
-      final needsWarm = p == null && (widget.l.url720.isEmpty || widget.l.playUrl != widget.l.url720);
-      final warm = needsWarm ? warmMedia(src) : Future<void>.value();
-      /* an ExoPlayer failure arrives through the value, not as an exception from initialize():
-         without this the page keeps a black frame and never says what the decoder refused */
+      /* a decoder failure arrives through the value, not as an exception from initialize(): without
+         this the page keeps a black frame and never says what the player refused */
       void wire(VideoPlayerController c) {
         c.addListener(() {
           if (!mounted) return;
@@ -110,21 +108,50 @@ class _VideoPageState extends State<VideoPage> {
           setState(() {});
         });
       }
-      var ctl = p != null ? VideoPlayerController.file(File(p)) : VideoPlayerController.networkUrl(Uri.parse(src));
-      v = ctl;
-      wire(ctl);
-      setState(() {});
-      await ctl.initialize();
-      /* the player still has no picture size: render the copy and ask it again, once */
-      if (needsWarm && ctl.value.size.width <= 0) {
-        await warm;
-        await ctl.dispose();
-        if (!mounted) return;
-        ctl = VideoPlayerController.networkUrl(Uri.parse(src));
-        v = ctl;
-        wire(ctl);
-        await ctl.initialize();
+      /* a Cloudinary copy that has not been rendered yet streams with no byte ranges, and a player
+         can then refuse it outright: a failure on the copy is retried once after one request that
+         renders it (the site does the same in cloud.js prewarm) */
+      Future<VideoPlayerController> open(String src, {required bool copy}) async {
+        for (var attempt = 0; ; attempt++) {
+          final c = VideoPlayerController.networkUrl(Uri.parse(src));
+          v = c;
+          wire(c);
+          if (mounted) setState(() {});
+          try {
+            await c.initialize();
+            return c;
+          } catch (e) {
+            await c.dispose();
+            v = null;
+            if (!copy || attempt > 0) rethrow;
+            await warmMedia(src);
+          }
+        }
       }
+
+      VideoPlayerController? ctl;
+      Object? lastErr;
+      if (p != null) {
+        final c = VideoPlayerController.file(File(p));
+        v = c;
+        wire(c);
+        try {
+          await c.initialize();
+          ctl = c;
+        } catch (e) {
+          lastErr = e;
+          await c.dispose();
+          v = null;
+        }
+      }
+      for (var i = 0; ctl == null && i < sources.length; i++) {
+        try {
+          ctl = await open(sources[i], copy: sources[i] != l.url);
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (ctl == null) throw lastErr ?? 'مفيش مصدر بيفتح';
       final last = await VidPos.load(l.id);
       if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
       posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
