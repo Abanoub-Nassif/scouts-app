@@ -1,4 +1,4 @@
-# the player behind video_player, and what is inside the 1.0.21 APK
+# the player behind video_player, and what is inside the released APK
 
 fvp 0.28.0 links libmdk (wang-bin/mdk-sdk) instead of the phone's ExoPlayer path, and its Android
 build downloads that SDK from a nightly link with no pinned checksum:
