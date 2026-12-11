@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'data.dart';
 import 'downloads.dart';
+import 'site_sheet.dart';
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
 
@@ -64,7 +65,7 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void dispose() { if (full) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge); searcher.removeListener(_sr); searcher.dispose(); searchCtl.dispose(); downloads.removeListener(_dlChanged); ctl.removeListener(_sync); super.dispose(); }
 
-  Widget _rdBtn(BuildContext c, Widget child, VoidCallback? onTap, {double minW = 40}) {
+  Widget _rdBtn(BuildContext c, Widget child, VoidCallback? onTap, {double minW = 40, double padH = 10}) {
     final t = Site.of(c);
     return TapScale(
       scale: .94,
@@ -73,10 +74,44 @@ class _ReaderPageState extends State<ReaderPage> {
         opacity: onTap == null ? .4 : 1,
         child: Container(
           constraints: BoxConstraints(minWidth: minW), height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: padH), alignment: Alignment.center,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), border: Border.all(color: t.line)),
           child: child,
         ),
+      ),
+    );
+  }
+
+  /// the row is one line on a 360px phone, so whatever is not used on every page
+  /// (fit, search, fullscreen) moves behind the ⋮ button
+  Future<void> _moreMenu(BuildContext c) => showSiteDialog<void>(
+        context: c,
+        builder: (c) => SiteSheet(
+          title: 'خيارات العرض',
+          sub: 'صفحة $cur من $total',
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _menuRow(c, Icons.fit_screen, 'ملائم للشاشة', ctl.isReady ? () { Navigator.of(c).pop(); ctl.goToPage(pageNumber: cur); } : null),
+            const SizedBox(height: 8),
+            _menuRow(c, Icons.search, searching ? 'اقفل البحث' : 'دوّر في الملف', () { Navigator.of(c).pop(); setState(() { searching = !searching; if (!searching) { searcher.resetTextSearch(); searchCtl.clear(); } }); }),
+            const SizedBox(height: 8),
+            _menuRow(c, full ? Icons.fullscreen_exit : Icons.fullscreen, full ? 'اقفل ملء الشاشة' : 'ملء الشاشة', () { Navigator.of(c).pop(); _toggleFull(); }),
+          ]),
+        ),
+      );
+
+  Widget _menuRow(BuildContext c, IconData icon, String label, VoidCallback? onTap) {
+    final t = Site.of(c);
+    return TapScale(
+      scale: .97,
+      onTap: onTap,
+      child: Container(
+        height: 48, padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: t.dark ? const Color(0x12FFFFFF) : const Color(0xE6FFFFFF), border: Border.all(color: t.line)),
+        child: Row(children: [
+          Icon(icon, size: 20, color: t.navy),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: t.heading))),
+        ]),
       ),
     );
   }
@@ -180,33 +215,30 @@ class _ReaderPageState extends State<ReaderPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(M.padX - 2, 8, M.padX - 2, 6),
           child: Row(children: [
-            TapScale(scale: .96, onTap: ctl.isReady ? () => _jump(c) : null, child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('صفحة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
-              const SizedBox(width: 6),
-              Text('$cur', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
-              const SizedBox(width: 6),
-              Text('من', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: navyT)),
-              const SizedBox(width: 6),
-              Text('$total', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
-            ])),
-            const Spacer(),
-            _rdBtn(c, Icon(Icons.keyboard_arrow_up, size: 22, color: navyT), ctl.isReady && cur > 1 ? () => ctl.goToPage(pageNumber: cur - 1) : null),
-            const SizedBox(width: 6),
-            _rdBtn(c, Icon(Icons.keyboard_arrow_down, size: 22, color: navyT), ctl.isReady && cur < total ? () => ctl.goToPage(pageNumber: cur + 1) : null),
-            const SizedBox(width: 6),
-            _rdBtn(c, Text('ملائم', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navyT)), ctl.isReady ? () => ctl.goToPage(pageNumber: cur) : null, minW: 56),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(M.padX - 2, 0, M.padX - 2, 8),
-          child: Row(children: [
-            _rdBtn(c, Icon(Icons.zoom_in, size: 22, color: navyT), ctl.isReady ? () => ctl.zoomUp() : null),
-            const SizedBox(width: 6),
-            _rdBtn(c, Icon(Icons.zoom_out, size: 22, color: navyT), ctl.isReady ? () => ctl.zoomDown() : null),
-            const SizedBox(width: 6),
-            _rdBtn(c, Icon(searching ? Icons.search_off : Icons.search, size: 21, color: navyT), ctl.isReady ? () { setState(() { searching = !searching; if (!searching) { searcher.resetTextSearch(); searchCtl.clear(); } }); } : null),
-            const SizedBox(width: 6),
-            _rdBtn(c, Icon(full ? Icons.fullscreen_exit : Icons.fullscreen, size: 22, color: navyT), _toggleFull),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TapScale(scale: .96, onTap: ctl.isReady ? () => _jump(c) : null, child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('صفحة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navyT)),
+                  const SizedBox(width: 5),
+                  Text('$cur', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
+                  const SizedBox(width: 5),
+                  Text('من', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: navyT)),
+                  const SizedBox(width: 5),
+                  Text('$total', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navyT)),
+                ]))),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_up, size: 21, color: navyT), ctl.isReady && cur > 1 ? () => ctl.goToPage(pageNumber: cur - 1) : null, minW: 38, padH: 8),
+            const SizedBox(width: 4),
+            _rdBtn(c, Icon(Icons.keyboard_arrow_down, size: 21, color: navyT), ctl.isReady && cur < total ? () => ctl.goToPage(pageNumber: cur + 1) : null, minW: 38, padH: 8),
+            const SizedBox(width: 4),
+            _rdBtn(c, Icon(Icons.zoom_out, size: 20, color: navyT), ctl.isReady ? () => ctl.zoomDown() : null, minW: 38, padH: 8),
+            const SizedBox(width: 4),
+            _rdBtn(c, Icon(Icons.zoom_in, size: 20, color: navyT), ctl.isReady ? () => ctl.zoomUp() : null, minW: 38, padH: 8),
+            const SizedBox(width: 4),
+            _rdBtn(c, Icon(Icons.more_horiz, size: 22, color: navyT), () => _moreMenu(c), minW: 38, padH: 8),
           ]),
         ),
         if (searching) Padding(
