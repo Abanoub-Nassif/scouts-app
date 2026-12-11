@@ -81,11 +81,12 @@ class _VideoPageState extends State<VideoPage> {
          is what this page played until the 720 copy arrived in 1.0.16, and then that copy. A player
          that refuses the transformed stream (mdk answers «invalid or unsupported media» on a copy it
          will not demux) still opens the clip as it was uploaded */
+      /* the stored URL is a field in a document, so it is checked like every other one before it can
+         reach a player: https on the media host, nothing else */
+      final orig = safeMediaUrl(l.url);
       final sources = <String>[
-        /* the stored URL is a field in a document, so it is checked like every other one before it
-           can reach a player: https on the media host, nothing else */
-        if (safeMediaUrl(l.url).isNotEmpty) safeMediaUrl(l.url),
-        if (l.playUrl.isNotEmpty && l.playUrl != l.url) l.playUrl,
+        if (orig.isNotEmpty) orig,
+        if (l.playUrl.isNotEmpty && l.playUrl != orig) l.playUrl,
       ];
       /* nothing but an https URL on the media host ever reaches the player */
       if (p == null && sources.isEmpty) {
@@ -133,6 +134,9 @@ class _VideoPageState extends State<VideoPage> {
 
       VideoPlayerController? ctl;
       Object? lastErr;
+      /* the watchdog's patience depends on where the clip comes from, not on whether a local copy was
+         there at all: a local file that failed and sent the page to the network is a network clip */
+      var usedLocal = false;
       if (p != null) {
         final c = VideoPlayerController.file(File(p));
         v = c;
@@ -140,6 +144,7 @@ class _VideoPageState extends State<VideoPage> {
         try {
           await c.initialize();
           ctl = c;
+          usedLocal = true;
         } catch (e) {
           lastErr = e;
           await c.dispose();
@@ -148,12 +153,14 @@ class _VideoPageState extends State<VideoPage> {
       }
       for (var i = 0; ctl == null && i < sources.length; i++) {
         try {
-          ctl = await open(sources[i], copy: sources[i] != l.url);
+          ctl = await open(sources[i], copy: sources[i] != orig);
         } catch (e) {
           lastErr = e;
         }
       }
       if (ctl == null) throw lastErr ?? 'مفيش مصدر بيفتح';
+      /* a source opened: any failure the page was carrying belongs to the attempt that lost */
+      if (failed) setState(() { failed = false; errDetail = ''; _earlyWarn = false; });
       final last = await VidPos.load(l.id);
       if (last > Duration.zero && last < ctl.value.duration) await ctl.seekTo(last);
       posT = Timer.periodic(const Duration(seconds: 5), (_) { if (v != null) VidPos.save(l.id, v!); });
@@ -168,7 +175,7 @@ class _VideoPageState extends State<VideoPage> {
       final watched = ctl;
       var tries = 0;
       void watch() {
-        final wait = tries == 0 ? (p != null ? 4 : 8) : 6;
+        final wait = tries == 0 ? (usedLocal ? 4 : 8) : 6;
         Future<void>.delayed(Duration(seconds: wait), () {
           if (!mounted || v != watched) return;
           final val = watched.value;
