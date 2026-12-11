@@ -47,7 +47,18 @@ String? cardToken(String? text) {
 /// the card carries a token; the token document holds the credentials
 Future<String?> loginWithToken(String token) async {
   try {
-    final q = await FirebaseFirestore.instance.collection('qr').doc(token).get();
+    /* the same card scanned again is already in Firestore's own on-device cache: reading it from
+       there removes the round trip that sat in front of every repeat scan. Nothing is copied into
+       our own storage; a card the cache does not hold is read from the server, and a card that is
+       not in the cache and not on the server is still refused */
+    final ref = FirebaseFirestore.instance.collection('qr').doc(token);
+    DocumentSnapshot<Map<String, dynamic>> q;
+    try {
+      q = await ref.get(const GetOptions(source: Source.cache));
+    } catch (_) {
+      q = await ref.get();
+    }
+    if (!q.exists) q = await ref.get();
     if (!q.exists) return 'الكارت ده مش متسجل';
     final d = q.data()!;
     final pass = (d['p'] ?? '') as String;
@@ -78,7 +89,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.unrestricted, facing: CameraFacing.back, formats: const [BarcodeFormat.qrCode], cameraResolution: const Size(1280, 720), autoStart: true);
+    if (widget.fakeCamera == null) controller = MobileScannerController(detectionSpeed: DetectionSpeed.unrestricted, facing: CameraFacing.back, formats: const [BarcodeFormat.qrCode], autoStart: true);
   }
 
   void say(String t, {bool bad = false}) {
@@ -92,19 +103,23 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
     if (id != null && '${id['r'] ?? ''}' != 'member') { say('ده كارت أدمن، مش بيدخل', bad: true); return; }
     final tok = cardToken(raw);
     if (tok == null) { say('الكود ده مش كارت', bad: true); return; }
-    setState(() => busy = true);
-    say('بندخلك…');
+    setState(() { busy = true; done = true; });
+    /* the card is read: the frame turns green and the line says so on the spot, instead of a
+       spinner with nothing under it while the network answers */
+    say('قريت الكارت، بندخلك…');
     final e = await loginWithToken(tok);
     if (e == null) {
       if (mounted) setState(() => done = true);
       say('تم الدخول');
       await controller?.stop();
-      await Future.delayed(const Duration(milliseconds: 600));
+      /* the card is read and the session is in: the screen leaves at once instead of holding a
+         spinner for another half second */
+      await Future.delayed(const Duration(milliseconds: 120));
       if (mounted) Navigator.of(context).pop(true);
     } else {
       say(e, bad: true);
       await Future.delayed(const Duration(milliseconds: 1200));
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() { busy = false; done = false; });
     }
   }
 
@@ -179,7 +194,7 @@ class _QrScanPageState extends State<QrScanPage> with TickerProviderStateMixin {
                       Positioned.fill(child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2F7A), Color(0xFF1D1745)])))),
                       Positioned.fill(
                         child: widget.fakeCamera ??
-                            MobileScanner(controller: controller!, onDetect: (cap) {
+                            MobileScanner(controller: controller!, fit: BoxFit.cover, onDetect: (cap) {
                               for (final b in cap.barcodes) {
                                 final v = b.rawValue;
                                 if (v != null && v.isNotEmpty) { handle(v); break; }

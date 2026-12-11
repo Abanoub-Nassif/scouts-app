@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'data.dart';
@@ -35,6 +36,10 @@ class _VideoPageState extends State<VideoPage> {
   /// the poster's own aspect, read from the picture itself: the frame takes it so no
   /// empty strip is left beside a clip that is not 16:9
   double? posterAr;
+  /// which rung of the source ladder is open, in the words the error line uses
+  String _rung = '';
+  /// the light copy was already tried for this clip: it is a fallback, not a loop
+  bool _triedLight = false;
   /// the phone-visible path of the last export (Download/Scouts/...)
   String dlPath = '';
 
@@ -121,6 +126,7 @@ class _VideoPageState extends State<VideoPage> {
           if (mounted) setState(() {});
           try {
             await c.initialize();
+            _rung = copy ? 'نسخة ٧٢٠' : 'الأصلي';
             return c;
           } catch (e) {
             await c.dispose();
@@ -144,6 +150,7 @@ class _VideoPageState extends State<VideoPage> {
           await c.initialize();
           ctl = c;
           usedLocal = true;
+          _rung = 'ملف على الجهاز';
         } catch (e) {
           lastErr = e;
           await c.dispose();
@@ -177,11 +184,19 @@ class _VideoPageState extends State<VideoPage> {
       var tries = 0;
       void watch() {
         final wait = tries == 0 ? (usedLocal ? 4 : 8) : 6;
-        Future<void>.delayed(Duration(seconds: wait), () {
+        Future<void>.delayed(Duration(seconds: wait), () async {
           if (!mounted || v != watched) return;
           final val = watched.value;
-          /* the size is the decoder's own report that it has a picture: with one, nothing is wrong */
-          if (val.size.width > 0) {
+          /* the size comes from the track header, before a frame is decoded, so a non-zero size is
+             not proof of a picture: the decoder's own rendered count is. Both are read here, and the
+             error line carries them, so one screenshot answers what logcat would have answered */
+          // the texture id is the plugin's own key for this player; the only public way to name it
+          // ignore: invalid_use_of_visible_for_testing_member
+          final ctr = await _counterLine(watched.textureId);
+          if (!mounted || v != watched) return;
+          final m = RegExp(r'مرسوم (\d+)').firstMatch(ctr);
+          final noFrame = m != null && m.group(1) == '0';
+          if (val.size.width > 0 && !noFrame) {
             if (_earlyWarn && !failed) setState(() => _earlyWarn = false);
             return;
           }
@@ -189,8 +204,12 @@ class _VideoPageState extends State<VideoPage> {
           setState(() {
             _earlyWarn = true;
             failed = true;
-            errDetail = 'المشغل مفتحش صورة — المقاس ${val.size.width.round()}×${val.size.height.round()}، الموضع ${val.position.inMilliseconds}ms، شغال ${val.isPlaying ? 'أيوة' : 'لأ'}';
+            errDetail = 'مفيش صورة — $_rung، ${val.size.width.round()}×${val.size.height.round()}، '
+                '${val.position.inSeconds}ث، شغال ${val.isPlaying ? 'أيوة' : 'لأ'}$ctr';
           });
+          /* no picture from this rung: the light copy is the last thing to try, and it is the one
+             that paints when the decoder, not the tree, is what refused the stream */
+          unawaited(_openLight());
         });
       }
       watch();
@@ -200,6 +219,54 @@ class _VideoPageState extends State<VideoPage> {
       if (mounted) setState(() { failed = true; errDetail = d.length > 140 ? d.substring(0, 140) : d; v = null; });
     } finally {
       _starting = false;
+    }
+  }
+
+  /// the decoder's own numbers. The size Flutter is told comes from the track header, before a
+  /// single frame is decoded, so only these counts say whether a picture ever reached the surface:
+  /// a page that is black with the sound running shows rendered=0 here and nothing else can.
+  static const _diag = MethodChannel('scouts/vpdiag');
+  Future<String> _counterLine(int id) async {
+    try {
+      final m = await _diag.invokeMapMethod<String, dynamic>('counters', {'textureId': id});
+      if (m == null || m['available'] != true) return '';
+      return '، مقروء ${m['decoded']} مرسوم ${m['rendered']} مسقوط ${m['dropped']}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// the light copy: 480 wide, baseline 3.0, AAC. The profile and the level every decoder can open,
+  /// so a phone whose hardware decoder refuses the uploaded stream still has something to play.
+  String _lightUrl(String u) {
+    if (u.isEmpty || !u.contains('res.cloudinary.com') || !u.contains('/video/upload/')) return '';
+    if (u.contains('/video/upload/c_') || u.contains('/video/upload/w_')) return '';
+    return u.replaceFirst('/video/upload/', '/video/upload/c_scale,w_480,q_auto:eco,vc_h264:baseline:3.0,ac_aac,f_mp4/');
+  }
+
+  /// the last rung: after the watchdog waited and no picture arrived, reopen the same clip from the
+  /// light copy. This is the rung that can paint when the decoder, not the tree, is the problem.
+  Future<void> _openLight() async {
+    if (_triedLight) return;
+    _triedLight = true;
+    final light = _lightUrl(safeMediaUrl(widget.l.url));
+    if (light.isEmpty) return;
+    if (mounted) setState(() { _rung = 'النسخة الخفيفة'; failed = false; errDetail = ''; _earlyWarn = false; });
+    final old = v;
+    final c = VideoPlayerController.networkUrl(Uri.parse(light));
+    v = c;
+    c.addListener(() { if (mounted) setState(() {}); });
+    try {
+      await c.initialize();
+      if (!mounted) { await c.dispose(); return; }
+      await c.play();
+      try { await old?.dispose(); } catch (_) {}
+      if (mounted) setState(() { failed = false; errDetail = ''; });
+    } catch (e) {
+      try { await c.dispose(); } catch (_) {}
+      if (v == c) v = old;
+      final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
+      if (mounted) setState(() { failed = true; errDetail = d.length > 120 ? d.substring(0, 120) : d; });
     }
   }
 
@@ -311,20 +378,19 @@ class _VideoPageState extends State<VideoPage> {
             Container(
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x3D2D2563), blurRadius: 30, offset: Offset(0, 14))]),
               clipBehavior: Clip.antiAlias,
-              child: VideoFrame(
-                /* the frame follows the player's own ratio once it is ready: if the file's real
-                   shape differs from what the doc or the poster says, the player wins, because a
-                   frame that does not match the picture is what leaves a strip beside it */
-                aspect: _frameAspect,
-                radius: 20,
+              child: AspectRatio(
+                /* the 1.0.9 tree, restored: the Container's own clip, then the black box, the poster
+                   and the player, with nothing in between. VideoFrame put a LayoutBuilder, a
+                   SizedBox, a Center and a second ClipRRect on top of the video texture, and video
+                   played here up to 1.0.9 and not after the tree changed. The ratio is the
+                   document's own shape so a portrait clip stays portrait, 16:9 when it does not say */
+                aspectRatio: _frameAspect ?? 16 / 9,
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Colors.black),
-                  /* the poster stays under the player too: a pixel the video surface does not
-                     draw shows the frame instead of the surface's own colour */
-                  if (poster.isNotEmpty)
+                  /* 1.0.9 mounted the poster only until the player was ready: an image mounted under
+                     the texture for the whole session is what 1.0.17 added and 1.0.24 kept */
+                  if (poster.isNotEmpty && !ready)
                     NetImg(poster, fit: BoxFit.cover, alignment: Alignment.center, error: const SizedBox.shrink(), onSize: _posterSize),
-                  /* the player sits in the tree exactly as it did in 1.0.10: no transform layer over
-                     the texture, which is the shape that played */
                   if (ready)
                     Center(child: AspectRatio(aspectRatio: safeAspect(v!.value, fallback: _frameAspect ?? 16 / 9), child: VideoPlayer(v!))),
                   if (!ready)

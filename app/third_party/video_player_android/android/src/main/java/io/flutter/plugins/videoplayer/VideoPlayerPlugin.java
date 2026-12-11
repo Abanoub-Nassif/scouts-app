@@ -11,6 +11,7 @@ import io.flutter.FlutterInjector;
 import io.flutter.Log;
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.BinaryMessenger;
+import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugins.videoplayer.Messages.AndroidVideoPlayerApi;
 import io.flutter.plugins.videoplayer.Messages.CreateMessage;
@@ -37,6 +38,23 @@ public class VideoPlayerPlugin implements FlutterPlugin, AndroidVideoPlayerApi {
             injector.flutterLoader()::getLookupKeyForAsset,
             binding.getTextureRegistry());
     flutterState.startListening(this, binding.getBinaryMessenger());
+    /* scouts: a read-only diagnostic channel for the numbers Dart cannot otherwise see. It reports
+       one video player's decoder counters and does nothing else. */
+    new MethodChannel(binding.getBinaryMessenger(), "scouts/vpdiag")
+        .setMethodCallHandler(
+            (call, result) -> {
+              if (!"counters".equals(call.method)) {
+                result.notImplemented();
+                return;
+              }
+              final Number id = call.argument("textureId");
+              if (id == null) {
+                result.success(null);
+                return;
+              }
+              final VideoPlayer p = videoPlayers.get(id.longValue());
+              result.success(p == null ? null : p.frameCounters());
+            });
   }
 
   @Override

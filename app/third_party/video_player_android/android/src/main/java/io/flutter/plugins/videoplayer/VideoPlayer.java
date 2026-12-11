@@ -18,8 +18,40 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.view.TextureRegistry;
+import java.util.HashMap;
+import java.util.Map;
 
 final class VideoPlayer implements TextureRegistry.SurfaceProducer.Callback {
+  /* scouts: diagnostics only, see createVideoPlayer(). Never true in a release build. */
+  private static final boolean DEBUG_FRAME_COUNTERS = false;
+
+  /**
+   * scouts: the decoder's own numbers, read by the Dart page so it can print a diagnostic on screen
+   * when no picture arrives. The size Flutter is told comes from the track header, before a frame is
+   * decoded, so rendered == 0 with decoded > 0 is the only proof the picture never reached the
+   * surface. Never throws: a diagnostic must not be able to break playback.
+   */
+  @NonNull
+  Map<String, Object> frameCounters() {
+    final Map<String, Object> out = new HashMap<>();
+    try {
+      androidx.media3.exoplayer.DecoderCounters c = exoPlayer.getVideoDecoderCounters();
+      if (c == null) {
+        out.put("available", false);
+        return out;
+      }
+      c.ensureUpdated();
+      out.put("available", true);
+      out.put("decoded", c.decodedBufferCount);
+      out.put("rendered", c.renderedOutputBufferCount);
+      out.put("dropped", c.droppedBufferCount);
+      out.put("skipped", c.skippedOutputBufferCount);
+    } catch (Exception e) {
+      out.put("available", false);
+    }
+    return out;
+  }
+
   @NonNull private final ExoPlayerProvider exoPlayerProvider;
   @NonNull private final MediaItem mediaItem;
   @NonNull private final TextureRegistry.SurfaceProducer surfaceProducer;
@@ -120,6 +152,47 @@ final class VideoPlayer implements TextureRegistry.SurfaceProducer.Callback {
     exoPlayer.prepare();
 
     exoPlayer.setVideoSurface(surfaceProducer.getSurface());
+
+    /* scouts: a picture that never reaches the screen (black frame, audio playing, no exception)
+       cannot be told apart from a renderer problem from Dart, because the size Flutter is told
+       comes from the track header, before any frame is decoded. These counters are the decoder's
+       own word: renderedOutputBufferCount 0 with a non-zero input count means the decoder never
+       handed a frame to the surface. Off in every shipping build; flip to true only to diagnose.
+       Read it with: adb logcat -s VPDBG */
+    if (DEBUG_FRAME_COUNTERS) {
+      exoPlayer.addAnalyticsListener(new androidx.media3.exoplayer.util.EventLogger());
+      exoPlayer.addListener(
+          new androidx.media3.common.Player.Listener() {
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+              if (!isPlaying) {
+                return;
+              }
+              new android.os.Handler(android.os.Looper.getMainLooper())
+                  .postDelayed(
+                      () -> {
+                        androidx.media3.exoplayer.DecoderCounters c =
+                            exoPlayer.getVideoDecoderCounters();
+                        if (c == null) {
+                          android.util.Log.i("VPDBG", "no video decoder counters");
+                          return;
+                        }
+                        c.ensureUpdated();
+                        android.util.Log.i(
+                            "VPDBG",
+                            "rendered="
+                                + c.renderedOutputBufferCount
+                                + " dropped="
+                                + c.droppedBufferCount
+                                + " skipped="
+                                + c.skippedOutputBufferCount
+                                + " decoded="
+                                + c.decodedBufferCount);
+                      },
+                      3000);
+            }
+          });
+    }
 
     boolean wasInitialized = savedStateDuring != null;
     exoPlayer.addListener(new ExoPlayerEventListener(exoPlayer, videoPlayerEvents, wasInitialized));
