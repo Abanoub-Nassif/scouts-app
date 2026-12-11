@@ -1,6 +1,6 @@
 # the player behind video_player, and what is inside the released APK
 
-1.0.23 through 1.0.27 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
+1.0.23 through 1.0.28 do not link mdk. fvp was removed from pubspec and from main.dart in 1.0.23, so the
 app is back on the vendored video_player_android (third_party/video_player_android, ExoPlayer) that
 played videos around 1.0.10. No nightly SDK is downloaded at build time any more, and the APK carries
 no libmdk.so, libffmpeg.so or libfvp_plugin.so.
@@ -13,7 +13,20 @@ ExoPlayer path and downloads that SDK from a nightly link with no pinned checksu
 Their build log could not be read back for the archive's md5, so what was recorded instead is the
 fingerprint of the code that actually ships, taken from the published APK itself:
 
-  build             Release APK run 48748594262 (tag v1.0.27)
+  build             Release APK run 48849653246 (tag v1.0.28)
+  commit            5002b4d
+  apk               scouts-v1.0.28.apk, 70783229 bytes
+  apk sha256        8b472d61930f3506da8b224b7f4e1c9751d1e571d4cde015100e622be4773fcb
+  versionCode       29 (versionName 1.0.28)
+  signer sha256     88f42d82d93d7db0a36544dbebe9b6dbf91bef1c036d79b0044ac2d296fdbade
+  ABIs              arm64-v8a, armeabi-v7a (no x86)
+  libmdk.so / libffmpeg.so / libfvp_plugin.so    absent
+
+  1.0.28 is the square scan frame: app/lib/qr.dart only, no native change. The vendored
+  mobile_scanner of 1.0.27 is untouched, and the signing certificate is the same one.
+
+  1.0.27, for comparison (run 48748594262, tag v1.0.27):
+  commit            7f3b0ac
   commit            7f3b0ac
   apk               scouts-v1.0.27.apk, 70783233 bytes
   apk sha256        2a2f5e76a1f90faf9cd13001aa997cdb5a06f014fbd244efa2c4e661c380adb2
