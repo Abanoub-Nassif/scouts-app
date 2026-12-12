@@ -71,7 +71,7 @@ vm.createContext(c);vm.runInContext(code,c);
  const cs=fs.readFileSync('cloud.js','utf8');
  const as=fs.readFileSync('app.js','utf8');
  const code=cs.slice(cs.indexOf('function v16'),cs.indexOf('function postRow'))
-   +'\n'+as.slice(as.indexOf('function posterOf'),as.indexOf('function pMedia'));
+   +'\n'+as.slice(as.indexOf('function mediaPosterOf'),as.indexOf('function pMedia'));
  const c3={};vm.createContext(c3);vm.runInContext(code,c3);
  const H='https://res.cloudinary.com/btzuhvgh/video/upload';
  const T='c_scale,w_720,h_1280,q_auto:eco,vc_h264:main:4.0,ac_aac,f_mp4';
@@ -80,9 +80,9 @@ vm.createContext(c);vm.runInContext(code,c);
  /* Cloudinary follows the f_ before the extension, so an f_mp4 left in the chain came back as video */
  assert.equal(c3.posterFrom720(H+'/'+T+'/v1700000000/scouts/clip.mp4'),want);
  assert.equal(c3.posterFrom720(orig),want);
- assert.equal(c3.posterOf({src:orig,url720:H+'/'+T+'/v1700000000/scouts/clip.mp4',poster:H+'/so_0.5,w_720,q_auto/'+T+'/v1700000000/scouts/clip.jpg'}),want);
- assert.equal(c3.posterOf({src:orig,poster:'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg'}),'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg');
- assert.equal(c3.posterOf({src:'https://example.test/clip.mp4'}),'');
+ assert.equal(c3.mediaPosterOf({src:orig,url720:H+'/'+T+'/v1700000000/scouts/clip.mp4',poster:H+'/so_0.5,w_720,q_auto/'+T+'/v1700000000/scouts/clip.jpg'}),want);
+ assert.equal(c3.mediaPosterOf({src:orig,poster:'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg'}),'https://res.cloudinary.com/btzuhvgh/image/upload/v1/p.jpg');
+ assert.equal(c3.mediaPosterOf({src:'https://example.test/clip.mp4'}),'');
  /* the saved file is only an mp4 when it came through the f_mp4 copy */
  assert.ok(fs.readFileSync('dash.js','utf8').includes("l.k==='video'&&l.url.indexOf('f_mp4')>-1"));
  console.log('video poster: passed');
