@@ -91,11 +91,13 @@ NEWS.forEach((n,i)=>{n.id='n'+(i+1);if(i<2)n.pin=1;if(n.vid)n.media=[{k:'video',
 /* ===== post detail, video cards, image viewer ===== */
 /* the poster is built from the 720 copy, never trusted from the stored field: an older save
    left the f_mp4 transformation in the URL and Cloudinary answered with the video itself */
-function posterOf(m){
+function mediaPosterOf(m){
  if(!m)return '';
- const st=String(m.poster||'');
+ const st=typeof m.poster==='string'?m.poster:'';
  if(st&&st.indexOf('/video/upload/')<0&&!/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i.test(st))return st;
- const s=String(itemPlayUrl(m)||m.src||'');
+ /* a library doc can carry a number or an object here, and itemPlayUrl calls indexOf on it */
+ const o={url:String(m.url==null?'':m.url),url720:String(m.url720==null?'':m.url720),src:String(m.src==null?'':m.src),no720:!!m.no720};
+ let s='';try{s=String(itemPlayUrl(o)||o.src||'')}catch(e){s=o.src}
  if(!/res\.cloudinary\.com\/.+\/video\/upload\//.test(s))return '';
  return s.replace(/\/video\/upload\/(?:[a-z]+[_,][^\/]*\/)?/,'/video/upload/so_0.5,w_720,q_auto,f_jpg/').replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i,'.jpg');
 }
@@ -103,7 +105,7 @@ function pMedia(n){if(!n.media||!n.media.length)return '';
  const ims=[],vids=[];n.media.forEach((m,i)=>{(m.k==='video'?vids:ims).push([m,i])});
  let h='';
  if(ims.length){const c=Math.min(ims.length,5);h+=`<div class="p-media pm${c}" data-pm="${c}">`+ims.slice(0,5).map(([m,i],k)=>`<img src="${m.thumb||m.src}" alt="" loading="lazy" decoding="async" data-img="${n.id}:${i}">`+(k===4&&ims.length>5?`<span class="pm-more">+${ims.length-5}</span>`:'')).join('')+`</div>`}
- vids.forEach(([m,i])=>{const p=posterOf(m);h+=`<div class="vcard${p?'':' nov'}" data-vplay="${n.id}:${i}" role="button" aria-label="فيديو"${p?` style="background-image:url(${p})"`:''}><span class="vpl">${PLAYSVG}</span><span class="vtag">فيديو</span></div>`});
+ vids.forEach(([m,i])=>{const p=mediaPosterOf(m);h+=`<div class="vcard${p?'':' nov'}" data-vplay="${n.id}:${i}" role="button" aria-label="فيديو"${p?` style="background-image:url(${p})"`:''}><span class="vpl">${PLAYSVG}</span><span class="vtag">فيديو</span></div>`});
  return h}
 /* shape-based layout (Facebook-like): classify by first photo / pair, once images have loaded */
 function pmShape(im){const r=im.naturalWidth/(im.naturalHeight||1);return r>1.15?'w':(r<.87?'t':'s')}
@@ -120,7 +122,7 @@ function renderPost(){const n=POST;if(!n)return;const el=$('#post-body');if(!el)
  el.innerHTML=`<div class="p-head">${avMarkup(n.by,authorPhoto(n),'avatar pav')}<div class="p-who"><b>${n.by||'قادة المجموعة'}</b><small>${n.w||''}${n.adm?' · <span class="aud adm">أخبار الأدمنز</span>':(n.s&&SNAME[n.s]?' · <span class="aud">'+SNAME[n.s]+'</span>':'')}</small></div></div>`
   +(n.body?`<div class="pf-text">${n.body}</div>`:'')
   +(()=>{const ms=n.media||[],ims=ms.map((m,i)=>[m,i]).filter(x=>x[0].k!=='video');let h='';if(ims.length){h+=`<div class="pst">`+ims.map(([m,i],k)=>`<figure><img src="${m.src}" alt="" decoding="async" data-img="${n.id}:${i}">`+(ims.length>1?`<span class="pst-n">${k+1} / ${ims.length}</span>`:'')+`</figure>`).join('')+`</div>`}
-   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${itemPlayUrl(m)}" controls playsinline preload="metadata"${posterOf(m)?` poster="${posterOf(m)}"`:''}></video>`});return h})();}
+   ms.forEach(m=>{if(m.k==='video')h+=`<video class="pf-v" src="${itemPlayUrl(m)}" controls playsinline preload="metadata"${mediaPosterOf(m)?` poster="${mediaPosterOf(m)}"`:''}></video>`});return h})();}
 /* image viewer: zoom, pan, download */
 let ivM=null,ivS=1,ivX=0,ivY=0,ivMin=1,ivOpen=1;
 const IV_MAX=4;
@@ -182,7 +184,11 @@ const KIND={pdf:'PDF',video:'فيديو',audio:'صوت'};
 const PLAYSVG='<svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linejoin="round"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>';
 function wave(){const h=[10,22,14,30,18,34,12,26,16,8,24,14];return '<div class="wv">'+h.map(x=>`<i style="height:${x}px"></i>`).join('')+'</div>'}
 function cover(l){
- let bg=l.poster?` style="background:#000 url(${l.poster}) center/cover"`:'';
+ /* the frame Cloudinary pulls from the clip, the way the app's posterUrl does: a stored
+    poster alone left every video tile on the plain gradient when none was saved */
+ let post='';
+ try{post=l.k==='video'?mediaPosterOf(l):(typeof l.poster==='string'?l.poster:'')}catch(e){post=''}
+ let bg=post?` style="background:#000 url(${esc(post)}) center/cover"`:'';
  let inner='',xcls='';
  if(l.k==='pdf'&&l.coverURL){inner=`<div class="pp pi"><img src="${l.coverURL}" alt=""></div><span class="bd">PDF${l.pg?' · '+l.pg+' صفحة':''}</span>`}
  else if(l.k==='pdf')inner=`<div class="pp"><b></b><u></u><u></u><u></u><u></u></div><span class="bd">PDF${l.pg?' · '+l.pg+' صفحة':''}</span>`;
@@ -258,6 +264,11 @@ function renderAll(){if(!$('#home-news'))return;
  const homeEmpty=!hn.length&&!hl.length&&!hp.length;
  if(setHTML('#home-news', hn.length?hn.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('home-news');
  if(setHTML('#home-lib', hl.length?hl.map(x=>libCard(x)).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('home-lib');
+ /* a section header shows only when its row has something in it: a pinned video
+    used to leave an empty "الأخبار" header and arrow above the library */
+ const nh=$('#home-news-head'),lh=$('#home-lib-head'),keepHead=!!booting||!!failed;
+ if(nh)nh.classList.toggle('off',!hn.length&&!keepHead);
+ if(lh)lh.classList.toggle('off',!hl.length&&!hp.length&&!keepHead);
  const hEmpty=homeEmpty&&!booting&&!failed, hs=$('#pg-home .screen');
  if(hs)hs.classList.toggle('home-empty',hEmpty);
  const he=$('#home-empty');if(he)he.hidden=!hEmpty;
