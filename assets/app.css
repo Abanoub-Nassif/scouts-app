@@ -487,3 +487,13 @@ body.rd-embed-on #rd-zr,body.rd-embed-on .rd-pg{display:none}
 #lib-list.is-empty .fill-empty{padding-bottom:0}
 #news-list{margin-top:8px}
 #pg-profile .id-card{margin-top:8px}
+
+.btn.dangerb{background:rgba(192,57,43,.1);color:#c0392b;border:1.5px solid rgba(192,57,43,.3)}
+.vconf{border:1.5px solid rgba(192,57,43,.28);background:rgba(192,57,43,.06);border-radius:18px;padding:14px;text-align:center}
+.vconf b{display:block;font-size:15px;margin-bottom:6px}
+.vconf p{font-size:13.5px;line-height:1.8;color:var(--muted);margin:0 0 12px}
+.vconfb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vconfb .btn{height:46px}
+.dquick .dbtn svg{flex:none;margin-inline-end:6px}
+.dquick .dbtn{min-width:0}
+@media(max-width:340px){.dquick .dbtn{padding:0 8px}.dquick .dbtn svg{width:16px;height:16px;margin-inline-end:4px}}
