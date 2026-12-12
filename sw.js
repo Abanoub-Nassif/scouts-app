@@ -1,4 +1,4 @@
-const C='scouts-v105';
+const C='scouts-v106';
 const A=['./','index.html','manifest.webmanifest','cloud.js','app.js','assets/app.css','assets/sheets.css','assets/dark.css','assets/theme.js','qrcode-lib.js','lock.js','dash/','dash/index.html','dash.css','dash.js','vendor/pdfjs/build/pdf.js','vendor/pdfjs/build/pdf.worker.js','vendor/pdfjs/web/viewer.html','vendor/pdfjs/web/viewer.css','vendor/pdfjs/web/viewer.js','vendor/pdfjs/web/locale/locale.properties','vendor/pdfjs/web/locale/ar/viewer.properties','vendor/pdfjs/web/images/loading-icon.gif','vendor/pdfjs/web/images/loading.svg','vendor/pdfjs/web/images/toolbarButton-pageUp.svg','vendor/pdfjs/web/images/toolbarButton-pageDown.svg','vendor/pdfjs/web/images/toolbarButton-zoomIn.svg','vendor/pdfjs/web/images/toolbarButton-zoomOut.svg','vendor/pdfjs/web/images/toolbarButton-download.svg','vendor/pdfjs/web/images/toolbarButton-print.svg','vendor/pdfjs/web/images/toolbarButton-menuArrow.svg','vendor/pdfjs/web/images/toolbarButton-secondaryToolbarToggle.svg','ui.js','assets/icons/logo-tile-256.webp','assets/icons/logo-emblem-512.webp','assets/icons/logo-emblem-768.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-180.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(u).catch(()=>console.warn('precache miss',u))))).then(()=>self.skipWaiting()));
@@ -23,6 +23,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(
       fetch(req.url,{cache:'no-store',credentials:'same-origin'})
         .then(r=>{
+          if(r.redirected)return Response.redirect(r.url,307);
           if(r&&r.ok){const c=r.clone();const k=url.pathname.replace(/\/$/,'/index.html');caches.open(C).then(x=>x.put(new Request(url.origin+k),c)).catch(()=>{});}
           return r;
         })
