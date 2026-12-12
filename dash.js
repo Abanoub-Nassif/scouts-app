@@ -1017,4 +1017,4 @@ async function readerSave(){
   toast('اتحمّل على الموبايل ✓');renderAll();
  }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
  rdBusy=false;
-   }
+}
