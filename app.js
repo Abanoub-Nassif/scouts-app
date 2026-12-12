@@ -200,6 +200,36 @@ const nVis=(n,k)=>n.adm?isAdm():(k==='all'||n.s==='all'||n.s===k);
 function stagger(el){[...el.children].forEach((c,i)=>{c.classList.add('item');c.style.animationDelay=Math.min(i*55,330)+'ms'})}
 let libF='all',DL=new Set(),dlReady=false;
 let BOOT={posts:false,library:false,done:false,fail:false};const LCH=[['all','الكل'],['pdf','ملفات PDF'],['video','فيديو'],['audio','صوت'],['dl','المحمّل']];
+/* the library's content type: one button opens a sheet with the five types, so they never
+   sit next to each other on the page. Picking one still sets the same libF the filter always used. */
+const LICO={
+ all:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ pdf:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+ video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+ audio:'<path d="M4 13v-2a8 8 0 1 1 16 0v2M4 12h2a2 2 0 0 1 2 2v4H6a2 2 0 0 1-2-2zm16 0h-2a2 2 0 0 0-2 2v4h2a2 2 0 0 0 2-2z"/>',
+ dl:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'};
+const lico=k=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LICO[k]||LICO.all}</svg>`;
+let libSheetOpen=false,libSheetY=0;
+function libFilterUI(){
+ const b=$('#lib-filter');
+ if(b){b.classList.toggle('on',libF!=='all');b.setAttribute('aria-expanded',libSheetOpen?'true':'false')}
+ setHTML('#lib-opts', LCH.map(([k,t])=>`<button class="lopt${k===libF?' on':''}" type="button" data-lf="${k}" aria-pressed="${k===libF?'true':'false'}">${lico(k)}<span>${t}</span><svg class="lchk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg></button>`).join(''));
+}
+function openLibSheet(){const m=$('#lib-sheet');if(!m||libSheetOpen)return;
+ libSheetOpen=true;libSheetY=window.scrollY;m.hidden=false;document.documentElement.classList.add('lsheet-open');libFilterUI();
+ const sh=m.querySelector('.lsheet');if(sh)setTimeout(()=>{try{sh.focus({preventScroll:true})}catch(e){}},50)}
+/* closing puts the page back exactly where it was: the sheet is an overlay, so the
+   list never moves and the same card is still under the finger */
+function closeLibSheet(){if(!libSheetOpen)return;
+ libSheetOpen=false;const m=$('#lib-sheet');if(m)m.hidden=true;
+ document.documentElement.classList.remove('lsheet-open');libFilterUI();
+ const b=$('#lib-filter');if(b){try{b.focus({preventScroll:true})}catch(e){}}
+ if(Math.abs(window.scrollY-libSheetY)>1)window.scrollTo(0,libSheetY)}
+B('#lib-filter','click',e=>{e.preventDefault();if(libSheetOpen)closeLibSheet();else openLibSheet()});
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-lsheet-close]')){e.preventDefault();closeLibSheet();return}
+ if(e.target.closest('#lib-sheet [data-lf]'))closeLibSheet()});
+document.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Esc')&&libSheetOpen){e.preventDefault();closeLibSheet()}});
 /* the app's empty screen (EmptyFill): one quiet icon over a muted line, centred in the space
    left under the header. The icons are the app's own Material glyphs, filled, at the size and
    opacity the app draws them. */
@@ -234,7 +264,7 @@ function renderAll(){if(!$('#home-news'))return;
  const nl=NEWS.filter(x=>nVis(x,K));
  if(setHTML('#news-list', nl.length?nl.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('news-list');
  const ne=$('#news-empty');if(ne)ne.hidden=!!nl.length||booting||failed;
- setHTML('#lib-chips', LCH.map(([k,t])=>`<button class="${k===libF?'on':''}" data-lf="${k}">${t}</button>`).join(''));
+ libFilterUI();
  const lla=ll.filter(x=>x.k==='audio'),lls=ll.filter(x=>x.k!=='audio');
  const libHTML=lls.length?lls.map(x=>libCard(x)).join(''):(booting&&libF==='all'?skeletons(2):(failed?bootErr():''));
  /* an empty library puts its line in the middle of the space under the filters,

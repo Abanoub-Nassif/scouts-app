@@ -533,6 +533,48 @@ class LibraryTab extends StatefulWidget {
 class _LibraryTabState extends State<LibraryTab> {
   String f = 'all';
   static const chips = [['all', 'الكل'], ['pdf', 'ملفات PDF'], ['video', 'فيديو'], ['audio', 'صوت'], ['dl', 'المحمّل']];
+  static const _typeIcon = {
+    'all': Icons.auto_stories_outlined,
+    'pdf': Icons.description_outlined,
+    'video': Icons.videocam_outlined,
+    'audio': Icons.mic_none_rounded,
+    'dl': Icons.download_outlined,
+  };
+  /// the site's .libfilter: one button that opens the five types in a sheet, so they
+  /// never sit next to each other on the page. The value it sets is the same f the
+  /// chips set before, so the filtering below is untouched.
+  Widget _libFilterBtn(SiteTheme t) {
+    final on = f != 'all';
+    return GestureDetector(
+      onTap: () => _openTypeSheet(t),
+      child: Container(
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: t.dark ? (on ? const Color(0xFF221C3D) : const Color(0xFF171328)) : (on ? const Color(0x142D2563) : const Color(0xB8FFFFFF)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: t.dark ? (on ? const Color(0xFF4C4272) : const Color(0xFF363052)) : (on ? const Color(0x382D2563) : t.line)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.tune_rounded, size: 18, color: t.dark ? const Color(0xFFC1B5FF) : t.navy2),
+          const SizedBox(width: 8),
+          Text('نوع المحتوى', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFFEFE9FF) : t.navy)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _openTypeSheet(SiteTheme t) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: t.dark ? const Color(0x99030208) : const Color(0x73221630),
+      builder: (c) => LibTypeSheet(current: f, onPick: (k) => Navigator.of(c).pop(k)),
+    );
+    if (picked != null && mounted && picked != f) setState(() => f = picked);
+  }
+
   @override
   Widget build(BuildContext c) {
     final items = widget.d.library;
@@ -544,22 +586,7 @@ class _LibraryTabState extends State<LibraryTab> {
       const SizedBox(height: 24),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final ch in chips)
-            GestureDetector(
-              onTap: () => setState(() => f = ch[0]),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                decoration: BoxDecoration(
-                  color: f == ch[0] ? (t.dark ? const Color(0xFF6C5CE7) : navy) : (t.dark ? const Color(0x12FFFFFF) : const Color(0xB8FFFFFF)),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: f == ch[0] ? (t.dark ? const Color(0xFF8B7DFF) : navy) : t.line),
-                  boxShadow: null,
-                ),
-                child: Text(ch[1], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: f == ch[0] ? Colors.white : (t.dark ? const Color(0xFFD4CFFF) : navy))),
-              ),
-            ),
-        ]),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: _libFilterBtn(t)),
       ),
       const SizedBox(height: 14),
       if (rest.isNotEmpty)
@@ -569,6 +596,67 @@ class _LibraryTabState extends State<LibraryTab> {
         ...audio.map((l) => Padding(padding: const EdgeInsets.only(bottom: 12), child: AudioMini(l, widget.d.stageLabel(l.stage)))),
       ],
     ]));
+  }
+}
+
+/// the site's .lsheet: the library's five types in one panel from the bottom, a check on
+/// the active one, rounded top corners, and the handle given air above it.
+class LibTypeSheet extends StatelessWidget {
+  final String current;
+  final ValueChanged<String> onPick;
+  const LibTypeSheet({super.key, required this.current, required this.onPick});
+  @override
+  Widget build(BuildContext c) {
+    final t = Site.of(c);
+    return Container(
+      decoration: BoxDecoration(
+        color: t.dark ? null : const Color(0xFFFFFDF8),
+        gradient: t.dark ? const LinearGradient(begin: Alignment(-.36, -1), end: Alignment(.36, 1), colors: [Color(0xFF17142F), Color(0xFF0D0B20)]) : null,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(27)),
+        border: t.dark ? Border.all(color: const Color(0xFF463E62)) : Border(top: BorderSide(color: t.line)),
+        boxShadow: [BoxShadow(color: t.dark ? const Color(0x8C000000) : const Color(0x33120C28), blurRadius: 44, offset: const Offset(0, -18))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(child: Container(width: 35, height: 4, decoration: BoxDecoration(color: t.dark ? const Color(0xFF75688F) : const Color(0x382D2563), borderRadius: BorderRadius.circular(10)))),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: Text('نوع المحتوى', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: t.heading, height: 1.5))),
+              CloseDot(() => Navigator.of(c).maybePop()),
+            ]),
+            const SizedBox(height: 6),
+            for (final ch in _LibraryTabState.chips) _row(t, ch[0], ch[1]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(SiteTheme t, String k, String label) {
+    final on = current == k;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onPick(k),
+      child: Container(
+        height: 50,
+        margin: const EdgeInsets.only(bottom: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: on ? (t.dark ? const Color(0xFF29204B) : const Color(0x142D2563)) : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(children: [
+          Icon(_LibraryTabState._typeIcon[k], size: 20, color: t.navy2),
+          const SizedBox(width: 11),
+          Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? (t.dark ? Colors.white : t.navy) : t.ink)),
+          const Spacer(),
+          Opacity(opacity: on ? 1 : 0, child: Icon(Icons.check_rounded, size: 18, color: t.navy2)),
+        ]),
+      ),
+    );
   }
 }
 

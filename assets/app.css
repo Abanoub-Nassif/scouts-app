@@ -224,6 +224,12 @@ body.snap-guard .id-card,body.snap-guard #md-qr,body.snap-guard #acard-body,body
 .lchips button{padding:8px 15px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:700;background:rgba(255,255,255,.72);color:var(--navy);border:1px solid var(--line);white-space:nowrap;cursor:pointer;transition:background .3s var(--e),color .3s,transform .2s var(--e)}
 .lchips button:active{transform:scale(.94)}
 .lchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* the library's content type: one button instead of a row of chips (the dashboard still uses .lchips) */
+.libbar{display:flex;align-items:center;gap:8px;margin-top:2px}
+.libfilter{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:14px;font-family:inherit;font-size:13px;font-weight:700;background:rgba(255,255,255,.72);color:var(--navy);border:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .3s var(--e),border-color .3s,transform .2s var(--e)}
+.libfilter:active{transform:scale(.96)}
+.libfilter svg{width:18px;height:18px;flex:none;color:var(--navy2)}
+.libfilter.on{background:rgba(45,37,99,.08);border-color:rgba(45,37,99,.22)}
 .lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 /* the empty state takes the rest of the column and centres itself, so a library
    with nothing in it does not look broken under the filters */

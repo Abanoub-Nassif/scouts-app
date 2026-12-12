@@ -151,3 +151,18 @@ html[data-theme=dark] #boot .g-gold,html[data-theme=dark] #dload .g-gold{stroke:
 html[data-theme=dark] #boot .sp-name,html[data-theme=dark] #dload .sp-name{color:#fffaf0}
 html[data-theme=dark] #boot .sp-sub,html[data-theme=dark] #dload .sp-sub{color:#e3dcff}
 html[data-theme=dark] #boot .sp-bar,html[data-theme=dark] #dload .sp-bar{background:rgba(255,250,240,.16)}
+
+/* library content-type sheet + its button (dark) */
+html[data-theme=dark] .libfilter{background:#171328;border-color:#363052;color:#efe9ff}
+html[data-theme=dark] .libfilter svg{color:#c1b5ff}
+html[data-theme=dark] .libfilter.on{background:#221c3d;border-color:#4c4272}
+html[data-theme=dark] .lveil{background:rgba(3,2,8,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme=dark] .lsheet{background:#171329;border-color:#463e62;box-shadow:0 -18px 44px rgba(0,0,0,.55)}
+html[data-theme=dark] .lhandle{background:#75688f}
+html[data-theme=dark] .lhead h2{color:#f0ecff}
+html[data-theme=dark] .lx{border-color:#463e62;color:#c7bdf6}
+html[data-theme=dark] .lopt{color:#efe9ff}
+html[data-theme=dark] .lopt svg.i{color:#c1b5ff}
+html[data-theme=dark] .lopt.on{background:#29204b;color:#fff}
+html[data-theme=dark] .lopt .lchk{color:#d4caff}
+html[data-theme=dark] .lopt.on .lchk{color:#fff}
