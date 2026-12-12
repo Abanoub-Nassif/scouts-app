@@ -115,7 +115,8 @@ body.p-admins .dhead>div:first-child{display:none}
 .dmcell.mut{color:var(--muted)}
 .dchev{color:var(--muted);display:grid;place-items:center}
 .dchev svg{width:16px;height:16px}
-.dempty{padding:26px;text-align:center;color:var(--muted);font-size:14px}
+.dempty{padding:34px 16px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.dempty svg{width:40px;height:40px;flex:none;opacity:.4;color:var(--muted)}
 .mform{display:flex;flex-direction:column;gap:11px;overflow:auto;min-height:0;padding-inline-end:2px;scrollbar-width:none}
 #md-body{overflow:auto;min-height:0;padding-inline-end:2px;scrollbar-width:none}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}

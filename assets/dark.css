@@ -27,7 +27,7 @@ html[data-theme=dark] .theme-tg .tg-rot{transform:rotate(360deg)}
 html[data-theme=dark]{color-scheme:dark;--navy:#cfc9ff;--navy2:#9a8cff;--ink:#e9e7f5;--muted:#9a98b5;--line:rgba(255,255,255,.09);--gold:#d8b45c;
   --gl:linear-gradient(140deg,#8b7dff,#5a49c9);--glass:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.022));--panel:#12102a}
 html[data-theme=dark] body{background:linear-gradient(180deg,#05050a,#0a0818 50%,#0d0b22);background-attachment:fixed}
-html[data-theme=dark] body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 38% at 88% 6%,rgba(110,90,255,.22),transparent 70%),radial-gradient(55% 34% at 6% 52%,rgba(80,60,200,.16),transparent 70%),radial-gradient(50% 30% at 80% 96%,rgba(201,162,74,.09),transparent 70%)}
+/* 1.0.6 in the app: the three fixed radial glows are gone - a calmer, darker page, blur only */
 
 /* text */
 html[data-theme=dark] h1,html[data-theme=dark] h3,html[data-theme=dark] .sec-title,html[data-theme=dark] .p-title,html[data-theme=dark] .lt h3,html[data-theme=dark] .vtitle,html[data-theme=dark] .pf-t{color:#d9d4ff}
@@ -58,7 +58,7 @@ html[data-theme=dark] .qrbox,html[data-theme=dark] .acd .qrs,html[data-theme=dar
 /* bars: the only blur, kept small */
 html[data-theme=dark] .top{background:linear-gradient(180deg,rgba(8,7,18,.8),rgba(8,7,18,.5));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(255,255,255,.06)}
 html[data-theme=dark] .tabbar{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 38px rgba(0,0,0,.6)}
-html[data-theme=dark] .tab-ind{background:linear-gradient(150deg,rgba(139,125,255,.3),rgba(139,125,255,.1));box-shadow:0 0 22px rgba(139,125,255,.35),inset 0 0 0 1px rgba(170,158,255,.28)}
+html[data-theme=dark] .tab-ind{background:linear-gradient(150deg,rgba(139,125,255,.3),rgba(139,125,255,.1));box-shadow:inset 0 0 0 1px rgba(170,158,255,.28)}
 html[data-theme=dark] .tabbar div{color:#8e8cab}
 html[data-theme=dark] .tabbar .on{color:#d4cfff}
 

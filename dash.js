@@ -51,26 +51,32 @@ function renderDash(){
   ['file',ls.filter(x=>x.k!=='audio').length,'ملف وفيديو'],
   ['audio',ls.filter(x=>x.k==='audio').length,'تسجيل صوتي']].map(([ic,n,l],i)=>`<div class="dstat" data-stat="${['members','posts','library','library'][i]}" style="animation:rise .45s var(--e) ${i*60}ms both"><div class="st-top"><div class="ic">${dic(ic)}</div><b>${n}</b></div><span>${l}</span></div>`).join('');
  $d('#ov-posts-count').textContent=ps.length+' منشور';
- $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
+ $d('#ov-posts').innerHTML=ps.slice(0,4).map((p,i)=>`<div class="drow" style="animation-delay:${i*55}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span></div>`).join('')||dem('لسه مفيش منشورات','posts');
  const nw=[...my].sort((a,b)=>String(b.join).localeCompare(String(a.join))).slice(0,3);
  $d('#ov-members-count').textContent=my.length===1?'عضو واحد':(my.length===2?'عضوان':(my.length<=10?my.length+' أعضاء':my.length+' عضو'));
- $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms">${avMarkup(m.n,m.photo,'dmav','width:34px;height:34px;font-size:12px')}<div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('')||'<div class="dempty">لسه مفيش أعضاء جداد</div>';
+ $d('#ov-members').innerHTML=nw.map((m,i)=>`<div class="drow" data-mid="${m.id}" role="button" tabindex="0" style="animation-delay:${i*55}ms">${avMarkup(m.n,m.photo,'dmav','width:34px;height:34px;font-size:12px')}<div class="dn"><b>${m.n}</b><small>${dAge(m.bd)} سنة · ${stageTxt(m)}${m.phone?' · '+m.phone:''}</small></div></div>`).join('')||dem('لسه مفيش أعضاء جداد','people');
  renderMembers();renderPostList();if(typeof renderAdmins==='function'&&isSup())renderAdmins();
  setAvatar($d('#dash-avatar'),me&&me.n,me&&me.photo);
  setAvatar($d('#dash-avatar-m'),me&&me.n,me&&me.photo);
 }
+/* the app's quiet empty screen: one muted icon over the line, same as EmptyFill */
+const DEM={posts:'<path d="M4 5h14v14H6a2 2 0 01-2-2zM8 9h6M8 13h6"/>',
+ people:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+ files:'<path d="M4 5h5v15H4zM11 5h5v15h-5zM18 6l3 1-4 13-3-1"/>',
+ admins:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'};
+function dem(t,k){return '<div class="dempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(DEM[k]||DEM.posts)+'</svg><span>'+t+'</span></div>'}
 function renderMembers(){
  const q=($d('#mem-search').value||'').trim();
  const list=dMy().slice().sort((a,b)=>String(b.join||'').localeCompare(String(a.join||''))).filter(m=>!q||m.n.includes(q)||String(m.id||'').toLowerCase().includes(q.toLowerCase())||String(m.phone||'').includes(q)||String(m.dadPh||'').includes(q)||String(m.momPh||'').includes(q));
  const emptyTxt=q?'مفيش عضو بالاسم ده':'مفيش أعضاء في المرحلة دي لسه — الأدمنز في تبويب الأدمنز';
- $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||`<div class="dempty">${emptyTxt}</div>`;
+ $d('#mem-list').innerHTML=list.map((m,i)=>`<div class="dmrow" data-mid="${m.id}" style="animation-delay:${Math.min(i*40,240)}ms"><div class="dmwho">${avMarkup(m.n,m.photo,'dmav')}<div><b>${m.n}</b><small>${m.id}<span class="smob"> · ${stageTxt(m)} · ${dAge(m.bd)} سنة</span></small></div></div><div class="dmcell c-stage"><span class="tag" style="margin:0">${stageTxt(m)}</span></div><div class="dmcell c-age">${dAge(m.bd)} سنة</div><div class="dmcell mut c-phone"><i>الموبايل</i>${m.phone||'—'}</div><div class="dmcell mut c-dad"><i>الأب</i>${m.dadPh||'—'}</div><div class="dchev">${dic('chev')}</div></div>`).join('')||dem(emptyTxt,'people');
 }
 const PINSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 function renderPostList(){
  const ps=dPosts(),ls=dLibs();
- $d('#posts-list').innerHTML=ps.map((p,i)=>{const mine=!!(p.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&p.uid===fauth.currentUser.uid);const can=isSup()||(p.s==='admins'?mine:p.s===skey(me&&me.s));const canDel=can||mine;return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button>`:''}${canDel?`<button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||'<div class="dempty">لسه مفيش منشورات</div>';
- $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||'<div class="dempty">لسه مفيش ملفات</div>';
+ $d('#posts-list').innerHTML=ps.map((p,i)=>{const mine=!!(p.uid&&typeof fauth!=='undefined'&&fauth.currentUser&&p.uid===fauth.currentUser.uid);const can=isSup()||(p.s==='admins'?mine:p.s===skey(me&&me.s));const canDel=can||mine;return `<div class="drow" style="animation-delay:${Math.min(i*45,240)}ms"><div class="dic">${dic(p.ic||'news')}</div><div class="dn"><b>${p.t}</b><small>${p.w||'دلوقتي'}${p.adm?' · للأدمنز':''}</small></div><span class="dtag">${p.s==='admins'?'للأدمنز':SNAME[p.s]}</span>${can?`<button class="dpin ${p.pin?'on':''}" data-pin="news:${p.id}" aria-label="تثبيت">${PINSVG}</button>`:''}${canDel?`<button class="ddel" data-del="news:${p.id}" aria-label="مسح">${TRASH}</button>`:''}</div>`}).join('')||dem('لسه مفيش منشورات','posts');
+ $d('#lib-dash-list').innerHTML=ls.map(l=>libCard(l,1)).join('')||dem('لسه مفيش ملفات','files');
 }
 function setPanel(p){if(!$d('.dpanel'))return;dPanel=p;
  $$d('.dpanel').forEach(x=>x.classList.toggle('on',x.dataset.panel===p));
@@ -466,7 +472,7 @@ function renderAdmins(){if(!$d('#adm-list'))return;
  if(!isSup()){
   /* a stage admin's list holds their own stage and nothing else */
   const mine=ADMINS.filter(a=>a.role==='stage');
-  $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${me&&me.s?me.s:''} <em>${mine.length}</em></div><div class="agrid">${mine.map((a,i)=>admCard(a,i)).join('')||'<div class="dempty">لسه مفيش أدمنز للمرحلة دي</div>'}</div>`;
+  $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${me&&me.s?me.s:''} <em>${mine.length}</em></div><div class="agrid">${mine.map((a,i)=>admCard(a,i)).join('')||dem('لسه مفيش أدمنز للمرحلة دي','admins')}</div>`;
   return;
  }
  const sup=ADMINS.filter(a=>a.role!=='stage'),st=ADMINS.filter(a=>a.role==='stage');
@@ -475,12 +481,12 @@ function renderAdmins(){if(!$d('#adm-list'))return;
     difference between the big admins and the stage admins is plain. A section
     that is empty says so instead of disappearing. */
  if(dSF==='all'){
-  const sec=(t,arr)=>`<div class="ahd">${t} <em>${arr.length}</em></div><div class="agrid">${arr.map(a=>admCard(a,i++)).join('')||'<div class="dempty">مفيش أدمنز هنا لسه</div>'}</div>`;
+  const sec=(t,arr)=>`<div class="ahd">${t} <em>${arr.length}</em></div><div class="agrid">${arr.map(a=>admCard(a,i++)).join('')||dem('مفيش أدمنز هنا لسه','admins')}</div>`;
   $d('#adm-list').innerHTML=sec('الأدمنز الكبار',sup)+sec('أدمنز المراحل',st);
   return;
  }
  const f=st.filter(a=>a.s===dSF);
- $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${DST[dSF]} <em>${f.length}</em></div><div class="agrid">${f.map(a=>admCard(a,i++)).join('')||'<div class="dempty">لسه مفيش أدمنز للمرحلة دي</div>'}</div>`}
+ $d('#adm-list').innerHTML=`<div class="ahd">أدمنز مرحلة ${DST[dSF]} <em>${f.length}</em></div><div class="agrid">${f.map(a=>admCard(a,i++)).join('')||dem('لسه مفيش أدمنز للمرحلة دي','admins')}</div>`}
 let admEdit=null,admPhoto='';
 function setAdmPhoto(u){admPhoto=u||'';const e=$d('#adm-photo');e.style.backgroundImage=u?`url(${u})`:'';e.textContent=u?'':(($d('#adm-name').value.trim()[0])||'+')}
 function openAdm(a){

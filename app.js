@@ -200,6 +200,17 @@ const nVis=(n,k)=>n.adm?isAdm():(k==='all'||n.s==='all'||n.s===k);
 function stagger(el){[...el.children].forEach((c,i)=>{c.classList.add('item');c.style.animationDelay=Math.min(i*55,330)+'ms'})}
 let libF='all',DL=new Set(),dlReady=false;
 let BOOT={posts:false,library:false,done:false,fail:false};const LCH=[['all','الكل'],['pdf','ملفات PDF'],['video','فيديو'],['audio','صوت'],['dl','المحمّل']];
+/* the app's empty screen (EmptyFill): one quiet icon over a muted line, centred in the space
+   left under the header. The icons are the app's own Material glyphs, filled, at the size and
+   opacity the app draws them. */
+const LIB_EMPTY={
+ all:['المكتبة فاضية لسه','M22.47 5.2c-.47-.24-.96-.44-1.47-.61v12.03c-1.14-.41-2.31-.62-3.5-.62-1.9 0-3.78.54-5.5 1.58V5.48C10.38 4.55 8.51 4 6.5 4c-1.79 0-3.48.44-4.97 1.2-.33.16-.53.51-.53.88v12.08c0 .58.47.99 1 .99.16 0 .32-.04.48-.12C3.69 18.4 5.05 18 6.5 18c2.07 0 3.98.82 5.5 2 1.52-1.18 3.43-2 5.5-2 1.45 0 2.81.4 4.02 1.04.16.08.32.12.48.12.52 0 1-.41 1-.99V6.08c0-.37-.2-.72-.53-.88zM10 16.62C8.86 16.21 7.69 16 6.5 16s-2.36.21-3.5.62V6.71C4.11 6.24 5.28 6 6.5 6c1.2 0 2.39.25 3.5.72v9.9zM19 .5l-5 5V15l5-4.5V.5z'],
+ pdf:['مفيش ملفات لسه','M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z'],
+ video:['مفيش فيديوهات لسه','M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z'],
+ audio:['مفيش صوتيات لسه','M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6.91 6c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08a6.993 6.993 0 0 0 5.91-5.78c.1-.6-.39-1.14-1-1.14z'],
+ dl:['لسه محمّلتش حاجة','M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5z']};
+function emptyFill(k){const e=LIB_EMPTY[k]||LIB_EMPTY.all;
+ return '<div class="fill-empty"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+e[1]+'"/></svg><span>'+e[0]+'</span></div>'}
 const SKCARD='<div class="sk"><div class="sk-r"><div class="sk-av"></div><div class="sk-lines"><div class="sk-l" style="width:42%"></div><div class="sk-l" style="width:26%"></div></div></div><div class="sk-l" style="width:88%"></div><div class="sk-l" style="width:64%"></div><div class="sk-b"></div></div>';
 function skeletons(n){return Array.from({length:n},()=>SKCARD).join('')}
 function bootErr(){return '<div class="empty booterr"><b>\u0645\u0634 \u0642\u0627\u062f\u0631\u064a\u0646 \u0646\u062c\u064a\u0628 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u062f\u0644\u0648\u0642\u062a\u064a</b><button id="boot-retry" type="button">\u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a</button></div>'}
@@ -213,17 +224,23 @@ function renderAll(){if(!$('#home-news'))return;
  const chk=$('#lib-chk');if(chk)chk.hidden=dlReady;
  const booting=!BOOT.done&&!BOOT.fail, failed=BOOT.fail&&!NEWS.length&&!LIB.length;
  const chg=[];
- if(setHTML('#home-news', hn.length?hn.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty">مفيش أخبار مثبّتة</div>'))))chg.push('home-news');
- if(setHTML('#home-lib', hl.length?hl.map(x=>libCard(x)).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty" style="grid-column:1/-1">مفيش ملفات مثبّتة</div>'))))chg.push('home-lib');
+ const hp=filt(LIB,K).filter(x=>x.k==='audio'&&x.pin);
+ const homeEmpty=!hn.length&&!hl.length&&!hp.length;
+ if(setHTML('#home-news', hn.length?hn.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('home-news');
+ if(setHTML('#home-lib', hl.length?hl.map(x=>libCard(x)).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('home-lib');
+ const hEmpty=homeEmpty&&!booting&&!failed, hs=$('#pg-home .screen');
+ if(hs)hs.classList.toggle('home-empty',hEmpty);
+ const he=$('#home-empty');if(he)he.hidden=!hEmpty;
  const nl=NEWS.filter(x=>nVis(x,K));
- if(setHTML('#news-list', nl.length?nl.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():'<div class="empty">مفيش حاجة هنا لسه</div>'))))chg.push('news-list');
+ if(setHTML('#news-list', nl.length?nl.map(newsCard).join(''):(booting?skeletons(2):(failed?bootErr():''))))chg.push('news-list');
+ const ne=$('#news-empty');if(ne)ne.hidden=!!nl.length||booting||failed;
  setHTML('#lib-chips', LCH.map(([k,t])=>`<button class="${k===libF?'on':''}" data-lf="${k}">${t}</button>`).join(''));
  const lla=ll.filter(x=>x.k==='audio'),lls=ll.filter(x=>x.k!=='audio');
  const libHTML=lls.length?lls.map(x=>libCard(x)).join(''):(booting&&libF==='all'?skeletons(2):(failed?bootErr():''));
  /* an empty library puts its line in the middle of the space under the filters,
     the way the app should show it, instead of hugging the filter chips */
  const libEmpty=!lls.length&&!lla.length&&!booting&&!failed;
- if(setHTML('#lib-list', libEmpty?'<div class="empty"><svg class="lib-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.5 4.6 6.4 4 3 4.8v13.5c3.4-.8 6.5-.2 9 1.7 2.5-1.9 5.6-2.5 9-1.7V4.8c-3.4-.8-6.5-.2-9 1.7Zm0 0V20M6 8.4c1.2 0 2.2.3 3.2.8M6 11.7c1.2 0 2.2.3 3.2.8m5.6-3.3c1-.5 2-.8 3.2-.8m-3.2 4.1c1-.5 2-.8 3.2-.8"/></svg><span>مفيش حاجة هنا لسه</span></div>':libHTML))chg.push('lib-list');
+ if(setHTML('#lib-list', libEmpty?emptyFill(libF):libHTML))chg.push('lib-list');
  const lbe=$('#lib-list');if(lbe)lbe.classList.toggle('is-empty',libEmpty);
  if(setHTML('#lib-audio', lla.map(x=>audioCardHTML(x)).join('')))chg.push('lib-audio');
  /* the entrance animation only runs for containers that really changed */

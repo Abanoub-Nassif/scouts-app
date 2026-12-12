@@ -14,7 +14,7 @@ fetch('release.json',{cache:'no-store'}).then(r=>r.json()).then(r=>{
  if(r.universal&&r.universal.size)$('#m-size').textContent=r.universal.size;
  if(r.date)$('#m-date').textContent=r.date;
 }).catch(()=>{});
-(function(){var w=document.getElementById('car');if(!w)return;var P=[].slice.call(w.children),N=P.length,i=0,L=['الرئيسية','الأخبار','المكتبة','لوحة الأدمن'],T=[-3,3,-2,3];
+(function(){var w=document.getElementById('car');if(!w)return;var P=[].slice.call(w.children),N=P.length,i=0,L=['الرئيسية','الأخبار','المكتبة'],T=[-3,3,-2];
 var d=document.getElementById('cd'),lb=document.getElementById('cl'),auto=true,mv=false,x0=null;
 for(var k=0;k<N;k++){d.appendChild(document.createElement('i'))}
 function r(){P.forEach(function(p,k){var o=k-i;p.style.setProperty('--o',o);p.style.setProperty('--a',Math.abs(o));p.style.setProperty('--t',o===0?T[k]:0);p.classList.toggle('hid',Math.abs(o)>1);p.setAttribute('aria-hidden',o!==0)});
