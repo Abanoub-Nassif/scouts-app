@@ -258,6 +258,19 @@ async function dbPut(k,v){try{const d=await idb();await new Promise((ok,no)=>{co
 async function dbGet(k){try{const d=await idb();return await new Promise((ok,no)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){return MEMDB[k]}}
 async function dbDel(k){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok})}catch(e){delete MEMDB[k]}}
 async function dbKeys(){try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>ok(r.result)})}catch(e){return Object.keys(MEMDB)}}
+/* delete for the confirmed «حذف»: unlike dbDel it never swallows a failure. True only when the store was read
+   back and the key is not there (and no in-memory fallback copy is left); any error, abort or stall is false */
+async function dbDelStrict(k){
+ const limit=new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000));
+ const work=(async()=>{
+  const wasMem=Object.prototype.hasOwnProperty.call(MEMDB,k);delete MEMDB[k];
+  let d;try{d=await idb()}catch(e){return wasMem&&!(k in MEMDB)}
+  await new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok;t.onerror=()=>no(t.error||new Error('tx'));t.onabort=()=>no(t.error||new Error('abort'))});
+  const left=await new Promise((ok,no)=>{const r=d.transaction('f').objectStore('f').getKey(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  return left===undefined&&!(k in MEMDB);
+ })();
+ return Promise.race([work,limit]);
+}
 function b2blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
 /* a cover we already built is remembered, so home can show it without loading
    pdf.js at all (the heavy part only runs on the library page) */
@@ -305,11 +318,11 @@ async function renderView(){
  else if(l.k==='audio')media=`<div class="apl" id="apl"><button class="spd" id="ap-spd">1x</button><div class="ahead"><div class="acov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div><div><b>${prettyT(l)||kindName(l)}</b><small>صوت${l.sz?' · '+l.sz:''}</small></div></div><div class="wave" id="ap-wave">${Array.from({length:44},(_,i)=>`<i style="height:${14+Math.round(Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*46)}px"></i>`).join('')}<u id="ap-dot"></u></div><div class="tm"><span id="ap-cur">0:00</span><span id="ap-dur">${l.dur||'0:00'}</span></div><div class="ctl"><button class="apsk" id="ap-b">-10</button><button class="big" id="ap-btn"></button><button class="apsk" id="ap-f">+10</button></div><audio id="v-el" preload="metadata"></audio></div>`;
  else media=l.coverURL?`<div class="vmedia pdfv" style="background:#fff;padding:10px"><img src="${l.coverURL}" alt="" style="width:100%;display:block;border-radius:14px"></div>`:`<div class="vmedia pdfv"><div class="pp"><b></b><u></u><u></u><u></u><u></u><u></u><u></u></div></div>`;
  const primary=l.k==='pdf'?`<button class="btn pri" id="v-play">${IOPEN}<span>افتح الآن</span></button>`:`<button class="btn pri" id="v-play">${IPLAY}<span>شغّل الآن</span></button>`;
- const down=!dlReady?`<button class="btn" id="v-dl" disabled><span>بنتحقق من التنزيلات…</span></button>`:(dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`);
+ const down=!dlReady?`<button class="btn" id="v-dl" disabled><span>بنتحقق من التنزيلات…</span></button>`:(dl&&l.k==='video'?`<button class="btn dangerb" id="v-del"><span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>حذف</span></button>`:dl?`<button class="btn done" id="v-dl" disabled><span style="display:flex;align-items:center;gap:6px">✓ محمّل على موبايلك</span></button>`:`<button class="btn dlprog" id="v-dl"><i></i><span>${IDL}<b style="font-weight:700">تحميل</b></span></button>`);
  const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||window.__netfail===true;
  const note=(l.k==='pdf'&&l.coverFail)?'الملف مش متاح دلوقتي، جرّب تاني بعد شوية.':(!dlReady?'بنتحقق من التنزيلات…':((off&&!dl)?'الملف ده مش محمّل على موبايلك، محتاج نت عشان يفتح. حمّله وانت متصل وهيفتح من غير نت.':''));
  const K=skey(me&&me.s);const more=filt(LIB,K).filter(x=>x.id!==l.id).slice(0,4);
- $('#v-body').innerHTML=media+`<div class="vtitle">${prettyT(l)||kindName(l)}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div>${note?`<div class="vnote">${note}</div>`:""}${dl?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
+ $('#v-body').innerHTML=media+`<div class="vtitle">${prettyT(l)||kindName(l)}</div><div class="vmeta"><span class="vchip">${KIND[l.k]}</span><span class="vchip">${l.sz||''}</span>${l.dur?`<span class="vchip">${l.dur}</span>`:''}${l.pg?`<span class="vchip">${l.pg} صفحة</span>`:''}<span class="vchip">${SNAME[l.s]}</span>${dl?'<span class="vchip ok">بدون نت ✓</span>':''}</div><div class="vact">${primary}${down}</div>${note?`<div class="vnote">${note}</div>`:""}${dl&&l.k==='video'?'<div id="v-conf"></div>':''}${dl&&l.k!=='video'?'<button class="vrm" id="v-rm">مسح التحميل من الموبايل</button>':''}`+(more.length?`<div class="sec-title" style="margin-top:6px">كمان في المكتبة</div><div class="lgrid">${more.filter(x=>x.k!=='audio').map(x=>libCard(x)).join('')}</div><div class="astack">${more.filter(x=>x.k==='audio').map(x=>audioCardHTML(x)).join('')}</div>`:'');if(l.k==='pdf')pdfCoverURL(l).then(()=>patchCover(l));
  /* the box takes the clip's own shape: the poster gives it first, the video corrects it, so no
     empty strip is left beside a clip that is not 16:9 */
  if(l.k==='video'){const vm=document.querySelector('#v-body .vmedia'),el=document.getElementById('v-el');
@@ -321,7 +334,9 @@ async function renderView(){
   /* a clip this browser cannot open says so in words instead of sitting there black */
   el.onerror=()=>{const vm=document.querySelector('#v-body .vmedia');
    if(vm&&!vm.querySelector('.vbad')){const d=document.createElement('div');d.className='vbad';
-    d.textContent='الفيديو ده مش بيتفتح هنا. جرّب تحمّله وتشغّله من الموبايل، أو افتحه من التطبيق';vm.appendChild(d)}};}
+    /* the browser says it is offline and the clip is not saved here: that, not a broken clip, is why it will not play */
+   const offNow=(typeof navigator!=='undefined'&&navigator.onLine===false)||window.__netfail===true;
+   d.textContent=(offNow&&!DL.has(l.id))?'مفيش نت، والفيديو ده مش محمّل على موبايلك. اتصل بالنت أو حمّله وانت متصل وهيفتح من غير نت.':'الفيديو ده مش بيتفتح هنا. جرّب تحمّله وتشغّله من الموبايل، أو افتحه من التطبيق';vm.appendChild(d)}};}
  const IPAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
  const pb=$('#v-play');
  const ab=$('#ap-btn');
@@ -343,6 +358,25 @@ async function renderView(){
  sync();
  pb.onclick=async()=>{if(l.k==='pdf'){openReader(l);return}if(!el)return;if(el.paused||el.ended){try{await el.play()}catch(x){}}else el.pause();sync()};
  const d=$('#v-dl');if(d&&!dl)d.onclick=()=>doDownload(l);
+ /* the delete confirmation opens and closes in place: the player is never rebuilt, so a playing clip keeps playing */
+ const vc=$('#v-conf'),vd=$('#v-del');
+ const confOff=()=>{if(vc)vc.innerHTML='';if(vd)vd.setAttribute('aria-expanded','false')};
+ if(vd&&vc)vd.onclick=()=>{
+  if(vc.firstChild){confOff();return}
+  vd.setAttribute('aria-expanded','true');
+  vc.innerHTML='<div class="vconf"><b>تمسح التحميل المحفوظ على الموبايل؟</b><p>هيتمسح التحميل اللي بيشغّل الفيديو من غير نت. الفيديو نفسه هيفضل في المكتبة وتقدر تحمّله تاني. أي ملف نزّله المتصفح قبل كده مش بيتمسح من هنا.</p><div class="vconfb"><button class="btn dangerb" id="v-del-ok"><span>حذف</span></button><button class="btn" id="v-del-no"><span>إلغاء</span></button></div></div>';
+  const no=$('#v-del-no'),ok=$('#v-del-ok');
+  no.onclick=confOff;
+  ok.onclick=async()=>{
+   if(ok.disabled)return;ok.disabled=true;no.disabled=true;
+   let gone=false;
+   try{gone=await dbDelStrict(l.id)}catch(e){gone=false}
+   /* the buttons never stay frozen, and success is only said after the store was read back */
+   if(!gone){ok.disabled=false;no.disabled=false;toast('ماتمسحش، جرّب تاني',1);return}
+   DL.delete(l.id);
+   toast('اتمسح التحميل المحفوظ على الموبايل. أي ملف نزّله المتصفح مش بيتمسح من هنا');
+   if(VIEW&&VIEW.id===l.id)renderView();renderAll()};
+ };
  const rm=$('#v-rm');if(rm)rm.onclick=async()=>{await dbDel(l.id);DL.delete(l.id);toast('اتمسح من الموبايل');renderView();renderAll()};
 }
 async function doDownload(l){
@@ -983,4 +1017,4 @@ async function readerSave(){
   toast('اتحمّل على الموبايل ✓');renderAll();
  }catch(e){toast((e&&e.message==='notpdf')?'الملف مش متاح دلوقتي، جرّب تاني':'مقدرتش أحمّل، اتأكد من النت',1)}
  rdBusy=false;
-}
+   }
