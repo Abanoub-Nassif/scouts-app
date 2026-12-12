@@ -166,3 +166,6 @@ html[data-theme=dark] .lopt svg.i{color:#c1b5ff}
 html[data-theme=dark] .lopt.on{background:#29204b;color:#fff}
 html[data-theme=dark] .lopt .lchk{color:#d4caff}
 html[data-theme=dark] .lopt.on .lchk{color:#fff}
+
+html[data-theme=dark] .btn.dangerb{background:rgba(255,100,90,.12);color:#ff8a80;border-color:rgba(255,138,128,.32)}
+html[data-theme=dark] .vconf{background:rgba(255,100,90,.08);border-color:rgba(255,138,128,.3)}
