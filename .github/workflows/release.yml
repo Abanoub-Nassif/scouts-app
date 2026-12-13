@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: scouts-apk, path: out }
-      - name: Create release
+      - name: Create the release, or attach the APK to an existing one
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -48,4 +48,11 @@ jobs:
             echo "sha256=$(cut -d' ' -f1 SHA256SUMS.txt)"
             echo "date=$(date -u +%F)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release create "$TAG" "scouts-${TAG}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a)."
+          # A release created from the web UI already owns the tag. In that case attach the
+          # gated bytes to it instead of failing, so the browser-only path can finish.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "scouts-${TAG}.apk" --repo "$GITHUB_REPOSITORY" --clobber
+            echo "release $TAG already existed; attached the gated APK to it"
+          else
+            gh release create "$TAG" "scouts-${TAG}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "كشافة مارمينا $TAG" --notes "Universal APK (arm64-v8a + armeabi-v7a)."
+          fi
