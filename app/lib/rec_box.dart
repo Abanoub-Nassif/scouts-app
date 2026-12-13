@@ -677,9 +677,9 @@ class _CapBoxState extends State<CapBox> {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Row(children: [
-          RoundBtn(icon: Icons.video_file_outlined, size: 68, onTap: _pick, tooltip: 'اختار فيديو'),
-          const SizedBox(width: 14),
-          Expanded(child: widget.next ?? const SizedBox.shrink()),
+          /* one control: the square. It takes the same local pick the round button did, so the
+             preview, the length and the shape checks stay, and the upload happens on save */
+          Expanded(child: SideBtn(icon: Icons.upload_file, label: 'ارفع ملف من الموبايل', onTap: _pick)),
         ]),
       );
     }
