@@ -2,6 +2,7 @@ import 'net_img.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show ImageFilter;
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -10,6 +11,7 @@ import 'package:video_player/video_player.dart';
 import 'data.dart';
 import 'downloads.dart';
 import 'photo.dart' show warmMedia;
+import 'site_sheet.dart' show showSiteDialog;
 import 'site_tokens.dart';
 import 'main.dart' show TapScale;
 import 'video_controls.dart';
@@ -45,6 +47,19 @@ class _VideoPageState extends State<VideoPage> {
   VideoPlayerController? _retiring;
   /// the phone-visible path of the last export (Download/Scouts/...)
   String dlPath = '';
+  /// the phone itself reports no connection (a local reading, no network round trip) and the clip
+  /// was not on the phone: the one case where the failure is known to be that
+  bool noNet = false;
+  bool _hadLocal = false;
+
+  Future<bool> _phoneOffline() async {
+    try {
+      final r = await Connectivity().checkConnectivity().timeout(const Duration(milliseconds: 800));
+      return r.isEmpty || r.every((e) => e == ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
+  }
 
   void _posterSize(int w, int h) {
     if (h <= 0 || w <= 0) return;
@@ -89,6 +104,8 @@ class _VideoPageState extends State<VideoPage> {
     final l = widget.l;
     try {
       final p = await downloads.pathOf(l);
+      _hadLocal = p != null;
+      noNet = false;
       /* the sources to try, in the order that is known to work on a phone: the upload itself, which
          is what this page played until the 720 copy arrived in 1.0.16, and then that copy. A player
          that refuses the transformed stream still opens the clip as it was uploaded */
@@ -223,7 +240,9 @@ class _VideoPageState extends State<VideoPage> {
       if (mounted) setState(() {});
     } catch (e) {
       final d = '$e'.replaceAll(RegExp(r'https?://\S+'), '').trim();
-      if (mounted) setState(() { failed = true; errDetail = d.length > 140 ? d.substring(0, 140) : d; v = null; });
+      /* only a clip with no copy on the phone can fail for lack of a connection */
+      final off = !_hadLocal && await _phoneOffline();
+      if (mounted) setState(() { failed = true; noNet = off; errDetail = off ? '' : (d.length > 140 ? d.substring(0, 140) : d); v = null; });
     } finally {
       _starting = false;
     }
@@ -318,7 +337,64 @@ class _VideoPageState extends State<VideoPage> {
         ]),
       );
 
-  Widget _btn(SiteTheme t, String label, VoidCallback? onTap, {bool pri = false, double? prog, bool done = false}) => TapScale(
+  /// asks first, then removes this video's offline copy and its Download/Scouts copy. The library item,
+  /// the file the admin picked and every other file stay. Says plainly what was and was not removed.
+  Future<void> _confirmDelete() async {
+    final tracked = downloads.hasTrackedExport(widget.l.id);
+    final hasAppCopy = downloads.has(widget.l.id);
+    /* before Android 10 the app will not delete a shared copy at all: said up front, not after the fact */
+    final legacy = await downloads.androidSdk() < 29;
+    /* the screen can be closed while the version is being read: the dialog must not be opened against a
+       context that no longer has a tree behind it */
+    if (!mounted) return;
+    const manualNote = '\n\nعلى أندرويد قديم (قبل 10) مش هقدر أمسح نسخة Download/Scouts، وهسيبها لك تمسحها من تطبيق الملفات.';
+    final yes = await showSiteDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تمسح الفيديو من الموبايل؟'),
+        content: Text((!hasAppCopy
+                ? 'مفيش تحميل في التطبيق. هحاول أمسح السجل اللي عندي لنسخة Download/Scouts، وهتتمسح بس لو قدرت أتأكد إنها هي. الفيديو هيفضل في المكتبة.'
+                : tracked
+                    ? 'هيتمسح التحميل من التطبيق، ونسخته في Download/Scouts هتتمسح كمان لو قدرت أتأكد إنها هي. الفيديو هيفضل في المكتبة وتقدر تنزّله تاني.'
+                    : 'هيتمسح التحميل من التطبيق بس. نسخة Download/Scouts (لو موجودة) مش متسجّلة عندي فهتفضل زي ما هي وتقدر تمسحها من تطبيق الملفات. الفيديو هيفضل في المكتبة.') +
+            (tracked && legacy ? manualNote : ''), style: const TextStyle(height: 1.6)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف', style: TextStyle(color: Color(0xFFE5484D), fontWeight: FontWeight.w800))),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    final r = await downloads.deleteOffline(widget.l);
+    if (!mounted) return;
+    if (r.app) setState(() => dlPath = '');
+    /* every sentence comes from the per-copy answer: what the app copy did, and what each recorded copy did.
+       A copy the app could not see is never called deleted, and a copy it could not prove is never called removed. */
+    final String msg;
+    if (r.busy) {
+      msg = 'استنى التحميل يخلص الأول، وبعدين امسح.';
+    } else if (!r.app) {
+      msg = 'مقدرتش أمسح نسخة التطبيق، جرّب تاني.'
+          '${r.removed > 0 ? ' (تمسح ${r.removed} نسخة من Download/Scouts.)' : ''}';
+    } else if (r.unchecked > 0) {
+      msg = 'اتمسح من التطبيق. فيه ${r.unchecked} سجل لنسخة في Download/Scouts مقدرتش أتحقق منه، فسبته زي ما هو. تقدر تجرب تمسحه تاني من نفس الشاشة، أو تمسحه بنفسك من تطبيق الملفات.';
+    } else if (r.manual > 0) {
+      msg = 'اتمسح من التطبيق. فيه ${r.manual} سجل لنسخة في Download/Scouts مش هلمسه، لأن أندرويد القديم مش بيسمحلي أتأكد إنه بتاعي. امسحه من تطبيق الملفات لو عايز.';
+    } else if (r.left > 0) {
+      msg = 'اتمسح من التطبيق. فيه ${r.left} نسخة في Download/Scouts اتغيّرت أو مش هي اللي نزّلتها فسبتها زي ما هي.';
+    } else if (r.removed > 0 && r.absent > 0) {
+      msg = 'اتمسح من التطبيق. مسحت ${r.removed} نسخة من Download/Scouts و${r.absent} مش لاقيها دلوقتي.';
+    } else if (r.removed > 0) {
+      msg = 'اتمسح من التطبيق ومن Download/Scouts.';
+    } else if (r.absent > 0) {
+      msg = 'اتمسح من التطبيق. نسخة Download/Scouts مش لاقيها دلوقتي.';
+    } else {
+      msg = 'اتمسح من التطبيق. نسخة Download/Scouts مش متسجّلة عندي فسبتها من غير ما أخمّن، امسحها من تطبيق الملفات لو عايز.';
+    }
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Widget _btn(SiteTheme t, String label, VoidCallback? onTap, {bool pri = false, double? prog, bool done = false, bool danger = false}) => TapScale(
         scale: .965,
         onTap: onTap,
         child: Container(
@@ -332,7 +408,14 @@ class _VideoPageState extends State<VideoPage> {
           ),
           child: Stack(alignment: Alignment.center, children: [
             if (prog != null) Positioned.fill(child: Align(alignment: AlignmentDirectional.centerStart, child: FractionallySizedBox(widthFactor: prog.clamp(0.0, 1.0), child: Container(color: const Color(0x294A3D99))))),
-            Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: pri ? Colors.white : (t.dark ? const Color(0xFFD4CFFF) : t.navy))),
+            if (danger)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFE5484D)),
+                const SizedBox(width: 6),
+                Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFFE5484D))),
+              ])
+            else
+              Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: pri ? Colors.white : (t.dark ? const Color(0xFFD4CFFF) : t.navy))),
           ]),
         ),
       );
@@ -345,14 +428,18 @@ class _VideoPageState extends State<VideoPage> {
     final ready = v != null && v!.value.isInitialized;
     final playing = ready && v!.value.isPlaying;
     final saved = downloads.has(l.id);
+    /* a recorded Download/Scouts copy with no app copy left is retried from its own control below, so a normal
+       download and the retry of the record are both reachable and neither replaces the other */
+    final pending = downloads.hasTrackedExport(l.id);
     final prog = downloads.progress[l.id];
-    final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'محمّل' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
+    final dlLabel = prog != null ? 'بينزّل… ${(prog * 100).round()}٪' : saved ? 'حذف' : dlFailed ? 'فشل، جرّب تاني' : 'تحميل';
     /* where the phone's own copy landed, after a download */
-    final inPhone = dlPath;
     final poster = l.posterUrl;
-    final note = failed
-        ? 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.'
-        : '';
+    final note = !failed
+        ? ''
+        : noNet
+            ? 'مفيش نت، والفيديو ده مش محمّل على الموبايل. اتصل بالنت أو نزّله الأول وانت أونلاين.'
+            : 'الفيديو مش راضي يشتغل دلوقتي، جرّب تاني بعد شوية.';
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(children: [
@@ -443,21 +530,37 @@ class _VideoPageState extends State<VideoPage> {
             Row(children: [
               Expanded(child: _btn(t, playing ? 'إيقاف الآن' : 'شغّل الآن', l.url.isEmpty ? null : _start, pri: true)),
               const SizedBox(width: 10),
-              Expanded(child: _btn(t, dlLabel, prog != null || kIsWeb ? null : () async {
-                if (saved) { await downloads.remove(l); return; }
+              Expanded(child: _btn(t, dlLabel, prog != null || kIsWeb || (saved && downloads.exporting(l.id)) ? null : () async {
+                if (saved) { await _confirmDelete(); return; }
                 setState(() => dlFailed = false);
+                downloads.beginExport(l.id);
+                try {
                 final ok = await downloads.download(l);
                 if (mounted && !ok) setState(() => dlFailed = true);
                 if (ok) {
+                  /* the clip is on the phone now: an earlier «no connection» note no longer describes it */
+                  if (mounted && noNet) setState(() { failed = false; noNet = false; errDetail = ''; });
                   final where = await downloads.export(l);
                   if (mounted && where != null) setState(() => dlPath = where);
                 }
-              }, prog: prog)),
+                } finally {
+                  downloads.endExport(l.id);
+                }
+              }, prog: prog, danger: saved)),
             ]),
+            /* no app copy, but a record of a Download/Scouts copy that could not be verified: its own control, so a
+               normal download stays available and the retry does not need one */
+            if (!saved && pending) ...[
+              const SizedBox(height: 10),
+              TextButton.icon(
+                onPressed: downloads.exporting(l.id) ? null : () => _confirmDelete(),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFE5484D)),
+                label: const Text('جرّب تمسح نسخة Download/Scouts المسجّلة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFFE5484D))),
+              ),
+            ],
             const SizedBox(height: 14),
-            if (inPhone.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('اتحفظ في التنزيلات · $inPhone', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, fontWeight: FontWeight.w700, color: t.dark ? const Color(0xFF7EE29A) : const Color(0xFF17724A)))),
             if (note.isNotEmpty) Text(note, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: t.muted)),
-            if (failed) ...[
+            if (failed && !noNet) ...[
               const SizedBox(height: 10),
               GestureDetector(
                 onTap: () => launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication),
